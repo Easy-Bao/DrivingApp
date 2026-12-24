@@ -375,22 +375,71 @@ void main() {
     );
   });
 
-  testWidgets('shows the vehicle of each driver in place of a check', (
+  testWidgets('lists the name, distance, people on board and the vehicle', (
     tester,
   ) async {
-    final other = _driver.copyWith(id: '2', vehicleType: 'Bao Bao');
-    final unknown = _driver.copyWith(id: '3', vehicleType: '');
+    final farther = _driver.copyWith(
+      id: '2',
+      name: 'Farther driver with a long name',
+      distanceKm: 1.2,
+      onboardPassengerCount: 2,
+    );
+    final otherVehicle = _driver.copyWith(
+      id: '3',
+      name: 'Other driver',
+      vehicleType: '',
+      distanceKm: 2.4,
+      onboardPassengerCount: 1,
+    );
     await _pump(
       tester,
       isChoosingDriver: true,
       availability: NearbyDriversState(
-        drivers: [_driver, other, unknown],
+        drivers: [_driver, farther, otherVehicle],
         hasLoaded: true,
       ),
     );
+
+    expect(find.text('300 m away'), findsOneWidget);
+    expect(find.text('1.2 km away'), findsOneWidget);
+    expect(find.text('0/5'), findsOneWidget);
+    expect(find.text('2/5'), findsOneWidget);
+    expect(find.textContaining('Tricycle'), findsNothing);
+    expect(find.textContaining('ABC 123'), findsNothing);
+    expect(find.textContaining('rating'), findsNothing);
     expect(find.byType(AppVehiclePicture), findsNWidgets(2));
-    expect(find.byIcon(AppIcons.circleEmpty), findsOneWidget);
-    expect(find.byIcon(AppIcons.checkCircle), findsNothing);
+    expect(
+      tester.getTopRight(find.text('0/5')).dx,
+      tester.getTopRight(find.text('2/5')).dx,
+    );
+    expect(
+      tester.getTopRight(find.text('0/5')).dx,
+      tester.getTopRight(find.text('1/5')).dx,
+    );
+    expect(
+      tester.getSize(find.byKey(const ValueKey('nearby-driver-1'))).height,
+      lessThanOrEqualTo(60),
+    );
+  });
+
+  testWidgets('gives the name room when the text is large', (tester) async {
+    tester.view.physicalSize = const Size(360, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pump(tester, isChoosingDriver: true, scale: 1.8);
+
+    expect(find.text('0/5 on board'), findsOneWidget);
+    expect(find.text('0/5'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('keeps the vehicle details once the driver has accepted', (
+    tester,
+  ) async {
+    await _pump(tester, offers: [_offer]);
+
+    expect(find.textContaining('ABC 123'), findsOneWidget);
+    expect(find.byType(AppVehiclePicture), findsOneWidget);
   });
 
   group('free seats', () {
@@ -425,7 +474,8 @@ void main() {
         ),
       );
 
-      expect(find.text('Only 1 seat left'), findsOneWidget);
+      expect(find.text('4/5'), findsOneWidget);
+      expect(find.text('1 seat left'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('Roomy driver')).dy,
         lessThan(tester.getTopLeft(find.text('Almost full driver')).dy),

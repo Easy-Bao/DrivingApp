@@ -5,6 +5,7 @@ import 'package:passenger/src/features/booking/domain/entities/booking_offer.dar
 import 'package:passenger/src/features/booking/domain/entities/driver.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/nearby_drivers/nearby_drivers_cubit.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/finding_driver_sheet.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/nearby_driver_choice.dart';
 import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_avatar_button.dart';
 import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_photo.dart';
 
@@ -266,22 +267,32 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
               ),
               itemBuilder: (context, index) {
                 final id = driverIds[index];
+                final driver = drivers[id];
+                final viewProfile = widget.onViewProfile;
+                if (widget.isChoosingDriver && driver != null) {
+                  return NearbyDriverChoice(
+                    key: ValueKey('nearby-driver-$id'),
+                    driver: driver,
+                    hasSeats: hasSeats(driver),
+                    isSelected: id == selectedDriver?.id,
+                    onSelected: busy
+                        ? null
+                        : () => setState(() => _selectedDriverId = id),
+                    onViewProfile: viewProfile == null
+                        ? null
+                        : () => viewProfile(driver, null),
+                  );
+                }
                 return _DriverRow(
-                  onViewProfile: widget.onViewProfile,
+                  onViewProfile: viewProfile,
                   key: ValueKey('nearby-driver-$id'),
-                  driver: drivers[id],
+                  driver: driver,
                   offer: readyOffers[id],
                   isBusy: busy,
                   isAccepting:
                       widget.acceptingOfferId != null &&
                       widget.acceptingOfferId == readyOffers[id]?.offerId,
                   onChoose: widget.onAcceptOfferPressed,
-                  onSelectDriver: widget.isChoosingDriver
-                      ? (driver) =>
-                            setState(() => _selectedDriverId = driver.id)
-                      : null,
-                  isSelected: id == selectedDriver?.id,
-                  hasSeats: hasSeats(drivers[id]),
                 );
               },
             ),
@@ -411,9 +422,6 @@ class const _DriverRow({
   required this.isBusy,
   required this.isAccepting,
   required this.onChoose,
-  this.onSelectDriver,
-  this.isSelected = false,
-  this.hasSeats = true,
   this.onViewProfile,
 }) extends StatelessWidget {
   final Driver? driver;
@@ -421,9 +429,6 @@ class const _DriverRow({
   final bool isBusy;
   final bool isAccepting;
   final ValueChanged<BookingOffer> onChoose;
-  final ValueChanged<Driver>? onSelectDriver;
-  final bool isSelected;
-  final bool hasSeats;
   final void Function(Driver? driver, BookingOffer? offer)? onViewProfile;
 
   @override
@@ -431,12 +436,10 @@ class const _DriverRow({
     final colors = context.colorScheme;
     final resolvedDriver = driver;
     final resolvedOffer = offer;
-    final selectCallback = onSelectDriver;
     final picture =
         AppVehiclePicture.of(resolvedOffer?.vehicleType, width: 44) ??
         AppVehiclePicture.of(resolvedDriver?.vehicleType, width: 44);
     final rating = resolvedOffer?.driverRating ?? resolvedDriver?.rating;
-    final canSelect = selectCallback != null && resolvedDriver != null;
     final driverDisplayName =
         resolvedOffer?.displayDriverName ??
         resolvedDriver?.displayName ??
@@ -453,180 +456,117 @@ class const _DriverRow({
     final secondaryStyle = context.textStyles.bodySmall?.tabular.copyWith(
       color: colors.onSurfaceVariant,
     );
-    final seatsNote = hasSeats
-        ? null
-        : switch (resolvedDriver?.seatsLeft ?? 0) {
-            0 => 'No seats left',
-            1 => 'Only 1 seat left',
-            final seats => 'Only $seats seats left',
-          };
 
-    final details = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            DriverAvatarButton(
-              driverName: driverDisplayName,
-              onPressed: onViewProfile == null
-                  ? null
-                  : () => onViewProfile?.call(driver, offer),
-              child: DriverPhoto(
-                driverId: offer?.driverId ?? driver?.id,
-                size: 48,
-                fallback: AppNetworkImage(
-                  imageUrl: resolvedDriver?.avatarUrl,
-                  width: 48,
-                  height: 48,
-                  borderRadius: BorderRadius.circular(24),
-                  fallbackIcon: AppIcons.account,
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              DriverAvatarButton(
+                driverName: driverDisplayName,
+                onPressed: onViewProfile == null
+                    ? null
+                    : () => onViewProfile?.call(driver, offer),
+                child: DriverPhoto(
+                  driverId: offer?.driverId ?? driver?.id,
+                  size: 48,
+                  fallback: AppNetworkImage(
+                    imageUrl: resolvedDriver?.avatarUrl,
+                    width: 48,
+                    height: 48,
+                    borderRadius: BorderRadius.circular(24),
+                    fallbackIcon: AppIcons.account,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    driverDisplayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textStyles.titleSmall?.copyWith(
-                      color: hasSeats
-                          ? colors.onSurface
-                          : colors.onSurfaceVariant,
-                    ),
-                  ),
-                  if (vehicleSummary.isNotEmpty)
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      vehicleSummary,
+                      driverDisplayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      style: context.textStyles.titleSmall?.copyWith(
+                        color: colors.onSurface,
+                      ),
+                    ),
+                    if (vehicleSummary.isNotEmpty)
+                      Text(
+                        vehicleSummary,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: secondaryStyle,
+                      ),
+                    if (meta.isNotEmpty) Text(meta, style: secondaryStyle),
+                  ],
+                ),
+              ),
+              if (picture != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                picture,
+              ],
+            ],
+          ),
+          if (resolvedOffer case final BookingOffer readyOffer)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.md),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.md,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  Text(
+                    'Fare ${formatPesoAmount(readyOffer.proposedFare)}',
+                    style: context.textStyles.titleSmall?.tabular.copyWith(
+                      color: colors.onSurface,
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: isBusy ? null : () => onChoose(readyOffer),
+                    style: AppQuietInteraction.filledButtonStyle(context)
+                        .copyWith(
+                          minimumSize: const WidgetStatePropertyAll(
+                            Size(96, AppSize.minimumTouchTarget),
+                          ),
+                        ),
+                    child: Text(isAccepting ? 'Confirming…' : 'Confirm'),
+                  ),
+                ],
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              child: Row(
+                children: [
+                  if (!MediaQuery.disableAnimationsOf(context)) ...[
+                    SizedBox.square(
+                      dimension: 12,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.5,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
+                  Expanded(
+                    child: Text(
+                      'Waiting for a response',
                       style: secondaryStyle,
                     ),
-                  if (meta.isNotEmpty) Text(meta, style: secondaryStyle),
-                  if (seatsNote != null)
-                    Text(
-                      seatsNote,
-                      style: secondaryStyle?.copyWith(
-                        color: colors.onSurface,
-                        fontWeight: AppFontWeight.strong,
-                      ),
-                    ),
+                  ),
                 ],
               ),
             ),
-            if (picture != null) ...[
-              const SizedBox(width: AppSpacing.sm),
-              Opacity(opacity: hasSeats ? 1 : 0.4, child: picture),
-            ] else if (canSelect) ...[
-              const SizedBox(width: AppSpacing.sm),
-              ExcludeSemantics(
-                child: AppIcon(
-                  isSelected ? AppIcons.checkCircle : AppIcons.circleEmpty,
-                  size: 22,
-                  color: isSelected ? colors.primary : colors.outlineVariant,
-                ),
-              ),
-            ],
-          ],
-        ),
-        if (resolvedOffer case final BookingOffer readyOffer when !canSelect)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.md),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: AppSpacing.md,
-              runSpacing: AppSpacing.sm,
-              children: [
-                Text(
-                  'Fare ${formatPesoAmount(readyOffer.proposedFare)}',
-                  style: context.textStyles.titleSmall?.tabular.copyWith(
-                    color: colors.onSurface,
-                  ),
-                ),
-                FilledButton(
-                  onPressed: isBusy ? null : () => onChoose(readyOffer),
-                  style: AppQuietInteraction.filledButtonStyle(context)
-                      .copyWith(
-                        minimumSize: const WidgetStatePropertyAll(
-                          Size(96, AppSize.minimumTouchTarget),
-                        ),
-                      ),
-                  child: Text(isAccepting ? 'Confirming…' : 'Confirm'),
-                ),
-              ],
-            ),
-          )
-        else if (!canSelect)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.sm),
-            child: Row(
-              children: [
-                if (!MediaQuery.disableAnimationsOf(context)) ...[
-                  SizedBox.square(
-                    dimension: 12,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 1.5,
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                Expanded(
-                  child: Text('Waiting for a response', style: secondaryStyle),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-    if (!canSelect) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: AppSpacing.md,
-        ),
-        child: details,
-      );
-    }
-    final radius = BorderRadius.circular(AppRadius.md);
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      enabled: !isBusy && hasSeats,
-      label: seatsNote == null
-          ? 'Select ${resolvedDriver.displayName}'
-          : '${resolvedDriver.displayName} unavailable',
-      child: Material(
-        color: isSelected ? colors.surfaceContainerHighest : Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: isSelected
-              ? BorderSide(color: colors.primary, width: 1.5)
-              : BorderSide.none,
-        ),
-        child: InkWell(
-          onTap: isBusy || !hasSeats
-              ? null
-              : () => selectCallback(resolvedDriver),
-          borderRadius: radius,
-          enableFeedback: false,
-          splashFactory: NoSplash.splashFactory,
-          overlayColor: AppQuietInteraction.focusOverlay(
-            colors.primary,
-            alpha: 0.08,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.md,
-            ),
-            child: details,
-          ),
-        ),
+        ],
       ),
     );
   }
