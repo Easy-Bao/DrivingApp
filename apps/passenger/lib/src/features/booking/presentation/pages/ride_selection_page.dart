@@ -22,6 +22,7 @@ import 'package:passenger/src/features/booking/presentation/bloc/booking_draft/b
 import 'package:passenger/src/features/booking/presentation/bloc/fare_estimate/fare_estimate_cubit.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_options_panel.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_tip_selector.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/route_map_fitter.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 
@@ -96,7 +97,12 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
   bool _isLoadingFare = true;
   bool _isRefreshingFare = false;
   bool _isStartingBooking = false;
+  final _panelKey = GlobalKey();
+  late final _routeFitter = RouteMapFitter(
+    resolveInsets: () => mounted ? routeMapInsetsOf(context, _panelKey) : null,
+  );
   AppMapController? _mapController;
+  AppMapController? _drawnController;
   Widget? _cachedMapView;
   Route? _route;
   Future<Route?>? _routeRequest;
@@ -590,59 +596,62 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
   @override
   void dispose() {
     unawaited(_fareEstimateCubit.close());
+    _routeFitter.dispose();
     _customFareController.dispose();
     _notesController.dispose();
     super.dispose();
   }
 
   Future<void> _drawRoute() async {
-    if (_mapController == null) return;
-
+    final controller = _mapController;
     final pickup = _pickupCoordinate;
-    if (pickup == null) return;
-    final pickupLat = pickup.lat;
-    final pickupLng = pickup.lng;
-    final destLat = widget.destination.latitude;
-    final destLng = widget.destination.longitude;
+    if (controller == null || pickup == null) return;
+    final start = LatLng(pickup.lat, pickup.lng);
+    final end = LatLng(
+      widget.destination.latitude,
+      widget.destination.longitude,
+    );
     final routeColor = context.colorScheme.onSurface;
+    if (_route == null) _routeFitter.showRoute([start, end]);
 
     try {
       final route = await _loadRoute();
-      final controller = _mapController;
-      if (route != null && route.hasGeometry && mounted && controller != null) {
-        final routePoints = route.validPolylinePoints;
-        await MapProvider.addMarker(
-          controller,
-          pickupLat,
-          pickupLng,
-          isOrigin: true,
-          color: TripMapMarkerStyle.ownLocation,
-        );
-        await MapProvider.addMarker(
-          controller,
-          destLat,
-          destLng,
-          isOrigin: false,
-          color: TripMapMarkerStyle.tripLocation,
-        );
-        await MapProvider.addPolylineBuffer(
-          controller,
-          route.coordinateBuffer,
-          color: routeColor,
-          width: 5.0,
-        );
-        await MapProvider.fitBounds(
-          controller,
-          [
-            LatLng(pickupLat, pickupLng),
-            LatLng(destLat, destLng),
-            ...routePoints.map((point) => LatLng(point[1], point[0])),
-          ],
-          padding: 80.0,
-          maxZoom: 14.5,
-        );
+      if (!mounted ||
+          route == null ||
+          !route.hasGeometry ||
+          !identical(controller, _mapController) ||
+          identical(controller, _drawnController)) {
+        return;
       }
+      _drawnController = controller;
+      _routeFitter.showRoute([
+        start,
+        end,
+        for (final point in route.validPolylinePoints)
+          LatLng(point[1], point[0]),
+      ]);
+      await MapProvider.addMarker(
+        controller,
+        start.latitude,
+        start.longitude,
+        isOrigin: true,
+        color: TripMapMarkerStyle.ownLocation,
+      );
+      await MapProvider.addMarker(
+        controller,
+        end.latitude,
+        end.longitude,
+        isOrigin: false,
+        color: TripMapMarkerStyle.tripLocation,
+      );
+      await MapProvider.addPolylineBuffer(
+        controller,
+        route.coordinateBuffer,
+        color: routeColor,
+        width: 5.0,
+      );
     } catch (error) {
+      if (identical(controller, _drawnController)) _drawnController = null;
       debugPrint('Error drawing route preview: $error');
     }
   }
@@ -653,8 +662,10 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
       longitude: longitude,
       zoom: 13.5,
       interactive: true,
+      onUserGesture: _routeFitter.onUserGesture,
       onMapCreated: (controller) {
         _mapController = controller;
+        _routeFitter.attach(controller);
         unawaited(_drawRoute());
       },
     );
@@ -793,7 +804,9 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
 
               Align(
                 alignment: Alignment.bottomCenter,
-                child: MapStageSheet(
+                child: RouteMapPanel(
+                  key: _panelKey,
+                  onResized: _routeFitter.onPanelResized,
                   child: LayoutBuilder(
                     builder: (ctx, constraints) {
                       final isWide = constraints.maxWidth > 600.0;

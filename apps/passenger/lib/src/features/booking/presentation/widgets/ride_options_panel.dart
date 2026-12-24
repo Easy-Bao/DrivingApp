@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:foundation/foundation.dart';
@@ -76,6 +78,8 @@ class RideOptionsPanel extends StatefulWidget {
 }
 
 class _RideOptionsPanelState extends State<RideOptionsPanel> {
+  static const _mapRoom = 192.0;
+
   _RideOptionsView _currentView = _RideOptionsView.summary;
   String? _lastValidOfferText;
 
@@ -449,7 +453,7 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
         (screenHeight -
                 MediaQuery.viewInsetsOf(context).bottom -
                 MediaQuery.paddingOf(context).vertical -
-                80)
+                (isSummary ? math.min(_mapRoom, screenHeight * 0.34) : 80))
             .clamp(0.0, screenHeight * (isSummary ? 0.78 : 0.72));
     final scrollView = SingleChildScrollView(
       controller: isSummary ? widget.scrollController : null,

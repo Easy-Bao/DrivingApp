@@ -7,6 +7,16 @@ import 'package:passenger/src/features/booking/presentation/widgets/ride_options
 import 'package:passenger/src/features/booking/presentation/widgets/ride_options_sub_views.dart';
 
 void main() {
+  setUp(() {
+    final view = TestWidgetsFlutterBinding.ensureInitialized()
+        .platformDispatcher
+        .implicitView!;
+    view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(view.reset);
+  });
+
   const fareResult = FareEstimate(
     baseFare: 20,
     distanceCharge: 5,
@@ -645,7 +655,10 @@ void main() {
       addTearDown(tester.view.resetViewInsets);
       await tester.pumpWidget(buildPanel());
 
-      await tester.tap(find.byKey(const ValueKey('trip-note-trigger')));
+      final note = find.byKey(const ValueKey('trip-note-trigger'));
+      await tester.ensureVisible(note);
+      await tester.pumpAndSettle();
+      await tester.tap(note);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('trip-note-input')));
       tester.view.viewInsets = const FakeViewPadding(bottom: 280);
@@ -803,6 +816,30 @@ void main() {
       await tester.pumpAndSettle();
       expect(note.hitTestable(), findsOneWidget);
       expect(book.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('leaves room for the route on a short phone', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildPanel());
+      await tester.pumpAndSettle();
+
+      final panel = find.byKey(const ValueKey('ride-options-panel'));
+      expect(tester.getSize(panel).height, lessThanOrEqualTo(640 - 144));
+    });
+
+    testWidgets('shows every option at once on a common phone', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildPanel());
+      await tester.pumpAndSettle();
+
+      final scrollable = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      expect(scrollable.position.maxScrollExtent, 0);
     });
 
     testWidgets('fits a small phone with large text', (tester) async {

@@ -203,16 +203,11 @@ class MapCameraService._() {
         ),
         null,
         null,
-        null,
+        maxZoom ?? _defaultFitBoundsMaxZoom,
         null,
       ),
     );
-
     if (controller.isReleased) return;
-    final cameraToShow = _limitZoom(
-      camera,
-      maxZoom ?? _defaultFitBoundsMaxZoom,
-    );
 
     final shouldAnimate =
         animate &&
@@ -220,30 +215,13 @@ class MapCameraService._() {
     if (shouldAnimate) {
       await traceTimelineStage(
         'maps.camera.fly_to_bounds',
-        () => _animateTo(controller, cameraToShow, duration),
+        () => _animateTo(controller, camera, duration),
       );
     } else {
       await traceTimelineStage(
         'maps.camera.set_bounds',
-        () => controller.native.setCamera(cameraToShow),
+        () => controller.native.setCamera(camera),
       );
     }
   });
-
-  static mapbox.CameraOptions _limitZoom(
-    mapbox.CameraOptions camera,
-    double? maxZoom,
-  ) {
-    final zoom = camera.zoom;
-    if (maxZoom == null || zoom == null || zoom <= maxZoom) return camera;
-
-    return mapbox.CameraOptions(
-      center: camera.center,
-      padding: camera.padding,
-      anchor: camera.anchor,
-      zoom: maxZoom,
-      bearing: camera.bearing,
-      pitch: camera.pitch,
-    );
-  }
 }
