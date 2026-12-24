@@ -392,6 +392,70 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('returning to a chat after its time shows it as closed', (
+    tester,
+  ) async {
+    final repository = MockRepository();
+    final factory = MockFactory();
+    var chatEnded = false;
+    when(() => factory.create(currentUserId: '7')).thenReturn(repository);
+    when(() => repository.fetchPeer('ride-1'))
+        .thenAnswer((_) async => const Err(NetworkFailure('Unavailable')));
+    when(() => repository.initializeChatRoom(roomId: 'ride-1')).thenAnswer(
+      (_) async =>
+          chatEnded ? const Err(ChatRoomLockedFailure()) : const Ok(null),
+    );
+    when(() => repository.connectionStateStream)
+        .thenAnswer((_) => const Stream.empty());
+    when(() => repository.chatEventsStream)
+        .thenAnswer((_) => const Stream.empty());
+    when(
+      () => repository.establishChatConnection(
+        roomId: 'ride-1',
+        chatUri: _buildTestChatUri('ride-1'),
+        token: null,
+      ),
+    ).thenAnswer((_) async => const Ok(null));
+    when(() => repository.fetchMessagePage('ride-1'))
+        .thenAnswer((_) async => const Ok(ChatMessagePage(messages: [])));
+    when(() => repository.terminateChatConnection())
+        .thenAnswer((_) async => const Ok(null));
+    when(() => repository.dispose()).thenAnswer((_) async {});
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: ChatPage(
+          roomId: 'ride-1',
+          userId: '7',
+          chatRepositoryFactory: factory,
+          chatUriBuilder: _buildTestChatUri,
+          config: ChatPageConfig.passenger,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatComposer), findsOneWidget);
+
+    chatEnded = true;
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ChatComposer), findsNothing);
+    expect(find.byType(ChatEndedFooter), findsOneWidget);
+    expect(find.text('Chat is closed for this trip.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
   testWidgets(
     'keeps disconnected composer hint single-line on narrow viewports',
     (tester) async {

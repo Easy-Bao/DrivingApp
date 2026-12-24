@@ -183,6 +183,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed) return;
     if (ModalRoute.of(context)?.isCurrent ?? false) widget.onShown?.call();
     _markVisibleMessagesRead();
+    unawaited(_chatCubit.closeIfTripChatEnded());
   }
 
   void _markVisibleMessagesRead() {

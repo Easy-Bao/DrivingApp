@@ -68,6 +68,22 @@ class ChatCubit({
     return initialized;
   }
 
+  Future<void> closeIfTripChatEnded() async {
+    final roomId = _roomId;
+    if (roomId == null || isClosed || !state.isRoomOpen || state.isRoomLocked) {
+      return;
+    }
+    final result = await _chatRepository.initializeChatRoomResult(
+      roomId: roomId,
+    );
+    if (isClosed || state.isRoomLocked) return;
+    if (result case Err(:final ChatRoomLockedFailure failure)) {
+      _handleChatFailure(failure);
+      unawaited(_loadPeer(roomId));
+      await _chatRepository.terminateChatConnectionResult();
+    }
+  }
+
   Future<void> _loadPeer(String roomId) async {
     final result = await _chatRepository.fetchPeer(roomId);
     if (isClosed) return;
@@ -597,6 +613,7 @@ class ChatCubit({
         final roomId = _roomId;
         if (roomId != null && state.isRoomOpen && !state.isRoomLocked) {
           unawaited(_loadHistory(roomId, quiet: true));
+          unawaited(closeIfTripChatEnded());
         }
     }
   }

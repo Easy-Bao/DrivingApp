@@ -862,4 +862,99 @@ void main() {
       await cubit.close();
     },
   );
+
+  test('closes an open chat at the first reconnect after its time', () async {
+    final repository = MockChatRepository();
+    final connection = StreamController<ChatConnectionState>.broadcast();
+    addTearDown(connection.close);
+    final reply = ChatMessage(
+      id: 'reply-1',
+      text: 'Thank you',
+      senderId: '8',
+      isFromPeer: true,
+      createdAt: DateTime.utc(2026),
+    );
+    var chatEnded = false;
+    when(() => repository.fetchPeer('ride-1')).thenAnswer(
+      (_) async => Ok(
+        ChatPeer(
+          id: '8',
+          name: 'Alex',
+          phone: chatEnded ? '' : '+639000000000',
+          contactAllowed: !chatEnded,
+        ),
+      ),
+    );
+    when(() => repository.initializeChatRoom(roomId: 'ride-1')).thenAnswer(
+      (_) async =>
+          chatEnded ? const Err(ChatRoomLockedFailure()) : const Ok(null),
+    );
+    when(() => repository.connectionStateStream)
+        .thenAnswer((_) => connection.stream);
+    when(() => repository.chatEventsStream)
+        .thenAnswer((_) => const Stream.empty());
+    when(
+      () => repository.establishChatConnection(
+        roomId: 'ride-1',
+        chatUri: any(named: 'chatUri'),
+        token: any(named: 'token'),
+      ),
+    ).thenAnswer((_) async => const Ok(null));
+    when(() => repository.fetchMessagePage('ride-1'))
+        .thenAnswer((_) async => Ok(ChatMessagePage(messages: [reply])));
+    when(() => repository.terminateChatConnection()).thenAnswer((_) async {
+      connection.add(const ChatDisconnected());
+      return const Ok(null);
+    });
+    when(() => repository.dispose()).thenAnswer((_) async {});
+    final cubit = ChatCubit(chatRepository: repository, currentUserId: '7');
+    await cubit.initializeChatRoom(roomId: 'ride-1');
+    await cubit.connectToChatRoom(
+      roomId: 'ride-1',
+      chatUri: Uri.parse('wss://example.test/chat'),
+    );
+    await pumpEventQueue();
+
+    connection.add(const ChatDisconnected());
+    await pumpEventQueue();
+    expect(cubit.state.isRoomLocked, isFalse);
+    expect(cubit.state.canSendMessage, isTrue);
+    expect(cubit.state.peer?.canCall, isTrue);
+
+    chatEnded = true;
+    connection.add(const ChatDisconnected());
+    await pumpEventQueue();
+    expect(cubit.state.isRoomLocked, isTrue);
+    expect(cubit.state.canSendMessage, isFalse);
+    expect(cubit.state.errorMessage, isNull);
+    expect(cubit.state.messages, [reply]);
+    expect(cubit.state.peer?.canCall, isFalse);
+    verify(() => repository.terminateChatConnection()).called(1);
+
+    await cubit.close();
+  });
+
+  test('keeps the chat open when its closing cannot be checked', () async {
+    final repository = MockChatRepository();
+    var online = true;
+    when(() => repository.fetchPeer('ride-1'))
+        .thenAnswer((_) async => const Err(NetworkFailure('Unavailable')));
+    when(() => repository.initializeChatRoom(roomId: 'ride-1')).thenAnswer(
+      (_) async => online ? const Ok(null) : const Err(NetworkFailure('Off')),
+    );
+    when(() => repository.terminateChatConnection())
+        .thenAnswer((_) async => const Ok(null));
+    when(() => repository.dispose()).thenAnswer((_) async {});
+    final cubit = ChatCubit(chatRepository: repository, currentUserId: '7');
+    await cubit.initializeChatRoom(roomId: 'ride-1');
+
+    online = false;
+    await cubit.closeIfTripChatEnded();
+
+    expect(cubit.state.isRoomLocked, isFalse);
+    expect(cubit.state.canSendMessage, isTrue);
+    expect(cubit.state.errorMessage, isNull);
+    verifyNever(() => repository.terminateChatConnection());
+    await cubit.close();
+  });
 }
