@@ -82,6 +82,48 @@ func TestRequestToOneOnlineDriverIsCreated(t *testing.T) {
 	}
 }
 
+func TestPassengerCountFollowsTheRequestOntoTheTrip(t *testing.T) {
+	fixture := newPostgresRideFixture(t)
+	ctx := t.Context()
+	fixture.seedPassenger(t, ctx, 101)
+	fixture.seedDriver(t, ctx, 301)
+	request := targetedSession(101, 301)
+	request.PassengerCount = 3
+
+	session, err := fixture.dispatchStore.CreateSession(ctx, request)
+	if err != nil || session.PassengerCount != 3 {
+		t.Fatalf("CreateSession() = %d people, %v, want 3", session.PassengerCount, err)
+	}
+	listed, err := fixture.dispatchStore.ActiveSessions(ctx, new(301))
+	if err != nil || len(listed) != 1 || listed[0].PassengerCount != 3 {
+		t.Fatalf("ActiveSessions() = %+v, %v, want one request for 3 people", listed, err)
+	}
+	offerID := fixture.createBidOffer(t, ctx, session.ID, 301)
+	accepted, err := fixture.dispatchStore.AcceptOffer(ctx, session.ID, offerID, 101)
+	if err != nil || accepted.Session.PassengerCount != 3 || accepted.Ride.PassengerCount != 3 {
+		t.Fatalf("AcceptOffer() = %d and %d people, %v, want 3",
+			accepted.Session.PassengerCount, accepted.Ride.PassengerCount, err)
+	}
+	ride, err := fixture.store.Get(ctx, accepted.Ride.ID)
+	if err != nil || ride.PassengerCount != 3 {
+		t.Fatalf("Get() = %d people, %v, want 3", ride.PassengerCount, err)
+	}
+}
+
+func TestStoredPassengerCountIsLimited(t *testing.T) {
+	fixture := newPostgresRideFixture(t)
+	fixture.seedPassenger(t, t.Context(), 101)
+	id := fixture.createBidSession(t, t.Context(), 101)
+
+	for _, count := range []int{0, 6} {
+		_, err := fixture.pool.Exec(t.Context(),
+			"UPDATE bid_sessions SET passenger_count = $2 WHERE id = $1", id, count)
+		if err == nil || !strings.Contains(err.Error(), "bid_sessions_passenger_count_check") {
+			t.Fatalf("passenger count %d error = %v, want the count check", count, err)
+		}
+	}
+}
+
 func TestDriverWithEveryRideTakenIsLeftOut(t *testing.T) {
 	fixture := newPostgresRideFixture(t)
 	ctx := t.Context()

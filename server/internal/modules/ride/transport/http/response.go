@@ -49,6 +49,7 @@ type RideResponse struct {
 	CommissionAmount           int64   `json:"commission_amount"`
 	DriverPayoutAmount         int64   `json:"driver_payout_amount"`
 	PaymentMethod              string  `json:"payment_method,omitempty"`
+	PassengerCount             int     `json:"passenger_count,omitempty"`
 }
 
 func NewRideResponse(ride domain.Ride) RideResponse {
@@ -93,6 +94,7 @@ func NewRideResponse(ride domain.Ride) RideResponse {
 		CommissionAmount:           ride.CommissionAmount,
 		DriverPayoutAmount:         ride.DriverPayoutAmount,
 		PaymentMethod:              string(ride.PaymentMethod),
+		PassengerCount:             ride.PassengerCount,
 	}
 }
 

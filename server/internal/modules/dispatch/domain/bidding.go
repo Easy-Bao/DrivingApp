@@ -45,6 +45,7 @@ type BidSession struct {
 	CustomFareAmount  *int64
 	FareDiscount      ridedomain.FareDiscount
 	PaymentMethod     ridedomain.PaymentMethod
+	PassengerCount    int
 	Status            string
 	TargetDriverID    *int
 	AcceptedDriverID  *int

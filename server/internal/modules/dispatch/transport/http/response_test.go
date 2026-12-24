@@ -26,7 +26,7 @@ func TestBiddingResponseMappersPreserveWireShapes(t *testing.T) {
 				DropoffLatitude: 6.71, DropoffLongitude: 122.11, DropoffName: "Dropoff",
 				PassengerNote: "two bags", DistanceKm: 2, DurationMinutes: 10,
 				OfferedFareAmount: 1200, CustomFareAmount: &customFare,
-				PaymentMethod: "cash", Status: "open", TargetDriverID: &targetDriverID,
+				PaymentMethod: "cash", PassengerCount: 3, Status: "open", TargetDriverID: &targetDriverID,
 				ExpiresAt: expiresAt, CreatedAt: createdAt,
 				Offers: []domain.BidOffer{{
 					ID: 45, SessionID: 31, DriverID: 9,
@@ -35,7 +35,7 @@ func TestBiddingResponseMappersPreserveWireShapes(t *testing.T) {
 					Status: "pending", CreatedAt: createdAt,
 				}},
 			}),
-			want: `{"id":31,"booking_reference":"701612345678901","passenger_id":7,"pickup_latitude":6.7,"pickup_longitude":122.1,"pickup_name":"Pickup","dropoff_latitude":6.71,"dropoff_longitude":122.11,"dropoff_name":"Dropoff","passenger_note":"two bags","distance_km":2,"duration_minutes":10,"offered_fare":1200,"custom_fare":1500,"payment_method":"cash","status":"open","target_driver_id":9,"expires_at":"2026-10-12T14:02:00Z","created_at":"2026-10-12T14:00:00Z","offers":[{"id":45,"session_id":31,"driver_id":9,"driver_name":"Ada Driver","plate_number":"ABC123","vehicle_type":"Motorcycle","proposed_fare":1300,"status":"pending","created_at":"2026-10-12T14:00:00Z"}]}`,
+			want: `{"id":31,"booking_reference":"701612345678901","passenger_id":7,"pickup_latitude":6.7,"pickup_longitude":122.1,"pickup_name":"Pickup","dropoff_latitude":6.71,"dropoff_longitude":122.11,"dropoff_name":"Dropoff","passenger_note":"two bags","distance_km":2,"duration_minutes":10,"offered_fare":1200,"custom_fare":1500,"payment_method":"cash","passenger_count":3,"status":"open","target_driver_id":9,"expires_at":"2026-10-12T14:02:00Z","created_at":"2026-10-12T14:00:00Z","offers":[{"id":45,"session_id":31,"driver_id":9,"driver_name":"Ada Driver","plate_number":"ABC123","vehicle_type":"Motorcycle","proposed_fare":1300,"status":"pending","created_at":"2026-10-12T14:00:00Z"}]}`,
 		},
 		{
 			name: "bid offer omits optional fields",

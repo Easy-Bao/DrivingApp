@@ -26,6 +26,7 @@ type BidSessionResponse struct {
 	CustomFareAmount  *int64             `json:"custom_fare,omitempty"`
 	FareDiscount      string             `json:"fare_discount,omitempty"`
 	PaymentMethod     string             `json:"payment_method,omitempty"`
+	PassengerCount    int                `json:"passenger_count,omitempty"`
 	Status            string             `json:"status"`
 	TargetDriverID    *int               `json:"target_driver_id,omitempty"`
 	AcceptedDriverID  *int               `json:"accepted_driver_id,omitempty"`
@@ -94,6 +95,7 @@ type RideResponse struct {
 	CommissionAmount           int64   `json:"commission_amount"`
 	DriverPayoutAmount         int64   `json:"driver_payout_amount"`
 	PaymentMethod              string  `json:"payment_method,omitempty"`
+	PassengerCount             int     `json:"passenger_count,omitempty"`
 }
 
 func newRideResponse(ride ridedomain.Ride) RideResponse {
@@ -138,6 +140,7 @@ func newRideResponse(ride ridedomain.Ride) RideResponse {
 		CommissionAmount:           ride.CommissionAmount,
 		DriverPayoutAmount:         ride.DriverPayoutAmount,
 		PaymentMethod:              string(ride.PaymentMethod),
+		PassengerCount:             ride.PassengerCount,
 	}
 }
 
@@ -161,6 +164,7 @@ func NewBidSessionResponse(session domain.BidSession) BidSessionResponse {
 		CustomFareAmount:  session.CustomFareAmount,
 		FareDiscount:      string(session.FareDiscount),
 		PaymentMethod:     string(session.PaymentMethod),
+		PassengerCount:    session.PassengerCount,
 		Status:            session.Status,
 		TargetDriverID:    session.TargetDriverID,
 		AcceptedDriverID:  session.AcceptedDriverID,

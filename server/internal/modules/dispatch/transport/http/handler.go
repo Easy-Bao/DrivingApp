@@ -83,6 +83,11 @@ func (handler *Handler) CreateSession(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusBadRequest, "Choose a valid payment type.")
 		return
 	}
+	passengerCount, err := ridedomain.ParsePassengerCount(input.PassengerCount)
+	if err != nil {
+		response.Error(w, http.StatusBadRequest, "Choose 1 to 5 passengers.")
+		return
+	}
 	session, err := handler.service.CreateSession(r.Context(), dispatchdomain.BidSession{
 		PassengerID: passengerID,
 
@@ -99,6 +104,7 @@ func (handler *Handler) CreateSession(w http.ResponseWriter, r *http.Request) {
 		CustomFareAmount: input.CustomFareAmount,
 		FareDiscount:     fareDiscount,
 		PaymentMethod:    paymentMethod,
+		PassengerCount:   passengerCount,
 	})
 	if err != nil {
 		writeDispatchError(w, err)

@@ -41,6 +41,13 @@ func (repository *Store) CreateSession(
 		}
 		targetDriverID = pgtype.Int4{Int32: targetID, Valid: true}
 	}
+	passengerCount, err := pgutil.ToPositiveInt32(
+		domain.PassengerCountOrOne(value.PassengerCount),
+		"passenger count",
+	)
+	if err != nil {
+		return dispatchdomain.BidSession{}, err
+	}
 	createdAt := pgtype.Timestamptz{}
 	if !value.CreatedAt.IsZero() {
 		createdAt = pgutil.ToTimestamptz(value.CreatedAt)
@@ -124,6 +131,7 @@ func (repository *Store) CreateSession(
 		OfferedFare:      value.OfferedFareAmount,
 		FareDiscount:     pgutil.ToNonEmptyText(string(value.FareDiscount)),
 		PaymentMethod:    string(domain.PaymentMethodOrCash(string(value.PaymentMethod))),
+		PassengerCount:   passengerCount,
 		Status:           value.Status,
 		TargetDriverID:   targetDriverID,
 		ExpiresAt:        pgutil.ToTimestamptz(value.ExpiresAt),

@@ -20,6 +20,7 @@ CREATE TABLE bid_sessions (
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     fare_discount text,
     payment_method text NOT NULL DEFAULT 'cash',
+    passenger_count integer NOT NULL DEFAULT 1,
     CONSTRAINT bid_sessions_booking_reference_key UNIQUE (booking_reference),
     CONSTRAINT bid_sessions_id_booking_reference_key UNIQUE (id, booking_reference),
     CONSTRAINT bid_sessions_booking_reference_fkey
@@ -30,6 +31,7 @@ CREATE TABLE bid_sessions (
     CONSTRAINT bid_sessions_fare_discount_check
         CHECK (fare_discount IS NULL OR fare_discount IN ('student', 'senior', 'pwd')),
     CONSTRAINT bid_sessions_payment_method_check CHECK (payment_method IN ('cash')),
+    CONSTRAINT bid_sessions_passenger_count_check CHECK (passenger_count BETWEEN 1 AND 5),
     CONSTRAINT bid_sessions_route_metrics_check CHECK (distance_km >= 0 AND duration_minutes >= 0),
     CONSTRAINT bid_sessions_text_lengths_check CHECK (
         char_length(pickup_name) <= 255

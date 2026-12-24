@@ -41,4 +41,5 @@ type Ride struct {
 	CommissionAmount           int64
 	DriverPayoutAmount         int64
 	PaymentMethod              PaymentMethod
+	PassengerCount             int
 }

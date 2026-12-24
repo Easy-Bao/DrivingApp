@@ -14,6 +14,7 @@ type BidSessionRequest struct {
 	CustomFareAmount *int64  `json:"custom_fare"`
 	FareDiscount     string  `json:"fare_discount"`
 	PaymentMethod    string  `json:"payment_method"`
+	PassengerCount   *int    `json:"passenger_count"`
 }
 
 type BidOfferRequest struct {

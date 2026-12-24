@@ -83,7 +83,8 @@ SELECT id, booking_reference, passenger_id, driver_id, status, fare_amount, ride
     distance_km, duration_minutes, driver_name, vehicle_type, plate_number,
     driver_rating, created_at, completed_at, arrived_at, waiting_until,
     cancelled_by, cancellation_reason, cancellation_responsibility,
-    cancellation_details, bid_session_id, payment_method, accepted_at
+    cancellation_details, bid_session_id, payment_method, accepted_at,
+    passenger_count
 FROM rides
 WHERE id = $1
   AND driver_id = $2
@@ -131,6 +132,7 @@ func (q *Queries) LockCompletedRideForCashSettlement(ctx context.Context, arg Lo
 		&i.BidSessionID,
 		&i.PaymentMethod,
 		&i.AcceptedAt,
+		&i.PassengerCount,
 	)
 	return i, err
 }

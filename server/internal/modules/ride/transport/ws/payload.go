@@ -45,6 +45,7 @@ type ridePayload struct {
 	CommissionAmount           int64   `json:"commission_amount"`
 	DriverPayoutAmount         int64   `json:"driver_payout_amount"`
 	PaymentMethod              string  `json:"payment_method,omitempty"`
+	PassengerCount             int     `json:"passenger_count,omitempty"`
 }
 
 func NewPayload(payload map[string]any) map[string]any {
@@ -102,5 +103,6 @@ func newRidePayload(ride domain.Ride) ridePayload {
 		CommissionAmount:           ride.CommissionAmount,
 		DriverPayoutAmount:         ride.DriverPayoutAmount,
 		PaymentMethod:              string(ride.PaymentMethod),
+		PassengerCount:             ride.PassengerCount,
 	}
 }

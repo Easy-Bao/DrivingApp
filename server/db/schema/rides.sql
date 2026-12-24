@@ -30,6 +30,7 @@ CREATE TABLE rides (
     bid_session_id integer,
     payment_method text NOT NULL DEFAULT 'cash',
     accepted_at timestamptz,
+    passenger_count integer NOT NULL DEFAULT 1,
     CONSTRAINT rides_booking_reference_key UNIQUE (booking_reference),
     CONSTRAINT rides_booking_reference_fkey
         FOREIGN KEY (booking_reference) REFERENCES booking_references (reference),
@@ -52,6 +53,7 @@ CREATE TABLE rides (
         )
     ),
     CONSTRAINT rides_payment_method_check CHECK (payment_method IN ('cash')),
+    CONSTRAINT rides_passenger_count_check CHECK (passenger_count BETWEEN 1 AND 5),
     CONSTRAINT rides_route_metrics_check CHECK (
         (distance_km IS NULL OR distance_km >= 0)
         AND (duration_minutes IS NULL OR duration_minutes >= 0)
