@@ -24,6 +24,7 @@ final class DriverTripRouteExtra {
     required this.dropoff,
     required this.distance,
     required this.fare,
+    this.passengerCount = 1,
     this.rideId,
   });
 
@@ -31,6 +32,7 @@ final class DriverTripRouteExtra {
   final String dropoff;
   final double distance;
   final double fare;
+  final int passengerCount;
   final String? rideId;
 
   bool get isValid =>
@@ -62,6 +64,7 @@ class DriverTripRoute extends GoRouteData with $DriverTripRoute {
           dropoff: data.dropoff,
           distance: data.distance,
           fare: data.fare,
+          passengerCount: data.passengerCount,
           chatRepositoryFactory: dependencies.chat.repositoryFactory,
           sessionService: dependencies.sessionStore,
           lifecycleCoordinator: dependencies.lifecycleCoordinator,

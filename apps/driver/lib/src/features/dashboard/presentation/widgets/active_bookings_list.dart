@@ -1,6 +1,5 @@
 import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
-import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_state.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ActiveBookingsList extends StatelessWidget {
@@ -23,6 +22,10 @@ class ActiveBookingsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
+    final people = rides.fold(
+      0,
+      (people, ride) => people + ride.passengerCount,
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppLayout.pagePadding),
@@ -32,7 +35,7 @@ class ActiveBookingsList extends StatelessWidget {
           AppSectionHeader(
             'Active bookings',
             trailing: Text(
-              '${rides.length} of ${DashboardState.maxActiveBookings}',
+              '$people of $seatsPerDriver seats',
               style: textStyles.bodyMedium?.tabular.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -138,10 +141,11 @@ class const _ActiveBookingRow({
     };
     final destination = isInTransit ? ride.dropoffName : ride.pickupName;
     final passengerName = ride.passengerName ?? 'Passenger';
+    final people = passengerCountLabel(ride.passengerCount);
 
     return Semantics(
       button: true,
-      label: '$passengerName. $statusLabel. $destination',
+      label: '$passengerName. $people. $statusLabel. $destination',
       child: InkWell(
         key: ValueKey<String>('driver-active-booking-${ride.id}'),
         onTap: onTap,
@@ -190,7 +194,7 @@ class const _ActiveBookingRow({
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '$statusLabel\n$destination',
+                        '$statusLabel · $people\n$destination',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: textStyles.bodySmall?.copyWith(

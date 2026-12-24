@@ -28,6 +28,8 @@ mixin _$RideSnapshot {
   String? get passengerId;
   @JsonKey(readValue: _readPassengerName, fromJson: readTrimmedNonEmpty)
   String? get passengerName;
+  @JsonKey(readValue: _readPassengerCount, fromJson: passengerCountOrOne)
+  int get passengerCount;
   @JsonKey(readValue: _readDriverId, fromJson: readTrimmedNonEmpty)
   String? get driverId;
   @JsonKey(readValue: _readDriverName, fromJson: readTrimmedNonEmpty)
@@ -102,6 +104,8 @@ mixin _$RideSnapshot {
                 other.passengerId == _this.passengerId) &&
             (identical(other.passengerName, _this.passengerName) ||
                 other.passengerName == _this.passengerName) &&
+            (identical(other.passengerCount, _this.passengerCount) ||
+                other.passengerCount == _this.passengerCount) &&
             (identical(other.driverId, _this.driverId) ||
                 other.driverId == _this.driverId) &&
             (identical(other.driverName, _this.driverName) ||
@@ -161,6 +165,7 @@ mixin _$RideSnapshot {
       _this.dropoffName,
       _this.passengerId,
       _this.passengerName,
+      _this.passengerCount,
       _this.driverId,
       _this.driverName,
       _this.vehicleType,
@@ -189,7 +194,7 @@ mixin _$RideSnapshot {
   @override
   String toString() {
     final _this = this as RideSnapshot;
-    return 'RideSnapshot(id: ${_this.id}, bookingReference: ${_this.bookingReference}, status: ${_this.status}, pickupName: ${_this.pickupName}, dropoffName: ${_this.dropoffName}, passengerId: ${_this.passengerId}, passengerName: ${_this.passengerName}, driverId: ${_this.driverId}, driverName: ${_this.driverName}, vehicleType: ${_this.vehicleType}, plateNumber: ${_this.plateNumber}, pickupLatitude: ${_this.pickupLatitude}, pickupLongitude: ${_this.pickupLongitude}, dropoffLatitude: ${_this.dropoffLatitude}, dropoffLongitude: ${_this.dropoffLongitude}, distanceKm: ${_this.distanceKm}, durationMinutes: ${_this.durationMinutes}, fareAmount: ${_this.fareAmount}, driverRating: ${_this.driverRating}, createdAt: ${_this.createdAt}, arrivedAt: ${_this.arrivedAt}, waitingUntil: ${_this.waitingUntil}, paymentStatus: ${_this.paymentStatus}, cashReceivedAt: ${_this.cashReceivedAt}, cashOutcome: ${_this.cashOutcome}, cashReceivedAmount: ${_this.cashReceivedAmount}, cashChangeAmount: ${_this.cashChangeAmount}, completedAt: ${_this.completedAt}, cashSettled: ${_this.cashSettled})';
+    return 'RideSnapshot(id: ${_this.id}, bookingReference: ${_this.bookingReference}, status: ${_this.status}, pickupName: ${_this.pickupName}, dropoffName: ${_this.dropoffName}, passengerId: ${_this.passengerId}, passengerName: ${_this.passengerName}, passengerCount: ${_this.passengerCount}, driverId: ${_this.driverId}, driverName: ${_this.driverName}, vehicleType: ${_this.vehicleType}, plateNumber: ${_this.plateNumber}, pickupLatitude: ${_this.pickupLatitude}, pickupLongitude: ${_this.pickupLongitude}, dropoffLatitude: ${_this.dropoffLatitude}, dropoffLongitude: ${_this.dropoffLongitude}, distanceKm: ${_this.distanceKm}, durationMinutes: ${_this.durationMinutes}, fareAmount: ${_this.fareAmount}, driverRating: ${_this.driverRating}, createdAt: ${_this.createdAt}, arrivedAt: ${_this.arrivedAt}, waitingUntil: ${_this.waitingUntil}, paymentStatus: ${_this.paymentStatus}, cashReceivedAt: ${_this.cashReceivedAt}, cashOutcome: ${_this.cashOutcome}, cashReceivedAmount: ${_this.cashReceivedAmount}, cashChangeAmount: ${_this.cashChangeAmount}, completedAt: ${_this.completedAt}, cashSettled: ${_this.cashSettled})';
   }
 }
 
@@ -213,6 +218,8 @@ abstract mixin class $RideSnapshotCopyWith<$Res> {
     String? passengerId,
     @JsonKey(readValue: _readPassengerName, fromJson: readTrimmedNonEmpty)
     String? passengerName,
+    @JsonKey(readValue: _readPassengerCount, fromJson: passengerCountOrOne)
+    int passengerCount,
     @JsonKey(readValue: _readDriverId, fromJson: readTrimmedNonEmpty)
     String? driverId,
     @JsonKey(readValue: _readDriverName, fromJson: readTrimmedNonEmpty)
@@ -277,6 +284,7 @@ class _$RideSnapshotCopyWithImpl<$Res> implements $RideSnapshotCopyWith<$Res> {
     Object? dropoffName = null,
     Object? passengerId = freezed,
     Object? passengerName = freezed,
+    Object? passengerCount = null,
     Object? driverId = freezed,
     Object? driverName = freezed,
     Object? vehicleType = freezed,
@@ -330,6 +338,10 @@ class _$RideSnapshotCopyWithImpl<$Res> implements $RideSnapshotCopyWith<$Res> {
             ? _self.passengerName
             : passengerName // ignore: cast_nullable_to_non_nullable
                   as String?,
+        passengerCount: null == passengerCount
+            ? _self.passengerCount
+            : passengerCount // ignore: cast_nullable_to_non_nullable
+                  as int,
         driverId: freezed == driverId
             ? _self.driverId
             : driverId // ignore: cast_nullable_to_non_nullable
@@ -439,6 +451,8 @@ class _RideSnapshot extends RideSnapshot {
     this.passengerId,
     @JsonKey(readValue: _readPassengerName, fromJson: readTrimmedNonEmpty)
     this.passengerName,
+    @JsonKey(readValue: _readPassengerCount, fromJson: passengerCountOrOne)
+    this.passengerCount = 1,
     @JsonKey(readValue: _readDriverId, fromJson: readTrimmedNonEmpty)
     this.driverId,
     @JsonKey(readValue: _readDriverName, fromJson: readTrimmedNonEmpty)
@@ -506,6 +520,9 @@ class _RideSnapshot extends RideSnapshot {
   @override
   @JsonKey(readValue: _readPassengerName, fromJson: readTrimmedNonEmpty)
   final String? passengerName;
+  @override
+  @JsonKey(readValue: _readPassengerCount, fromJson: passengerCountOrOne)
+  final int passengerCount;
   @override
   @JsonKey(readValue: _readDriverId, fromJson: readTrimmedNonEmpty)
   final String? driverId;
@@ -598,6 +615,8 @@ class _RideSnapshot extends RideSnapshot {
                 other.passengerId == passengerId) &&
             (identical(other.passengerName, passengerName) ||
                 other.passengerName == passengerName) &&
+            (identical(other.passengerCount, passengerCount) ||
+                other.passengerCount == passengerCount) &&
             (identical(other.driverId, driverId) ||
                 other.driverId == driverId) &&
             (identical(other.driverName, driverName) ||
@@ -656,6 +675,7 @@ class _RideSnapshot extends RideSnapshot {
       dropoffName,
       passengerId,
       passengerName,
+      passengerCount,
       driverId,
       driverName,
       vehicleType,
@@ -683,7 +703,7 @@ class _RideSnapshot extends RideSnapshot {
 
   @override
   String toString() {
-    return 'RideSnapshot(id: $id, bookingReference: $bookingReference, status: $status, pickupName: $pickupName, dropoffName: $dropoffName, passengerId: $passengerId, passengerName: $passengerName, driverId: $driverId, driverName: $driverName, vehicleType: $vehicleType, plateNumber: $plateNumber, pickupLatitude: $pickupLatitude, pickupLongitude: $pickupLongitude, dropoffLatitude: $dropoffLatitude, dropoffLongitude: $dropoffLongitude, distanceKm: $distanceKm, durationMinutes: $durationMinutes, fareAmount: $fareAmount, driverRating: $driverRating, createdAt: $createdAt, arrivedAt: $arrivedAt, waitingUntil: $waitingUntil, paymentStatus: $paymentStatus, cashReceivedAt: $cashReceivedAt, cashOutcome: $cashOutcome, cashReceivedAmount: $cashReceivedAmount, cashChangeAmount: $cashChangeAmount, completedAt: $completedAt, cashSettled: $cashSettled)';
+    return 'RideSnapshot(id: $id, bookingReference: $bookingReference, status: $status, pickupName: $pickupName, dropoffName: $dropoffName, passengerId: $passengerId, passengerName: $passengerName, passengerCount: $passengerCount, driverId: $driverId, driverName: $driverName, vehicleType: $vehicleType, plateNumber: $plateNumber, pickupLatitude: $pickupLatitude, pickupLongitude: $pickupLongitude, dropoffLatitude: $dropoffLatitude, dropoffLongitude: $dropoffLongitude, distanceKm: $distanceKm, durationMinutes: $durationMinutes, fareAmount: $fareAmount, driverRating: $driverRating, createdAt: $createdAt, arrivedAt: $arrivedAt, waitingUntil: $waitingUntil, paymentStatus: $paymentStatus, cashReceivedAt: $cashReceivedAt, cashOutcome: $cashOutcome, cashReceivedAmount: $cashReceivedAmount, cashChangeAmount: $cashChangeAmount, completedAt: $completedAt, cashSettled: $cashSettled)';
   }
 }
 
@@ -709,6 +729,8 @@ abstract mixin class _$RideSnapshotCopyWith<$Res>
     String? passengerId,
     @JsonKey(readValue: _readPassengerName, fromJson: readTrimmedNonEmpty)
     String? passengerName,
+    @JsonKey(readValue: _readPassengerCount, fromJson: passengerCountOrOne)
+    int passengerCount,
     @JsonKey(readValue: _readDriverId, fromJson: readTrimmedNonEmpty)
     String? driverId,
     @JsonKey(readValue: _readDriverName, fromJson: readTrimmedNonEmpty)
@@ -774,6 +796,7 @@ class __$RideSnapshotCopyWithImpl<$Res>
     Object? dropoffName = null,
     Object? passengerId = freezed,
     Object? passengerName = freezed,
+    Object? passengerCount = null,
     Object? driverId = freezed,
     Object? driverName = freezed,
     Object? vehicleType = freezed,
@@ -827,6 +850,10 @@ class __$RideSnapshotCopyWithImpl<$Res>
             ? _self.passengerName
             : passengerName // ignore: cast_nullable_to_non_nullable
                   as String?,
+        passengerCount: null == passengerCount
+            ? _self.passengerCount
+            : passengerCount // ignore: cast_nullable_to_non_nullable
+                  as int,
         driverId: freezed == driverId
             ? _self.driverId
             : driverId // ignore: cast_nullable_to_non_nullable

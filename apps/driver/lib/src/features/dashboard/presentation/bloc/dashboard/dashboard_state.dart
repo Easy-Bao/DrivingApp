@@ -23,11 +23,17 @@ abstract class DashboardState with _$DashboardState {
 
   const DashboardState._();
 
-  static const maxActiveBookings = 5;
-
   RideSnapshot? get activeRide => activeRides.firstOrNull;
 
-  bool get isAtBookingCapacity => activeRides.length >= maxActiveBookings;
+  int get peopleOnBoard =>
+      activeRides.fold(0, (people, ride) => people + ride.passengerCount);
+
+  int get seatsLeft => seatsLeftAfter(peopleOnBoard);
+
+  bool get isAtBookingCapacity => seatsLeft == 0;
+
+  bool canSeat(Map<String, dynamic> request) =>
+      passengerCountOrOne(request['passenger_count']) <= seatsLeft;
 
   bool get hasActiveRide => activeRide != null;
 }

@@ -978,6 +978,7 @@ class _DashboardPageState extends State<DashboardPage>
         dropoff: resolvedTrip.dropoffName,
         distance: distance,
         fare: fare,
+        passengerCount: resolvedTrip.passengerCount,
       ),
       true,
     );

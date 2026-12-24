@@ -595,6 +595,65 @@ void main() {
       },
     );
 
+    RideSnapshot rideWith(int people, {String id = 'trip'}) => RideSnapshot(
+      id: id,
+      status: 'accepted',
+      pickupName: 'Pickup',
+      dropoffName: 'Dropoff',
+      passengerCount: people,
+    );
+
+    test('one group of five fills the vehicle', () async {
+      final cubit = _makeCubit(repo)..mergeActiveRide(rideWith(5));
+      expect(cubit.state.peopleOnBoard, 5);
+      expect(cubit.state.isAtBookingCapacity, isTrue);
+      await cubit.close();
+    });
+
+    const pair = {'id': 'pair', 'passenger_count': 2};
+    const trio = {'id': 'trio', 'passenger_count': 3};
+    blocTest<DashboardCubit, DashboardState>(
+      'hides requests with more people than free seats after a new booking',
+      build: () => _makeCubit(repo),
+      seed: () => const DashboardState(
+        isOnline: true,
+        activeBids: [pair, trio],
+        submittedOffers: [trio],
+      ),
+      act: (cubit) => cubit.mergeActiveRide(rideWith(3)),
+      expect: () => [
+        DashboardState(
+          isOnline: true,
+          activeRides: [rideWith(3)],
+          activeBids: const [pair],
+        ),
+      ],
+    );
+
+    blocTest<DashboardCubit, DashboardState>(
+      'loads only the requests that fit in the free seats',
+      build: () {
+        when(() => repo.getDispatchSnapshot(includeOffers: true)).thenAnswer(
+          (_) async => Ok(
+            DispatchSnapshot(
+              activeRides: [rideWith(3)],
+              rideOffers: const [pair, trio],
+            ),
+          ),
+        );
+        return _makeCubit(repo);
+      },
+      seed: () => const DashboardState(isOnline: true),
+      act: (cubit) => cubit.loadDispatchSnapshot(silent: true),
+      expect: () => [
+        DashboardState(
+          isOnline: true,
+          activeRides: [rideWith(3)],
+          activeBids: const [pair],
+        ),
+      ],
+    );
+
     const retainedBid = {'id': 'pending-bid'};
     const restoredTrip = RideSnapshot(
       id: 'restored-trip',

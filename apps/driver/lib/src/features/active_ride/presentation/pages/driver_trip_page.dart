@@ -30,6 +30,7 @@ class const DriverTripPage({
   required this.dropoff,
   required this.distance,
   required this.fare,
+  this.passengerCount = 1,
   required this.chatRepositoryFactory,
   required this.sessionService,
   required this.lifecycleCoordinator,
@@ -42,6 +43,7 @@ class const DriverTripPage({
   final String dropoff;
   final double distance;
   final double fare;
+  final int passengerCount;
   final ChatRepositoryFactory chatRepositoryFactory;
   final SessionStore sessionService;
   final AppLifecycleCoordinator lifecycleCoordinator;
@@ -953,6 +955,8 @@ class _DriverTripPageState extends State<DriverTripPage> {
                                                   pickup: widget.pickup,
                                                   dropoff: widget.dropoff,
                                                   fare: widget.fare,
+                                                  passengerCount:
+                                                      widget.passengerCount,
                                                   progress:
                                                       _progressNotifier.value,
                                                   progressListenable:

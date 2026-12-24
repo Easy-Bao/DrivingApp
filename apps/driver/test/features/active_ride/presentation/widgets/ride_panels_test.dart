@@ -93,6 +93,34 @@ void main() {
     }
   }
 
+  testWidgets('says how many people to pick up', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: DriverTripPanel(
+              state: const RideState.navigatingToPickup(passengerName: 'Maria'),
+              pickup: 'Pickup',
+              dropoff: 'Dropoff',
+              fare: 60,
+              passengerCount: 3,
+              progress: 0,
+              isBusy: false,
+              unreadCount: 0,
+              onProgressChanged: (_) {},
+              onAdvance: () {},
+              onChat: () {},
+              onCancel: () {},
+              onNoShow: null,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Your passenger · 3 people'), findsOneWidget);
+  });
+
   testWidgets(
     'keeps primary action label intact while cancelling or recording no-show',
     (tester) async {

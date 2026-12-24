@@ -56,6 +56,20 @@ void main() {
       expect(snapshot.displayVehicleSummary, 'Tricycle • ABC-123');
       expect(snapshot.cashSettled, isTrue);
       expect(snapshot.copyWith(status: 'in_transit').isTerminal, isFalse);
+      expect(snapshot.passengerCount, 1);
+    });
+
+    test('reads how many people are riding', () {
+      int people(Object? value) => RideSnapshot.fromJson({
+        'id': 'ride-42',
+        'status': 'accepted',
+        'passenger_count': value,
+      }).passengerCount;
+
+      expect(people(3), 3);
+      expect(people(null), 1);
+      expect(people(0), 1);
+      expect(people(9), seatsPerDriver);
     });
   });
 

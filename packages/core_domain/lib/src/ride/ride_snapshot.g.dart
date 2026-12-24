@@ -18,6 +18,9 @@ _RideSnapshot _$RideSnapshotFromJson(
   dropoffName: _readDropoffLabel(_readDropoffName(json, 'dropoffName')),
   passengerId: readTrimmedNonEmpty(_readPassengerId(json, 'passengerId')),
   passengerName: readTrimmedNonEmpty(_readPassengerName(json, 'passengerName')),
+  passengerCount: _readPassengerCount(json, 'passengerCount') == null
+      ? 1
+      : passengerCountOrOne(_readPassengerCount(json, 'passengerCount')),
   driverId: readTrimmedNonEmpty(_readDriverId(json, 'driverId')),
   driverName: readTrimmedNonEmpty(_readDriverName(json, 'driverName')),
   vehicleType: readTrimmedNonEmpty(_readVehicleType(json, 'vehicleType')),

@@ -1,5 +1,6 @@
 import 'package:core_domain/src/internal/json_parsing.dart';
 import 'package:core_domain/src/ride/identifiers.dart';
+import 'package:core_domain/src/ride/passenger_count.dart';
 import 'package:core_domain/src/ride/ride_status.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -22,6 +23,9 @@ abstract class RideSnapshot with _$RideSnapshot {
     String? passengerId,
     @JsonKey(readValue: _readPassengerName, fromJson: readTrimmedNonEmpty)
     String? passengerName,
+    @Default(1)
+    @JsonKey(readValue: _readPassengerCount, fromJson: passengerCountOrOne)
+    int passengerCount,
     @JsonKey(readValue: _readDriverId, fromJson: readTrimmedNonEmpty)
     String? driverId,
     @JsonKey(readValue: _readDriverName, fromJson: readTrimmedNonEmpty)
@@ -156,6 +160,9 @@ Object? _readPassengerId(Map<dynamic, dynamic> json, String _) =>
 
 Object? _readPassengerName(Map<dynamic, dynamic> json, String _) =>
     json['passenger_name'] ?? json['passengerName'];
+
+Object? _readPassengerCount(Map<dynamic, dynamic> json, String _) =>
+    json['passenger_count'] ?? json['passengerCount'];
 
 Object? _readDriverId(Map<dynamic, dynamic> json, String _) =>
     json['driver_id'] ?? json['driverId'];

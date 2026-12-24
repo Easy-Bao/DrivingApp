@@ -234,7 +234,6 @@ class DashboardCubit({
                   !_offerStore.isTerminalRide(ride.id),
             ),
           );
-          final isFull = activeRides.length >= DashboardState.maxActiveBookings;
           _silentDispatchRetryAfter = null;
           final offers = snapshot.rideOffers;
           final canApplyOffers =
@@ -247,17 +246,23 @@ class DashboardCubit({
                       submittedOfferRevision != _submittedOfferRevision,
                 )
               : null;
+          final seated = state.copyWith(
+            isLoadingDispatch: false,
+            activeRides: activeRides,
+            errorMessage: null,
+          );
           emit(
-            state.copyWith(
-              isLoadingDispatch: false,
-              activeRides: activeRides,
-              activeBids: isFull
-                  ? const <Map<String, dynamic>>[]
-                  : partitioned?.activeBids ?? state.activeBids,
-              submittedOffers: isFull
-                  ? const <Map<String, dynamic>>[]
-                  : partitioned?.submittedOffers ?? state.submittedOffers,
-              errorMessage: null,
+            seated.copyWith(
+              activeBids: DashboardOfferStore.immutableMaps(
+                (partitioned?.activeBids ?? state.activeBids).where(
+                  seated.canSeat,
+                ),
+              ),
+              submittedOffers: DashboardOfferStore.immutableMaps(
+                (partitioned?.submittedOffers ?? state.submittedOffers).where(
+                  seated.canSeat,
+                ),
+              ),
             ),
           );
           return true;
@@ -327,7 +332,6 @@ class DashboardCubit({
         if (current.id == ride.id) ride else current,
       if (!state.activeRides.any((current) => current.id == ride.id)) ride,
     ]);
-    final isFull = rides.length >= DashboardState.maxActiveBookings;
     final resolvedSessionId = DashboardOfferStore.normalizedString(sessionId);
     if (resolvedSessionId != null) {
       _offerStore.recordResolvedOfferSession(
@@ -336,31 +340,20 @@ class DashboardCubit({
       );
       _submittedOfferRevision++;
     }
+    final seated = state.copyWith(activeRides: rides);
+    bool isStillOpen(Map<String, dynamic> offer) =>
+        seated.canSeat(offer) &&
+        (resolvedSessionId == null ||
+            DashboardOfferStore.normalizedString(offer['id']) !=
+                resolvedSessionId);
     emit(
-      state.copyWith(
-        activeRides: rides,
-        activeBids: isFull
-            ? const []
-            : resolvedSessionId != null
-            ? DashboardOfferStore.immutableMaps(
-                state.activeBids.where(
-                  (bid) =>
-                      DashboardOfferStore.normalizedString(bid['id']) !=
-                      resolvedSessionId,
-                ),
-              )
-            : state.activeBids,
-        submittedOffers: isFull
-            ? const []
-            : resolvedSessionId != null
-            ? DashboardOfferStore.immutableMaps(
-                state.submittedOffers.where(
-                  (offer) =>
-                      DashboardOfferStore.normalizedString(offer['id']) !=
-                      resolvedSessionId,
-                ),
-              )
-            : state.submittedOffers,
+      seated.copyWith(
+        activeBids: DashboardOfferStore.immutableMaps(
+          state.activeBids.where(isStillOpen),
+        ),
+        submittedOffers: DashboardOfferStore.immutableMaps(
+          state.submittedOffers.where(isStillOpen),
+        ),
       ),
     );
   }

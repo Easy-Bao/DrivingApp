@@ -1,3 +1,4 @@
+import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/active_ride/presentation/bloc/ride_flow/ride_flow_state.dart';
 import 'package:driver/src/features/active_ride/presentation/widgets/ride_confirmation_slider.dart';
@@ -18,6 +19,7 @@ class const DriverTripPanel({
   this.progressListenable,
   required this.isBusy,
   this.busyAction = DriverTripBusyAction.none,
+  this.passengerCount = 1,
   required this.unreadCount,
   required this.onProgressChanged,
   required this.onAdvance,
@@ -39,6 +41,7 @@ class const DriverTripPanel({
   final ValueListenable<double>? progressListenable;
   final bool isBusy;
   final DriverTripBusyAction busyAction;
+  final int passengerCount;
   final int unreadCount;
   final ValueChanged<double> onProgressChanged;
   final VoidCallback onAdvance;
@@ -179,11 +182,15 @@ class const DriverTripPanel({
               const SizedBox(height: AppSpacing.lg),
               RidePassengerRow(
                 name: state.passengerNameOr('Passenger'),
-                subtitle: waiting
-                    ? 'Meet at pickup'
-                    : inTransit
-                    ? 'Passenger on board'
-                    : 'Your passenger',
+                subtitle: [
+                  if (waiting)
+                    'Meet at pickup'
+                  else if (inTransit)
+                    'On board'
+                  else
+                    'Your passenger',
+                  passengerCountLabel(passengerCount),
+                ].join(' · '),
                 unreadCount: unreadCount,
                 onChat: onChat,
                 onCall: onCall,

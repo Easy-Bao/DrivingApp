@@ -31,9 +31,9 @@ void main() {
         ),
       ),
     );
-    expect(find.text('5 of 5'), findsOneWidget);
-    expect(find.text('Onboard\nDestination 0'), findsOneWidget);
-    expect(find.text('Awaiting pickup\nPickup 4'), findsOneWidget);
+    expect(find.text('5 of 5 seats'), findsOneWidget);
+    expect(find.text('Onboard · 1 person\nDestination 0'), findsOneWidget);
+    expect(find.text('Awaiting pickup · 1 person\nPickup 4'), findsOneWidget);
     await tester.ensureVisible(find.text('Passenger 4'));
     final bookingRow = tester.widget<InkWell>(
       find.byKey(const ValueKey<String>('driver-active-booking-ride-4')),
@@ -43,5 +43,36 @@ void main() {
     await tester.tap(find.text('Passenger 4'));
     expect(selected, 'ride-4');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('counts seats by the people in each booking', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: Scaffold(
+          body: ActiveBookingsList(
+            rides: const [
+              RideSnapshot(
+                id: 'group',
+                status: 'in_transit',
+                pickupName: 'Pickup',
+                dropoffName: 'Market',
+                passengerCount: 3,
+              ),
+              RideSnapshot(
+                id: 'single',
+                status: 'accepted',
+                pickupName: 'School',
+                dropoffName: 'Home',
+              ),
+            ],
+            onOpen: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text('4 of 5 seats'), findsOneWidget);
+    expect(find.text('Onboard · 3 people\nMarket'), findsOneWidget);
+    expect(find.text('Awaiting pickup · 1 person\nSchool'), findsOneWidget);
   });
 }
