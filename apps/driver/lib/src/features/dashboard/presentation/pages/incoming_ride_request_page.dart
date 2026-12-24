@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/core/formatters/value_formatters.dart';
 import 'package:driver/src/features/credits/credits_routes.dart';
@@ -8,6 +9,7 @@ import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashbo
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_state.dart';
 import 'package:driver/src/features/dashboard/presentation/widgets/incoming_request_action_bar.dart';
 import 'package:driver/src/features/dashboard/presentation/widgets/incoming_request_countdown_badge.dart';
+import 'package:driver/src/features/dashboard/presentation/widgets/incoming_request_people_card.dart';
 import 'package:driver/src/features/dashboard/presentation/widgets/incoming_request_trip_facts.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -269,7 +271,7 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                             physics: const ClampingScrollPhysics(),
                             padding: EdgeInsets.fromLTRB(
                               horizontalPadding,
-                              AppSpacing.xxl,
+                              AppSpacing.lg,
                               horizontalPadding,
                               AppSpacing.xxl,
                             ),
@@ -307,46 +309,27 @@ class _IncomingRideRequestPageState extends State<IncomingRideRequestPage> {
                                     ),
                                   ),
                                 ],
-                                if (facts.hasRouteFacts) ...[
-                                  const SizedBox(height: AppSpacing.xl),
-                                  IncomingRequestTripFactsRow(facts: facts),
-                                ],
-                                const SizedBox(height: AppSpacing.xxl),
-                                const AppSectionHeader('Route'),
+                                const SizedBox(height: AppSpacing.xl),
+                                IncomingRequestPeopleCard(
+                                  people: passengerCountOrOne(
+                                    bid?['passenger_count'],
+                                  ),
+                                  peopleOnBoard: state.peopleOnBoard,
+                                ),
                                 const SizedBox(height: AppSpacing.md),
-                                CompactRouteTimeline(
+                                IncomingRequestRoute(
                                   pickup:
                                       valueAsString(bid?['pickup_name']) ??
                                       'Pickup unavailable',
                                   dropoff:
                                       valueAsString(bid?['dropoff_name']) ??
                                       'Destination unavailable',
+                                  facts: facts,
                                 ),
                                 if (valueAsString(bid?['passenger_note'])
                                     case final String note) ...[
-                                  const SizedBox(height: AppSpacing.xxl),
-                                  const AppSectionHeader('Passenger note'),
                                   const SizedBox(height: AppSpacing.md),
-                                  DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color:
-                                          colorScheme.surfaceContainerHighest,
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadius.lg,
-                                      ),
-                                    ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(
-                                        AppSpacing.lg,
-                                      ),
-                                      child: Text(
-                                        note,
-                                        style: textStyles.bodyLarge?.copyWith(
-                                          color: colorScheme.onSurface,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                                  IncomingRequestNote(note: note),
                                 ],
                               ],
                             ),

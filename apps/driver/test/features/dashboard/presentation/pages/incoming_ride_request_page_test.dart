@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_cubit.dart';
 import 'package:driver/src/features/dashboard/presentation/bloc/dashboard/dashboard_state.dart';
@@ -121,14 +122,89 @@ void main() {
 
     await open(tester, settle: false);
 
-    expect(find.text('3.2 km'), findsOneWidget);
-    expect(find.text('12 min'), findsOneWidget);
+    expect(find.text('3.2 km · 12 min'), findsOneWidget);
+    expect(find.text('Outside the entrance'), findsOneWidget);
     expect(find.text('Student discount · Check ID at pickup'), findsOneWidget);
     expect(find.textContaining('Respond within'), findsNothing);
     final timeBar = tester.widget<LinearProgressIndicator>(
       find.byType(LinearProgressIndicator),
     );
     expect(timeBar.value, inInclusiveRange(0.8, 1.0));
+  });
+
+  group('people riding', () {
+    Future<void> openWith(
+      WidgetTester tester, {
+      Object? people,
+      int onBoard = 0,
+    }) async {
+      whenListen(
+        cubit,
+        states.stream,
+        initialState: DashboardState(
+          isOnline: true,
+          activeRides: [
+            if (onBoard > 0)
+              RideSnapshot(
+                id: 'other',
+                status: 'in_transit',
+                pickupName: 'Market',
+                dropoffName: 'School',
+                passengerCount: onBoard,
+              ),
+          ],
+          activeBids: [
+            {...bid, 'passenger_count': ?people},
+          ],
+        ),
+      );
+      await open(tester);
+    }
+
+    testWidgets('shows the group and the seats left after pickup', (
+      tester,
+    ) async {
+      await openWith(tester, people: 3, onBoard: 1);
+      expect(find.text('3 people'), findsOneWidget);
+      expect(find.text('1 seat free after pickup'), findsOneWidget);
+    });
+
+    testWidgets('says when the group takes the last seats', (tester) async {
+      await openWith(tester, people: 3, onBoard: 2);
+      expect(find.text('Fills your last seats'), findsOneWidget);
+    });
+
+    testWidgets('says when one person takes the last seat', (tester) async {
+      await openWith(tester, people: 1, onBoard: 4);
+      expect(find.text('1 person'), findsOneWidget);
+      expect(find.text('Fills your last seat'), findsOneWidget);
+    });
+
+    testWidgets('counts a request without a number as one person', (
+      tester,
+    ) async {
+      await openWith(tester);
+      expect(find.text('1 person'), findsOneWidget);
+      expect(find.text('4 seats free after pickup'), findsOneWidget);
+    });
+  });
+
+  testWidgets('keeps both answers in reach on a small phone with large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await open(tester);
+
+    expect(tester.takeException(), isNull);
+    for (final key in ['driver-request-accept', 'driver-request-decline']) {
+      final button = find.byKey(ValueKey<String>(key));
+      expect(button.hitTestable(), findsOneWidget);
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+    }
   });
 
   testWidgets('keeps a failed decline visible and supports retry', (

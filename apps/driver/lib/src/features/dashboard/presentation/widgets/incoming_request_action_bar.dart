@@ -69,6 +69,7 @@ class const IncomingRequestActionBar({
             child: awaitingAssignment
                 ? Column(
                     key: const ValueKey<bool>(true),
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const LinearProgressIndicator(minHeight: 3),
@@ -101,24 +102,25 @@ class const IncomingRequestActionBar({
                       ],
                     ],
                   )
-                : Column(
+                : AppResponsiveActionRow(
                     key: const ValueKey<bool>(false),
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      AppPressable(
-                        enabled: canAccept,
-                        child: FilledButton(
-                          key: const ValueKey<String>('driver-request-accept'),
-                          onPressed: canAccept ? onAccept : null,
-                          style: AppQuietInteraction.filledButtonStyle(context),
-                          child: Text(
-                            submittingAccept ? 'Accepting…' : 'Accept ride',
-                            textAlign: TextAlign.center,
-                          ),
+                    primaryLabel: 'Accept ride',
+                    secondaryLabel: 'Declining…',
+                    primary: AppPressable(
+                      enabled: canAccept,
+                      child: FilledButton(
+                        key: const ValueKey<String>('driver-request-accept'),
+                        onPressed: canAccept ? onAccept : null,
+                        style: AppQuietInteraction.filledButtonStyle(context),
+                        child: Text(
+                          submittingAccept ? 'Accepting…' : 'Accept ride',
+                          textAlign: TextAlign.center,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                      OutlinedButton(
+                    ),
+                    secondary: AppPressable(
+                      enabled: canDecline,
+                      child: OutlinedButton(
                         key: const ValueKey<String>('driver-request-decline'),
                         onPressed: canDecline ? onDecline : null,
                         style: secondaryStyle,
@@ -127,7 +129,7 @@ class const IncomingRequestActionBar({
                           textAlign: TextAlign.center,
                         ),
                       ),
-                    ],
+                    ),
                   ),
           ),
         ),

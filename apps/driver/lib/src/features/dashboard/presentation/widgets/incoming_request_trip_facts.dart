@@ -12,86 +12,163 @@ final class const IncomingRequestTripFacts({
   final String? tripDuration;
   final String? discount;
 
-  bool get hasRouteFacts =>
-      pickupDistance != null || tripDistance != null || tripDuration != null;
+  String? get trip {
+    final parts = [?tripDistance, ?tripDuration];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
 }
 
-class const IncomingRequestTripFactsRow({super.key, required this.facts})
-    extends StatelessWidget {
+class const IncomingRequestRoute({
+  super.key,
+  required this.pickup,
+  required this.dropoff,
+  required this.facts,
+}) extends StatelessWidget {
+  final String pickup;
+  final String dropoff;
   final IncomingRequestTripFacts facts;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: context.colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        children: [
+          _RouteStop(
+            isPickup: true,
+            label: 'Pickup',
+            name: pickup,
+            detail: switch (facts.pickupDistance) {
+              final distance? => '$distance away',
+              null => null,
+            },
+          ),
+          _RouteStop(
+            isPickup: false,
+            label: 'Drop off',
+            name: dropoff,
+            detail: facts.trip,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class const _RouteStop({
+  required this.isPickup,
+  required this.label,
+  required this.name,
+  required this.detail,
+}) extends StatelessWidget {
+  final bool isPickup;
+  final String label;
+  final String name;
+  final String? detail;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final entries = [
-      if (facts.pickupDistance case final value?) ('To pickup', value),
-      if (facts.tripDistance case final value?) ('Trip', value),
-      if (facts.tripDuration case final value?) ('Time', value),
-    ];
-    if (entries.isEmpty) return const SizedBox.shrink();
-
-    final divider = VerticalDivider(
-      width: 1,
-      thickness: 1,
-      color: colorScheme.outlineVariant,
-    );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-        child: IntrinsicHeight(
-          child: Row(
-            children: [
-              for (final (index, (label, value)) in entries.indexed) ...[
-                if (index > 0) divider,
-                Expanded(
-                  child: _TripFact(label: label, value: value),
-                ),
+    final textStyles = context.textStyles;
+    return MergeSemantics(
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Column(
+              children: [
+                RouteStopMarker(isPickup: isPickup),
+                if (isPickup)
+                  Expanded(
+                    child: Container(
+                      width: 1.5,
+                      margin: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.xs,
+                      ),
+                      color: colorScheme.outline,
+                    ),
+                  ),
               ],
-            ],
-          ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: isPickup ? AppSpacing.xl : 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: AppSpacing.md,
+                      children: [
+                        Text(
+                          label,
+                          style: textStyles.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        if (detail case final detail?)
+                          Text(
+                            detail,
+                            style: textStyles.bodyMedium?.tabular.copyWith(
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textStyles.titleMedium?.copyWith(
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class const _TripFact({required this.label, required this.value})
+class const IncomingRequestNote({super.key, required this.note})
     extends StatelessWidget {
-  final String label;
-  final String value;
+  final String note;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final textStyles = context.textStyles;
-    return Semantics(
-      label: '$label $value',
-      excludeSemantics: true,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textStyles.bodySmall?.copyWith(
+              'Passenger note',
+              style: textStyles.bodyMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: AppSpacing.xs),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                value,
-                maxLines: 1,
-                style: textStyles.titleLarge?.tabular.copyWith(
-                  color: colorScheme.onSurface,
-                ),
+            const SizedBox(height: 2),
+            Text(
+              note,
+              style: textStyles.bodyLarge?.copyWith(
+                color: colorScheme.onSurface,
               ),
             ),
           ],
