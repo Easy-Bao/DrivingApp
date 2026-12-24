@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:developer' as dev;
 
 import 'package:design_system/design_system.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mapbox;
 import 'package:maps/src/domain/entities/place.dart';
+import 'package:maps/src/presentation/annotation_service.dart';
 import 'package:maps/src/presentation/camera_service.dart';
 import 'package:maps/src/presentation/map_poi.dart';
 import 'package:maps/src/presentation/map_stage.dart';
@@ -25,6 +27,7 @@ class AppMapView extends StatefulWidget {
     this.padding,
     this.onUserGesture,
     this.onPoiTap,
+    this.session,
   });
 
   final double latitude;
@@ -41,12 +44,36 @@ class AppMapView extends StatefulWidget {
   final VoidCallback? onUserGesture;
   final ValueChanged<Place>? onPoiTap;
 
+  /// Who is using the map. When this changes, the map is cleared and started
+  /// again for the new user without loading a new one.
+  final Object? session;
+
+  AppMapView forSession(Object session) => AppMapView(
+    latitude: latitude,
+    longitude: longitude,
+    zoom: zoom,
+    styleUri: styleUri,
+    onMapCreated: onMapCreated,
+    onMapLoaded: onMapLoaded,
+    onCameraChanged: onCameraChanged,
+    onMapIdle: onMapIdle,
+    interactive: interactive,
+    showUserLocation: showUserLocation,
+    padding: padding,
+    onUserGesture: onUserGesture,
+    onPoiTap: onPoiTap,
+    session: session,
+  );
+
   @override
   State<AppMapView> createState() => _AppMapViewState();
 }
 
 class _AppMapViewState extends State<AppMapView> {
   AppMapController? _mapController;
+  mapbox.CameraViewportState? _createdViewport;
+  bool _sessionStarted = true;
+  bool _listensForPoiTaps = false;
   bool _styleLoaded = false;
   bool _hasStyledFrame = false;
   bool _mapLoaded = false;
@@ -60,7 +87,9 @@ class _AppMapViewState extends State<AppMapView> {
 
   bool get _chromeReady => _mapController == null || _chromeHidden;
 
-  bool get _mapVisible => (_hasStyledFrame || _mapLoaded) && _chromeReady;
+  bool get _hasMap => (_hasStyledFrame || _mapLoaded) && _chromeReady;
+
+  bool get _mapVisible => _hasMap && _sessionStarted;
 
   bool _isCurrentMap((String, int) identity) =>
       mounted && identity == (widget.styleUri, _mapGeneration);
@@ -113,6 +142,9 @@ class _AppMapViewState extends State<AppMapView> {
   void _resetMap() {
     _cancelGestureSubscriptions();
     _mapController = null;
+    _createdViewport = null;
+    _sessionStarted = true;
+    _listensForPoiTaps = false;
     _styleLoaded = false;
     _hasStyledFrame = false;
     _mapLoaded = false;
@@ -131,6 +163,11 @@ class _AppMapViewState extends State<AppMapView> {
       return;
     }
 
+    if (widget.session != oldWidget.session) {
+      _handOver();
+      return;
+    }
+
     final controller = _mapController;
     if (controller == null) return;
     if (widget.interactive != oldWidget.interactive) {
@@ -141,6 +178,60 @@ class _AppMapViewState extends State<AppMapView> {
         _applyUserLocationSettings(controller.native, widget.showUserLocation),
       );
     }
+  }
+
+  void _handOver() {
+    if (_mapLoadFailed) {
+      _resetMap();
+      return;
+    }
+    final previous = _mapController;
+    if (previous == null) return;
+    unawaited(MapAnnotationService.releaseMap(previous));
+    final controller = AppMapController(previous.native);
+    _mapController = controller;
+    _sessionStarted = false;
+    unawaited(_startSession(controller));
+  }
+
+  Future<void> _startSession(AppMapController controller) async {
+    final native = controller.native;
+    try {
+      await native.cancelCameraAnimation();
+      await native.setCamera(
+        mapbox.CameraOptions(
+          center: _center,
+          zoom: widget.zoom,
+          padding: _cameraPadding,
+          bearing: 0,
+          pitch: 0,
+        ),
+      );
+    } catch (error) {
+      dev.log('Unable to place the map camera.', name: 'maps', error: error);
+    }
+    if (!mounted || !identical(_mapController, controller)) return;
+    unawaited(_applyGestureSettings(native, widget.interactive));
+    unawaited(_applyUserLocationSettings(native, widget.showUserLocation));
+    _listenForUserGestures(native);
+    _listenForPoiTaps(native);
+    setState(() => _sessionStarted = true);
+    widget.onMapCreated?.call(controller);
+    if (_mapLoaded) widget.onMapLoaded?.call();
+  }
+
+  mapbox.Point get _center => mapbox.Point(
+    coordinates: mapbox.Position(widget.longitude, widget.latitude),
+  );
+
+  mapbox.MbxEdgeInsets get _cameraPadding {
+    final padding = widget.padding ?? EdgeInsets.zero;
+    return mapbox.MbxEdgeInsets(
+      top: padding.top,
+      left: padding.left,
+      bottom: padding.bottom,
+      right: padding.right,
+    );
   }
 
   Future<void> _hideMapChrome(AppMapController controller) async {
@@ -161,8 +252,14 @@ class _AppMapViewState extends State<AppMapView> {
   }
 
   void _listenForPoiTaps(mapbox.MapboxMap controller) {
-    if (widget.onPoiTap == null) return;
+    final listens = widget.onPoiTap != null;
+    if (listens == _listensForPoiTaps) return;
+    _listensForPoiTaps = listens;
     for (final layerId in mapPoiLayerIds) {
+      if (!listens) {
+        controller.removeInteraction('app-poi-tap-$layerId');
+        continue;
+      }
       controller.addInteraction(
         mapbox.TapInteraction(
           mapbox.FeaturesetDescriptor(layerId: layerId),
@@ -257,9 +354,9 @@ class _AppMapViewState extends State<AppMapView> {
         _mapLoaded = true;
         _mapLoadFailed = false;
       });
-      widget.onMapLoaded?.call();
+      if (_sessionStarted) widget.onMapLoaded?.call();
     } catch (_) {
-      if (_isCurrentMap(identity) && !_mapVisible) {
+      if (_isCurrentMap(identity) && !_hasMap) {
         setState(() => _mapLoadFailed = true);
       }
     } finally {
@@ -271,19 +368,20 @@ class _AppMapViewState extends State<AppMapView> {
   Widget build(BuildContext context) {
     _updateStage();
     final mapIdentity = (widget.styleUri, _mapGeneration);
+    final viewport =
+        _createdViewport ??
+        mapbox.CameraViewportState(
+          center: _center,
+          zoom: widget.zoom,
+          padding: widget.padding,
+        );
     final map = mapbox.MapWidget(
       key: ValueKey(mapIdentity),
       // ignore: experimental_member_use
       androidHostingMode: mapbox.AndroidPlatformViewHostingMode.TLHC_HC,
       textureView: true,
       styleUri: widget.styleUri,
-      viewport: mapbox.CameraViewportState(
-        center: mapbox.Point(
-          coordinates: mapbox.Position(widget.longitude, widget.latitude),
-        ),
-        zoom: widget.zoom,
-        padding: widget.padding,
-      ),
+      viewport: viewport,
       onStyleLoadedListener: (_) {
         if (_isCurrentMap(mapIdentity)) _styleLoaded = true;
       },
@@ -298,20 +396,20 @@ class _AppMapViewState extends State<AppMapView> {
       },
       onMapLoadedListener: (_) => unawaited(_finishLoading(mapIdentity)),
       onMapLoadErrorListener: (_) {
-        if (!_isCurrentMap(mapIdentity) || _mapVisible || _mapLoadFailed) {
+        if (!_isCurrentMap(mapIdentity) || _hasMap || _mapLoadFailed) {
           return;
         }
         setState(() => _mapLoadFailed = true);
       },
       onCameraChangeListener: (_) {
         final currentController = _mapController;
-        if (currentController != null) {
+        if (currentController != null && _sessionStarted) {
           widget.onCameraChanged?.call(currentController);
         }
       },
       onMapIdleListener: (_) {
         final currentController = _mapController;
-        if (currentController != null) {
+        if (currentController != null && _sessionStarted) {
           widget.onMapIdle?.call(currentController);
         }
       },
@@ -322,6 +420,7 @@ class _AppMapViewState extends State<AppMapView> {
 
         final currentController = AppMapController(controller);
         _mapController = currentController;
+        _createdViewport = viewport;
         unawaited(
           _hideChromeForMap(
             currentController,
@@ -348,17 +447,24 @@ class _AppMapViewState extends State<AppMapView> {
         if (!_mapVisible)
           ColoredBox(
             color: context.colorScheme.surfaceContainerHighest,
-            child: Semantics(
-              liveRegion: true,
-              child: AnimatedSwitcher(
-                duration: AppMotion.resolveDuration(context, AppMotion.fast),
-                switchInCurve: AppMotion.easeOut,
-                switchOutCurve: AppMotion.easeOutReverse,
-                child: _mapLoadFailed
-                    ? MapUnavailableView(onRetry: () => setState(_resetMap))
-                    : const MapLoadingView(),
-              ),
-            ),
+            child: _hasMap
+                ? null
+                : Semantics(
+                    liveRegion: true,
+                    child: AnimatedSwitcher(
+                      duration: AppMotion.resolveDuration(
+                        context,
+                        AppMotion.fast,
+                      ),
+                      switchInCurve: AppMotion.easeOut,
+                      switchOutCurve: AppMotion.easeOutReverse,
+                      child: _mapLoadFailed
+                          ? MapUnavailableView(
+                              onRetry: () => setState(_resetMap),
+                            )
+                          : const MapLoadingView(),
+                    ),
+                  ),
           ),
       ],
     );

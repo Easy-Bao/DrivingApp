@@ -11,7 +11,7 @@ class PolylineAnnotationController._() {
     List<List<double>> points, {
     required void Function(
       mapbox.BaseAnnotationManager manager,
-      mapbox.MapboxMap owner,
+      AppMapController owner,
     )
     registerOwner,
     required Future<void> Function(mapbox.BaseAnnotationManager? manager)
@@ -34,7 +34,7 @@ class PolylineAnnotationController._() {
     Float64List coordinates, {
     required void Function(
       mapbox.BaseAnnotationManager manager,
-      mapbox.MapboxMap owner,
+      AppMapController owner,
     )
     registerOwner,
     required Future<void> Function(mapbox.BaseAnnotationManager? manager)
@@ -85,7 +85,7 @@ class PolylineAnnotationController._() {
     List<mapbox.Position> positions, {
     required void Function(
       mapbox.BaseAnnotationManager manager,
-      mapbox.MapboxMap owner,
+      AppMapController owner,
     )
     registerOwner,
     required Future<void> Function(mapbox.BaseAnnotationManager? manager)
@@ -93,10 +93,9 @@ class PolylineAnnotationController._() {
     required Color color,
     required double width,
   }) async {
-    final mapController = controller.native;
-    final annotationManager = await mapController.annotations
+    final annotationManager = await controller.native.annotations
         .createPolylineAnnotationManager();
-    registerOwner(annotationManager, mapController);
+    registerOwner(annotationManager, controller);
 
     try {
       await annotationManager.create(
@@ -107,6 +106,7 @@ class PolylineAnnotationController._() {
           lineJoin: mapbox.LineJoin.ROUND,
         ),
       );
+      if (controller.isReleased) await clearAnnotations(annotationManager);
       return annotationManager;
     } catch (_) {
       await clearAnnotations(annotationManager);

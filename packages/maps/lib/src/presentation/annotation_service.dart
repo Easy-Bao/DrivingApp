@@ -21,7 +21,7 @@ typedef MapPolylineAnnotationManager = mapbox.PolylineAnnotationManager;
 typedef MapBaseAnnotationManager = mapbox.BaseAnnotationManager;
 
 class MapAnnotationService._() {
-  static final Expando<mapbox.MapboxMap> _annotationManagerOwners = Expando(
+  static final Expando<AppMapController> _annotationManagerOwners = Expando(
     'MapAnnotationService.annotationManagerOwners',
   );
   static final Expando<Future<void>> _annotationManagerCleanup = Expando(
@@ -64,9 +64,25 @@ class MapAnnotationService._() {
 
   static void _registerOwner(
     mapbox.BaseAnnotationManager manager,
-    mapbox.MapboxMap owner,
+    AppMapController owner,
   ) {
     _annotationManagerOwners[manager] = owner;
+    owner.annotationManagers.add(manager);
+  }
+
+  /// Removes everything the page drew and ignores what it asks for later.
+  static Future<void> releaseMap(AppMapController controller) async {
+    controller.isReleased = true;
+    await Future.wait([
+      for (final manager in controller.annotationManagers.toList())
+        clearAnnotations(manager),
+    ]);
+  }
+
+  static void _checkShown(AppMapController controller) {
+    if (controller.isReleased) {
+      throw StateError('The map is showing another page.');
+    }
   }
 
   static Future<mapbox.PointAnnotationManager> addMarker(
@@ -79,10 +95,10 @@ class MapAnnotationService._() {
     double? bearing,
     VoidCallback? onTap,
   }) => traceTimelineStage('maps.marker.add', () async {
-    final mapController = controller.native;
-    final annotationManager = await mapController.annotations
+    _checkShown(controller);
+    final annotationManager = await controller.native.annotations
         .createPointAnnotationManager();
-    _registerOwner(annotationManager, mapController);
+    _registerOwner(annotationManager, controller);
 
     try {
       final imageKey = MapMarkerCache.keyFor(
@@ -118,6 +134,7 @@ class MapAnnotationService._() {
         _tapSubscriptionByManager[annotationManager] = annotationManager
             .tapEvents(onTap: (_) => onTap());
       }
+      if (controller.isReleased) await clearAnnotations(annotationManager);
       return annotationManager;
     } catch (_) {
       await clearAnnotations(annotationManager);
@@ -135,6 +152,7 @@ class MapAnnotationService._() {
     double? bearing,
     bool animate = false,
   }) => traceTimelineStage('maps.marker.replace', () async {
+    if (_annotationManagerCleanup[annotationManager] != null) return;
     final generation =
         (_animationGenerationByManager[annotationManager] ?? 0) + 1;
     _animationGenerationByManager[annotationManager] = generation;
@@ -389,52 +407,64 @@ class MapAnnotationService._() {
     List<List<double>> points, {
     Color color = TripMapMarkerStyle.ownLocation,
     double width = 4.0,
-  }) => PolylineAnnotationController.addPolyline(
-    controller,
-    points,
-    registerOwner: _registerOwner,
-    clearAnnotations: clearAnnotations,
-    color: color,
-    width: width,
-  );
+  }) {
+    _checkShown(controller);
+    return PolylineAnnotationController.addPolyline(
+      controller,
+      points,
+      registerOwner: _registerOwner,
+      clearAnnotations: clearAnnotations,
+      color: color,
+      width: width,
+    );
+  }
 
   static Future<mapbox.PolylineAnnotationManager> addPolylineBuffer(
     AppMapController controller,
     Float64List coordinates, {
     Color color = TripMapMarkerStyle.ownLocation,
     double width = 4.0,
-  }) => PolylineAnnotationController.addPolylineBuffer(
-    controller,
-    coordinates,
-    registerOwner: _registerOwner,
-    clearAnnotations: clearAnnotations,
-    color: color,
-    width: width,
-  );
+  }) {
+    _checkShown(controller);
+    return PolylineAnnotationController.addPolylineBuffer(
+      controller,
+      coordinates,
+      registerOwner: _registerOwner,
+      clearAnnotations: clearAnnotations,
+      color: color,
+      width: width,
+    );
+  }
 
   static Future<void> replacePolyline(
     mapbox.PolylineAnnotationManager annotationManager,
     List<List<double>> points, {
     Color color = TripMapMarkerStyle.ownLocation,
     double width = 4.0,
-  }) => PolylineAnnotationController.replacePolyline(
-    annotationManager,
-    points,
-    color: color,
-    width: width,
-  );
+  }) async {
+    if (_annotationManagerCleanup[annotationManager] != null) return;
+    await PolylineAnnotationController.replacePolyline(
+      annotationManager,
+      points,
+      color: color,
+      width: width,
+    );
+  }
 
   static Future<void> replacePolylineBuffer(
     mapbox.PolylineAnnotationManager annotationManager,
     Float64List coordinates, {
     Color color = TripMapMarkerStyle.ownLocation,
     double width = 4.0,
-  }) => PolylineAnnotationController.replacePolylineBuffer(
-    annotationManager,
-    coordinates,
-    color: color,
-    width: width,
-  );
+  }) async {
+    if (_annotationManagerCleanup[annotationManager] != null) return;
+    await PolylineAnnotationController.replacePolylineBuffer(
+      annotationManager,
+      coordinates,
+      color: color,
+      width: width,
+    );
+  }
 
   static Future<void> clearAnnotations(
     mapbox.BaseAnnotationManager? manager,
@@ -457,11 +487,12 @@ class MapAnnotationService._() {
     }
     final owner = _annotationManagerOwners[manager];
     _annotationManagerOwners[manager] = null;
+    owner?.annotationManagers.remove(manager);
     try {
       if (owner != null) {
         // A disposed map may reject removal. Never fall back to deleteAll:
         // Android can crash if the native manager no longer exists.
-        await owner.annotations.removeAnnotationManager(manager);
+        await owner.native.annotations.removeAnnotationManager(manager);
         return;
       }
 

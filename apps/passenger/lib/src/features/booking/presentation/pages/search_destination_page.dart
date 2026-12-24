@@ -19,7 +19,6 @@ class const SearchDestinationPage({
   this.autofocusSearch = false,
   this.returnToMapPin = false,
   this.lifecycleCoordinator,
-  this.mapRetention,
 }) extends StatefulWidget {
   static const searchDebounceDuration = Duration(milliseconds: 300);
 
@@ -27,7 +26,6 @@ class const SearchDestinationPage({
   final bool autofocusSearch;
   final bool returnToMapPin;
   final AppLifecycleCoordinator? lifecycleCoordinator;
-  final DestinationSearchMapRetention? mapRetention;
 
   @override
   State<SearchDestinationPage> createState() => _SearchDestinationPageState();
@@ -397,11 +395,7 @@ class _SearchDestinationPageState()
                 _animateExpanded(expanded: false);
               },
               child: lat != null && lng != null
-                  ? DestinationSearchMap(
-                      latitude: lat,
-                      longitude: lng,
-                      retention: widget.mapRetention,
-                    )
+                  ? DestinationSearchMap(latitude: lat, longitude: lng)
                   : ColoredBox(
                       color: context.colorScheme.surfaceContainerHighest,
                       child: const Center(child: CircularProgressIndicator()),

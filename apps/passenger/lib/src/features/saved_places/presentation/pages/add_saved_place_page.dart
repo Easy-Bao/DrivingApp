@@ -154,6 +154,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
 
   void _onMapCreated(AppMapController controller) {
     _mapController = controller;
+    _pinAnnotationManager = null;
     if (_isLocationPinned) {
       unawaited(_syncPinnedMarker());
     }
@@ -161,7 +162,12 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
 
   Future<void> _syncPinnedMarker() async {
     final controller = _mapController;
-    if (!mounted || controller == null || !_isLocationPinned) return;
+    if (!mounted ||
+        controller == null ||
+        controller.isReleased ||
+        !_isLocationPinned) {
+      return;
+    }
 
     final requestId = ++_pinRequestId;
     final color = context.colorScheme.onSurface;

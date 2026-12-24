@@ -10,6 +10,7 @@ import 'package:maps/src/presentation/annotation_service.dart';
 import 'package:maps/src/presentation/app_map_view.dart';
 import 'package:maps/src/presentation/camera_service.dart';
 import 'package:maps/src/presentation/map_lookup_service.dart';
+import 'package:maps/src/presentation/shared_map.dart';
 import 'package:material_ui/material_ui.dart' hide Route;
 
 export 'package:maps/src/presentation/annotation_service.dart';
@@ -21,6 +22,9 @@ class MapProvider._() {
   static const double nearbyRadiusKm = MapLookupService.nearbyRadiusKm;
   static bool _initialized = false;
 
+  /// False while the app has no map key, so no map can load.
+  static bool canLoadMaps = false;
+
   static String styleUriFor() => mapbox.MapboxStyles.MAPBOX_STREETS;
 
   static Future<void> initialize({
@@ -31,6 +35,7 @@ class MapProvider._() {
     MapLookupService.configure(nativeService);
     if (token != null && token.isNotEmpty) {
       mapbox.MapboxOptions.setAccessToken(token);
+      canLoadMaps = true;
     }
     _initialized = true;
   }
@@ -124,7 +129,7 @@ class MapProvider._() {
     VoidCallback? onUserGesture,
     ValueChanged<Place>? onPoiTap,
   }) {
-    return AppMapView(
+    final map = AppMapView(
       latitude: latitude,
       longitude: longitude,
       zoom: zoom,
@@ -139,6 +144,7 @@ class MapProvider._() {
       onUserGesture: onUserGesture,
       onPoiTap: onPoiTap,
     );
+    return SharedMapView(map: map);
   }
 
   static Future<void> moveCamera(

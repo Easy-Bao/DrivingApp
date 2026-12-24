@@ -18,8 +18,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/pages/search_destination_page.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/destination_search_map.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/retained_map.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/search_bar_hero_surface.dart';
 import 'package:passenger/src/features/home/domain/entities/current_location.dart';
 import 'package:passenger/src/features/home/domain/entities/home_data.dart';
@@ -786,8 +784,6 @@ void main() {
   testWidgets(
     'home search preserves the map across fade and hero transitions',
     (tester) async {
-      final mapRetention = DestinationSearchMapRetention();
-      addTearDown(mapRetention.dispose);
       final homeLocationRepository = _MockCurrentLocationRepository();
       final homeRepository = _MockHomeRepository();
       final homeCubit = HomeCubit(
@@ -824,23 +820,20 @@ void main() {
                       key: state.pageKey,
                       child: BlocProvider<HomeCubit>.value(
                         value: homeCubit,
-                        child: RetainedMapParking(
-                          retention: mapRetention,
-                          child: Scaffold(
-                            body: SafeArea(
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  AppLayout.pagePaddingWide,
-                                  140,
-                                  AppLayout.pagePaddingWide,
-                                  0,
-                                ),
-                                child: Builder(
-                                  builder: (context) => HomeSearchBar(
-                                    onTap: () => unawaited(
-                                      SearchDestinationRoute(
-                                        $extra: mapRetention,
-                                      ).push<void>(context),
+                        child: Scaffold(
+                          body: SafeArea(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppLayout.pagePaddingWide,
+                                140,
+                                AppLayout.pagePaddingWide,
+                                0,
+                              ),
+                              child: Builder(
+                                builder: (context) => HomeSearchBar(
+                                  onTap: () => unawaited(
+                                    const SearchDestinationRoute().push<void>(
+                                      context,
                                     ),
                                   ),
                                 ),
@@ -859,9 +852,7 @@ void main() {
             path: const SearchDestinationRoute().location,
             pageBuilder: (context, state) => AppTransitionPage<void>.fade(
               key: state.pageKey,
-              child: SearchDestinationPage(
-                mapRetention: state.extra as DestinationSearchMapRetention?,
-              ),
+              child: const SearchDestinationPage(),
             ),
           ),
         ],
@@ -869,7 +860,11 @@ void main() {
       addTearDown(router.dispose);
 
       await tester.pumpWidget(
-        MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+        MaterialApp.router(
+          theme: AppTheme.main,
+          routerConfig: router,
+          builder: (_, child) => maps.SharedMapHost(child: child!),
+        ),
       );
       await tester.pumpAndSettle();
 

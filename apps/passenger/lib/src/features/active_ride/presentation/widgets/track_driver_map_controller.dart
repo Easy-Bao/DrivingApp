@@ -47,6 +47,7 @@ class TrackDriverMapController {
   bool _hasFittedInitialMap = false;
   bool _isUpdatingMap = false;
   TrackDriverMapUpdate? _pendingUpdate;
+  TrackDriverMapUpdate? _latestUpdate;
   DateTime? _lastCameraFitAt;
 
   MapPointAnnotationManager? _passengerMarkerManager;
@@ -74,6 +75,7 @@ class TrackDriverMapController {
   void onMapReady() {
     if (!isMounted() || _mapController == null) return;
     _isMapReady = true;
+    _pendingUpdate ??= _latestUpdate;
     _flushPendingUpdate();
   }
 
@@ -103,9 +105,11 @@ class TrackDriverMapController {
     clearAnnotations();
     _mapController = null;
     _pendingUpdate = null;
+    _latestUpdate = null;
   }
 
   Future<void> update(TrackDriverMapUpdate request) async {
+    _latestUpdate = request;
     final mapController = _mapController;
     if (!isMounted() || !identical(_mapController, mapController)) return;
     if (mapController == null || !_isMapReady || _isUpdatingMap) {

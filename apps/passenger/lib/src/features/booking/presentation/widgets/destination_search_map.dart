@@ -3,49 +3,21 @@ import 'dart:developer' as developer;
 
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/retained_map.dart';
-
-typedef DestinationMapCenter = ({double latitude, double longitude});
-
-final class DestinationSearchMapRetention
-    extends RetainedMap<DestinationMapCenter> {
-  @override
-  Widget buildView(DestinationMapCenter config) =>
-      _DestinationMapView(center: config);
-}
 
 class const DestinationSearchMap({
   super.key,
   required this.latitude,
   required this.longitude,
-  this.retention,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   final double latitude;
   final double longitude;
-  final DestinationSearchMapRetention? retention;
 
   @override
-  Widget build(BuildContext context) {
-    final center = (latitude: latitude, longitude: longitude);
-    final retention = this.retention;
-    if (retention == null) return _DestinationMapView(center: center);
-    return RetainedMapPresenter<DestinationMapCenter>(
-      retention: retention,
-      config: center,
-      parkedConfig: center,
-    );
-  }
+  State<DestinationSearchMap> createState() => _DestinationSearchMapState();
 }
 
-class const _DestinationMapView({required this.center}) extends StatefulWidget {
-  final DestinationMapCenter center;
-
-  @override
-  State<_DestinationMapView> createState() => _DestinationMapViewState();
-}
-
-class _DestinationMapViewState extends State<_DestinationMapView> {
-  late final _initialCenter = widget.center;
+class _DestinationSearchMapState extends State<DestinationSearchMap> {
+  late final _initialCenter = _center;
   late var _cameraCenter = _initialCenter;
   late final _map = MapProvider.buildMapView(
     latitude: _initialCenter.latitude,
@@ -60,10 +32,16 @@ class _DestinationMapViewState extends State<_DestinationMapView> {
   bool _mapReady = false;
   int _locationRequest = 0;
 
+  ({double latitude, double longitude}) get _center =>
+      (latitude: widget.latitude, longitude: widget.longitude);
+
   @override
-  void didUpdateWidget(_DestinationMapView oldWidget) {
+  void didUpdateWidget(DestinationSearchMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.center != widget.center) unawaited(_showLocation());
+    if (oldWidget.latitude != widget.latitude ||
+        oldWidget.longitude != widget.longitude) {
+      unawaited(_showLocation());
+    }
   }
 
   @override
@@ -88,7 +66,7 @@ class _DestinationMapViewState extends State<_DestinationMapView> {
   Future<void> _showLocation() async {
     final controller = _controller;
     if (!_mapReady || controller == null) return;
-    final center = widget.center;
+    final center = _center;
     final request = ++_locationRequest;
     try {
       if (_cameraCenter != center) {

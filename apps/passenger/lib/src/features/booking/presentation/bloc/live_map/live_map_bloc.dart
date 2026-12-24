@@ -92,7 +92,7 @@ class LiveMapBloc extends Bloc<LiveMapEvent, LiveMapState> {
   ) async {
     final mapController = _mapController;
     final viewGeneration = _mapViewGeneration;
-    if (mapController == null) {
+    if (mapController == null || mapController.isReleased) {
       _pendingMarkers.add(event);
       return;
     }
@@ -120,7 +120,7 @@ class LiveMapBloc extends Bloc<LiveMapEvent, LiveMapState> {
     Emitter<LiveMapState> emit,
   ) async {
     final controller = _mapController;
-    if (controller == null) {
+    if (controller == null || controller.isReleased) {
       _pendingMarkerSnapshot = event;
       return;
     }
@@ -162,7 +162,7 @@ class LiveMapBloc extends Bloc<LiveMapEvent, LiveMapState> {
   ) async {
     final mapController = _mapController;
     final viewGeneration = _mapViewGeneration;
-    if (mapController == null) {
+    if (mapController == null || mapController.isReleased) {
       _pendingCameraFit = event;
       return;
     }

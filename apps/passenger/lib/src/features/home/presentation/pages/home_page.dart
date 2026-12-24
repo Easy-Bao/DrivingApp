@@ -15,9 +15,6 @@ import 'package:passenger/src/features/active_ride/presentation/bloc/track_drive
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/booking/booking_routes.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/destination_search_map.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/map_pin_map.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/retained_map.dart';
 import 'package:passenger/src/features/home/presentation/bloc/home/home_cubit.dart';
 import 'package:passenger/src/features/home/presentation/widgets/home_dialogs.dart';
 import 'package:passenger/src/features/home/presentation/widgets/home_header.dart';
@@ -42,20 +39,17 @@ class const HomePage({
   required this.lifecycleCoordinator,
   this.sessionService,
   this.trackRepository,
-  this.pinMapRetention,
 }) extends StatefulWidget {
   final BookingBloc bookingBloc;
   final AppLifecycleCoordinator lifecycleCoordinator;
   final SessionStore? sessionService;
   final TrackRepository? trackRepository;
-  final MapPinMapRetention? pinMapRetention;
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  final _destinationMap = DestinationSearchMapRetention();
   late final BookingBloc _bookingBloc;
   late final HomeCubit _homeCubit;
   late final StreamSubscription<void> _routePopSubscription;
@@ -63,6 +57,7 @@ class _HomePageState extends State<HomePage> {
   bool _isSavedPlaceFlowOpen = false;
   bool _isNavigationInFlight = false;
   bool _isOpeningSavedPlace = false;
+  bool _isDestinationFlowOpen = false;
 
   @override
   void initState() {
@@ -72,6 +67,7 @@ class _HomePageState extends State<HomePage> {
     _routePopSubscription = appNavigationObserver.routePopEvents.listen((_) {
       if (!mounted) return;
       _isNavigationInFlight = false;
+      _isDestinationFlowOpen = false;
       _refreshLocationSnapshot();
     });
     _lifecycleSubscription = widget.lifecycleCoordinator.changes.listen((
@@ -100,7 +96,6 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
-    _destinationMap.dispose();
     unawaited(_routePopSubscription.cancel());
     unawaited(_lifecycleSubscription.cancel());
     super.dispose();
@@ -231,13 +226,7 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
-    final pinMapRetention = widget.pinMapRetention;
-    return RetainedMapParking(
-      retention: _destinationMap,
-      child: pinMapRetention == null
-          ? homeContent
-          : RetainedMapParking(retention: pinMapRetention, child: homeContent),
-    );
+    return homeContent;
   }
 
   void _syncUpcomingRideTracking(BuildContext context, RideHistoryState state) {
@@ -515,12 +504,14 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _openDestinationFlow() async {
-    if (_destinationMap.isPresenting) return;
-    if (!await _canStartOrContinueBooking() || !mounted) return;
-    _isNavigationInFlight = true;
+    if (_isDestinationFlowOpen) return;
+    _isDestinationFlowOpen = true;
     try {
-      await SearchDestinationRoute($extra: _destinationMap).push<void>(context);
+      if (!await _canStartOrContinueBooking() || !mounted) return;
+      _isNavigationInFlight = true;
+      await const SearchDestinationRoute().push<void>(context);
     } finally {
+      _isDestinationFlowOpen = false;
       _isNavigationInFlight = false;
     }
   }

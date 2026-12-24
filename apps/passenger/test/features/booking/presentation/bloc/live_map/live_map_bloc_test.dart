@@ -9,7 +9,10 @@ import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart' show EdgeInsets;
 import 'package:passenger/src/features/booking/presentation/bloc/live_map/live_map_bloc.dart';
 
-final class _FakeAppMapController extends Fake implements AppMapController {}
+final class _FakeAppMapController extends Fake implements AppMapController {
+  @override
+  bool isReleased = false;
+}
 
 final class _FakePointPlatform extends Fake
     implements PointAnnotationManagerPlatformInterface {
@@ -125,6 +128,66 @@ void main() {
       expect(clearedIds, ['m-1', 'm-2']);
     },
   );
+
+  test('keeps work for later while another page has the map', () async {
+    final covered = _FakeAppMapController()..isReleased = true;
+    final returned = _FakeAppMapController();
+    final addedOn = <AppMapController>[];
+    final fittedOn = <AppMapController>[];
+    final bloc = LiveMapBloc(
+      addMarker:
+          (
+            ctrl,
+            lat,
+            lng, {
+            String? vehicleType,
+            bool isOrigin = false,
+            Color? color,
+            double? bearing,
+            VoidCallback? onTap,
+          }) async {
+            addedOn.add(ctrl);
+            return _fakeMarkerManager('m-${addedOn.length}');
+          },
+      fitBounds: (
+        ctrl,
+        points, {
+        double padding = 80.0,
+        EdgeInsets? viewportPadding,
+        double? maxZoom,
+      }) async => fittedOn.add(ctrl),
+      clearAnnotations: (_) async {},
+    );
+    void initialize(AppMapController controller) => bloc.add(
+      InitializeMapEvent(
+        controller: controller,
+        defaultLat: 14.6,
+        defaultLng: 120.9,
+      ),
+    );
+
+    initialize(covered);
+    bloc
+      ..add(
+        const ReplaceMapMarkersEvent(
+          markers: [AddMapMarkerEvent(lat: 14.62, lng: 120.92)],
+        ),
+      )
+      ..add(
+        const FitMapToCoordinatesEvent(
+          coordinates: [LatLng(14.6, 120.9), LatLng(14.62, 120.92)],
+        ),
+      );
+    await pumpEventQueue();
+    expect(addedOn, isEmpty);
+    expect(fittedOn, isEmpty);
+
+    initialize(returned);
+    await pumpEventQueue();
+    expect(addedOn, [returned]);
+    expect(fittedOn, [returned]);
+    await bloc.close();
+  });
 
   test('ReplaceMapMarkersEvent clears prior annotations and ClearMapAnnotationsEvent cancels pending work', () async {
     final controller = _FakeAppMapController();

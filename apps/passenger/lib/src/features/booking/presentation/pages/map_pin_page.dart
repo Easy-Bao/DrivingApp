@@ -35,7 +35,6 @@ const _resolvingAddress = 'Finding address…';
 class const MapPinPage({
   super.key,
   this.flow = MapPinFlow.pickup,
-  this.mapRetention,
   this.initialLatitude,
   this.initialLongitude,
   this.searchPlaces,
@@ -43,7 +42,6 @@ class const MapPinPage({
   this.mapBuilder,
 }) extends StatefulWidget {
   final MapPinFlow flow;
-  final MapPinMapRetention? mapRetention;
   final double? initialLatitude;
   final double? initialLongitude;
 
@@ -612,7 +610,7 @@ class _MapPinPageState()
       onPoiTap: _onPoiTap,
     );
     return widget.mapBuilder?.call(context, config) ??
-        MapPinMap(config: config, retention: widget.mapRetention);
+        MapPinMap(config: config);
   }
 
   @override

@@ -202,13 +202,16 @@ class _AppState extends State<App> with WidgetsBindingObserver {
           builder: (context, child) {
             final content = LocationAccessOverlayScope(
               enabled: _showLocationOverlay,
-              child: SkeletonizerConfig(
-                // Match loading placeholders to the app theme rather than the
-                // device brightness.
-                data: SkeletonizerConfigData(
-                  brightness: Theme.of(context).brightness,
+              child: SharedMapHost(
+                canWarmUp: !_showLaunchSplash && _showLocationOverlay,
+                child: SkeletonizerConfig(
+                  // Match loading placeholders to the app theme rather than the
+                  // device brightness.
+                  data: SkeletonizerConfigData(
+                    brightness: Theme.of(context).brightness,
+                  ),
+                  child: child ?? const SizedBox.shrink(),
                 ),
-                child: child ?? const SizedBox.shrink(),
               ),
             );
             final launchMark = widget.launchMark;

@@ -14,7 +14,6 @@ import 'package:passenger/src/features/booking/domain/repositories/driver_reposi
 import 'package:passenger/src/features/booking/domain/repositories/fare_repository.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/booking/booking_bloc.dart';
 import 'package:passenger/src/features/booking/presentation/bloc/live_map/live_map_bloc.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/map_pin_map.dart';
 import 'package:passenger/src/features/driver_profile/domain/repositories/driver_profile_repository.dart';
 
 final class BookingDependencies {
@@ -35,8 +34,6 @@ final class BookingDependencies {
   final BackgroundTelemetry Function() _backgroundTelemetry;
   final RealtimeWebSocketClient Function() _realtimeClient;
   final AppLifecycleCoordinator _lifecycleCoordinator;
-
-  late final MapPinMapRetention mapPinMapRetention = MapPinMapRetention();
 
   late final BookingRemoteDataSource bookingRemoteDataSource =
       BookingRemoteDataSourceImpl(_dio());

@@ -104,13 +104,19 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                 bloc: _welcomeCubit,
                 builder: (context, welcomeState) => LocationAccessOverlayScope(
                   enabled: _showLocationOverlay && welcomeState is WelcomeDone,
-                  child: SkeletonizerConfig(
-                    // Match loading placeholders to the app theme rather than the
-                    // device brightness.
-                    data: SkeletonizerConfigData(
-                      brightness: Theme.of(context).brightness,
+                  child: SharedMapHost(
+                    canWarmUp:
+                        !_showLaunchSplash &&
+                        _showLocationOverlay &&
+                        welcomeState is WelcomeDone,
+                    child: SkeletonizerConfig(
+                      // Match loading placeholders to the app theme rather than the
+                      // device brightness.
+                      data: SkeletonizerConfigData(
+                        brightness: Theme.of(context).brightness,
+                      ),
+                      child: child ?? const SizedBox.shrink(),
                     ),
-                    child: child ?? const SizedBox.shrink(),
                   ),
                 ),
               ),

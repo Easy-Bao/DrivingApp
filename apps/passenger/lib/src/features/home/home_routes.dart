@@ -39,7 +39,6 @@ class HomeRoute extends GoRouteData with $HomeRoute {
           lifecycleCoordinator: dependencies.lifecycleCoordinator,
           sessionService: dependencies.sessionStore,
           trackRepository: dependencies.activeRide.trackRepository,
-          pinMapRetention: dependencies.booking.mapPinMapRetention,
         ),
       ),
     );

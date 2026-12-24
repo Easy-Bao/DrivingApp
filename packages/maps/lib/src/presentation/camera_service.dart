@@ -11,8 +11,13 @@ class const LatLng(this.latitude, this.longitude) {
   final double longitude;
 }
 
-class const AppMapController(this.native) {
+class AppMapController(this.native) {
   final mapbox.MapboxMap native;
+  final Set<mapbox.BaseAnnotationManager> annotationManagers = {};
+
+  /// True once the map was lent to another page. The page gets a new
+  /// controller when the map comes back.
+  bool isReleased = false;
 }
 
 class MapCameraService._() {
@@ -99,6 +104,7 @@ class MapCameraService._() {
     bool animate = true,
     Duration duration = const Duration(milliseconds: 550),
   }) => traceTimelineStage('maps.camera.move', () async {
+    if (controller.isReleased) return;
     final camera = mapbox.CameraOptions(
       center: mapbox.Point(coordinates: mapbox.Position(longitude, latitude)),
       zoom: zoom,
@@ -158,7 +164,7 @@ class MapCameraService._() {
     bool animate = true,
     Duration duration = const Duration(milliseconds: 650),
   }) => traceTimelineStage('maps.camera.fit_bounds', () async {
-    if (points.isEmpty) return;
+    if (points.isEmpty || controller.isReleased) return;
 
     var minLatitude = points.first.latitude;
     var maxLatitude = points.first.latitude;
@@ -202,6 +208,7 @@ class MapCameraService._() {
       ),
     );
 
+    if (controller.isReleased) return;
     final cameraToShow = _limitZoom(
       camera,
       maxZoom ?? _defaultFitBoundsMaxZoom,

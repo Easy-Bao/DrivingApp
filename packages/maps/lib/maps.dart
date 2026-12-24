@@ -29,3 +29,4 @@ export 'src/presentation/map_stage.dart' hide RenderMapStageSheet;
 export 'src/presentation/map_status_views.dart' show MapUnavailableView;
 export 'src/presentation/marker_style_and_motion.dart';
 export 'src/presentation/polyline_annotation_controller.dart';
+export 'src/presentation/shared_map.dart';

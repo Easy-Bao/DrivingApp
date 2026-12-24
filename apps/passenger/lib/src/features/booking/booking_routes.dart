@@ -14,7 +14,6 @@ import 'package:passenger/src/features/booking/presentation/pages/finding_driver
 import 'package:passenger/src/features/booking/presentation/pages/map_pin_page.dart';
 import 'package:passenger/src/features/booking/presentation/pages/ride_selection_page.dart';
 import 'package:passenger/src/features/booking/presentation/pages/search_destination_page.dart';
-import 'package:passenger/src/features/booking/presentation/widgets/destination_search_map.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 
@@ -122,13 +121,11 @@ class SearchDestinationRoute extends GoRouteData with $SearchDestinationRoute {
       compare: compareQueryFlag,
     )
     this.returnToMapPin = false,
-    this.$extra,
   });
 
   final String? pickupAddress;
   final bool autofocusSearch;
   final bool returnToMapPin;
-  final DestinationSearchMapRetention? $extra;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) =>
@@ -140,7 +137,6 @@ class SearchDestinationRoute extends GoRouteData with $SearchDestinationRoute {
           autofocusSearch: autofocusSearch,
           returnToMapPin: returnToMapPin,
           lifecycleCoordinator: context.dependencies.lifecycleCoordinator,
-          mapRetention: $extra,
         ),
       );
 }
@@ -221,10 +217,7 @@ class MapPinRoute extends GoRouteData with $MapPinRoute {
       AppTransitionPage<void>.modal(
         key: state.pageKey,
         name: state.name,
-        child: MapPinPage(
-          flow: flow,
-          mapRetention: context.dependencies.booking.mapPinMapRetention,
-        ),
+        child: MapPinPage(flow: flow),
       );
 }
 
