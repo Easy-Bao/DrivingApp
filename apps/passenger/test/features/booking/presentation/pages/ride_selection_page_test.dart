@@ -400,11 +400,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('3 people'), findsOneWidget);
-    expect(find.text('₱85.80'), findsOneWidget);
+    expect(find.bySemanticsLabel('₱85.80'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('passenger-count-remove')));
     await tester.pumpAndSettle();
-    expect(find.text('₱57.20'), findsOneWidget);
+    expect(find.bySemanticsLabel('₱57.20'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('book-directly-button')));
     await tester.pumpAndSettle();

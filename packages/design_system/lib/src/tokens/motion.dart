@@ -24,6 +24,7 @@ class AppMotion._() {
   static const Duration route = Duration(milliseconds: 300);
   static const Duration routeReverse = Duration(milliseconds: 240);
   static const Duration sheet = Duration(milliseconds: 320);
+  static const Duration count = Duration(milliseconds: 700);
   static const Duration scene = Duration(milliseconds: 900);
 
   static const double pressScale = 0.97;

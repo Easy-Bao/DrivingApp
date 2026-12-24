@@ -3,6 +3,7 @@ import 'package:flutter/widget_previews.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/booking/booking.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/ride_fare_amount.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_fare_details.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_options_loading_view.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_options_sub_views.dart';
@@ -162,15 +163,9 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  formatPesoAmount(widget.totalFare),
+                child: RideFareAmount(
                   key: const ValueKey('total-fare-amount'),
-                  style: context.textStyles.headlineLarge?.tabular.copyWith(
-                    fontSize: 32,
-                    color: colors.onSurface,
-                    letterSpacing: -0.8,
-                    height: 1.15,
-                  ),
+                  amount: widget.totalFare,
                 ),
               ),
               const SizedBox(height: 2),
