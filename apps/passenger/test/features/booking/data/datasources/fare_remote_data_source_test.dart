@@ -106,4 +106,47 @@ void main() {
       ),
     ).called(1);
   });
+
+  test('asks for the fare of the whole group', () async {
+    final dio = _MockDio();
+    final dataSource = FareRemoteDataSourceImpl(dio);
+    when(
+      () => dio.post<Map<String, dynamic>>(
+        any(),
+        data: any<dynamic>(named: 'data'),
+      ),
+    ).thenAnswer(
+      (_) async => Response<Map<String, dynamic>>(
+        requestOptions: RequestOptions(path: '/api/v1/fares/estimate'),
+        statusCode: 200,
+        data: const <String, dynamic>{
+          'base_fare': 60,
+          'distance_charge': 45,
+          'time_charge': 0,
+          'surge_charge': 0,
+          'total_fare': 105,
+          'passenger_count': 3,
+        },
+      ),
+    );
+
+    final result = await dataSource.fetchEstimate(
+      distanceKm: 5.3,
+      durationMinutes: 12,
+      originLatitude: 7.8256,
+      originLongitude: 123.4596,
+      destinationLatitude: 7.8257,
+      destinationLongitude: 123.437,
+      passengerCount: 3,
+    );
+
+    expect(result.passengerCount, 3);
+    final sent = verify(
+      () => dio.post<Map<String, dynamic>>(
+        '/api/v1/fares/estimate',
+        data: captureAny<dynamic>(named: 'data'),
+      ),
+    ).captured.single;
+    expect(sent, containsPair('passenger_count', 3));
+  });
 }

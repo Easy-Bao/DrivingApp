@@ -21,6 +21,7 @@ mixin _$BidSessionTrip {
   String? get pickupAddress;
   String get passengerNote;
   FareDiscount get fareDiscount;
+  int get passengerCount;
 
   /// Create a copy of BidSessionTrip
   /// with the given fields replaced by the non-null parameter values.
@@ -50,7 +51,9 @@ mixin _$BidSessionTrip {
             (identical(other.passengerNote, _this.passengerNote) ||
                 other.passengerNote == _this.passengerNote) &&
             (identical(other.fareDiscount, _this.fareDiscount) ||
-                other.fareDiscount == _this.fareDiscount));
+                other.fareDiscount == _this.fareDiscount) &&
+            (identical(other.passengerCount, _this.passengerCount) ||
+                other.passengerCount == _this.passengerCount));
   }
 
   @override
@@ -65,13 +68,14 @@ mixin _$BidSessionTrip {
       _this.pickupAddress,
       _this.passengerNote,
       _this.fareDiscount,
+      _this.passengerCount,
     );
   }
 
   @override
   String toString() {
     final _this = this as BidSessionTrip;
-    return 'BidSessionTrip(fare: ${_this.fare}, destination: ${_this.destination}, distance: ${_this.distance}, duration: ${_this.duration}, pickupAddress: ${_this.pickupAddress}, passengerNote: ${_this.passengerNote}, fareDiscount: ${_this.fareDiscount})';
+    return 'BidSessionTrip(fare: ${_this.fare}, destination: ${_this.destination}, distance: ${_this.distance}, duration: ${_this.duration}, pickupAddress: ${_this.pickupAddress}, passengerNote: ${_this.passengerNote}, fareDiscount: ${_this.fareDiscount}, passengerCount: ${_this.passengerCount})';
   }
 }
 
@@ -90,6 +94,7 @@ abstract mixin class $BidSessionTripCopyWith<$Res> {
     String? pickupAddress,
     String passengerNote,
     FareDiscount fareDiscount,
+    int passengerCount,
   });
 
   $PlaceCopyWith<$Res> get destination;
@@ -115,6 +120,7 @@ class _$BidSessionTripCopyWithImpl<$Res>
     Object? pickupAddress = freezed,
     Object? passengerNote = null,
     Object? fareDiscount = null,
+    Object? passengerCount = null,
   }) {
     return _then(
       BidSessionTrip(
@@ -146,6 +152,10 @@ class _$BidSessionTripCopyWithImpl<$Res>
             ? _self.fareDiscount
             : fareDiscount // ignore: cast_nullable_to_non_nullable
                   as FareDiscount,
+        passengerCount: null == passengerCount
+            ? _self.passengerCount
+            : passengerCount // ignore: cast_nullable_to_non_nullable
+                  as int,
       ),
     );
   }
@@ -172,6 +182,7 @@ class _BidSessionTrip implements BidSessionTrip {
     this.pickupAddress,
     this.passengerNote = '',
     this.fareDiscount = FareDiscount.none,
+    this.passengerCount = 1,
   });
 
   @override
@@ -190,6 +201,9 @@ class _BidSessionTrip implements BidSessionTrip {
   @override
   @JsonKey()
   final FareDiscount fareDiscount;
+  @override
+  @JsonKey()
+  final int passengerCount;
 
   /// Create a copy of BidSessionTrip
   /// with the given fields replaced by the non-null parameter values.
@@ -216,7 +230,9 @@ class _BidSessionTrip implements BidSessionTrip {
             (identical(other.passengerNote, passengerNote) ||
                 other.passengerNote == passengerNote) &&
             (identical(other.fareDiscount, fareDiscount) ||
-                other.fareDiscount == fareDiscount));
+                other.fareDiscount == fareDiscount) &&
+            (identical(other.passengerCount, passengerCount) ||
+                other.passengerCount == passengerCount));
   }
 
   @override
@@ -230,12 +246,13 @@ class _BidSessionTrip implements BidSessionTrip {
       pickupAddress,
       passengerNote,
       fareDiscount,
+      passengerCount,
     );
   }
 
   @override
   String toString() {
-    return 'BidSessionTrip(fare: $fare, destination: $destination, distance: $distance, duration: $duration, pickupAddress: $pickupAddress, passengerNote: $passengerNote, fareDiscount: $fareDiscount)';
+    return 'BidSessionTrip(fare: $fare, destination: $destination, distance: $distance, duration: $duration, pickupAddress: $pickupAddress, passengerNote: $passengerNote, fareDiscount: $fareDiscount, passengerCount: $passengerCount)';
   }
 }
 
@@ -256,6 +273,7 @@ abstract mixin class _$BidSessionTripCopyWith<$Res>
     String? pickupAddress,
     String passengerNote,
     FareDiscount fareDiscount,
+    int passengerCount,
   });
 
   @override
@@ -282,6 +300,7 @@ class __$BidSessionTripCopyWithImpl<$Res>
     Object? pickupAddress = freezed,
     Object? passengerNote = null,
     Object? fareDiscount = null,
+    Object? passengerCount = null,
   }) {
     return _then(
       _BidSessionTrip(
@@ -313,6 +332,10 @@ class __$BidSessionTripCopyWithImpl<$Res>
             ? _self.fareDiscount
             : fareDiscount // ignore: cast_nullable_to_non_nullable
                   as FareDiscount,
+        passengerCount: null == passengerCount
+            ? _self.passengerCount
+            : passengerCount // ignore: cast_nullable_to_non_nullable
+                  as int,
       ),
     );
   }

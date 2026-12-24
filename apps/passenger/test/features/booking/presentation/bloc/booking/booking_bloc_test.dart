@@ -865,6 +865,92 @@ void main() {
       },
     );
 
+    const groupTrip = BidSessionTrip(
+      fare: 90,
+      destination: Place(
+        id: 'dropoff',
+        name: 'Vista Slope',
+        fullAddress: 'Vista Slope',
+        latitude: 7.85,
+        longitude: 123.45,
+      ),
+      distance: '2 km',
+      duration: '5 min',
+      pickupAddress: 'Mountain View',
+      passengerCount: 3,
+    );
+
+    Driver driverCarrying(int people) => Driver(
+      id: '77',
+      name: 'Tricycle driver',
+      vehicleType: 'Tricycle',
+      plateNumber: 'ABC 123',
+      rating: 4.8,
+      lat: 7.829,
+      lng: 123.435,
+      distanceKm: 0.3,
+      etaMinutes: 2,
+      score: 1,
+      onboardPassengerCount: people,
+    );
+
+    StartDirectBookingEvent bookGroupWith(Driver driver) =>
+        StartDirectBookingEvent(
+          targetDriver: driver,
+          trip: groupTrip,
+          pickupLat: 7.828,
+          pickupLng: 123.434,
+          distanceKm: 2,
+          durationMinutes: 5,
+        );
+
+    final returnsToDriverList = isA<BookingFailure>()
+        .having((state) => state.isDriverDeclined, 'choose again', isTrue)
+        .having(
+          (state) => state.message,
+          'message',
+          'Not enough seats left. Choose another driver.',
+        );
+
+    blocTest<BookingBloc, BookingState>(
+      'does not send a group of three to a driver already carrying four',
+      build: () => _makeBookingBloc(
+        driverRepo: driverRepo,
+        bookingRepository: bookingRepository,
+        driverProfileRepository: driverProfileRepository,
+        secureSessionService: secureSessionService,
+      ),
+      act: (bloc) => bloc.add(bookGroupWith(driverCarrying(4))),
+      expect: () => [returnsToDriverList],
+      verify: (_) => verifyNever(() => bookingRepository.createSession(any())),
+    );
+
+    blocTest<BookingBloc, BookingState>(
+      'returns to the driver list when the driver fills up while sending',
+      build: () {
+        when(() => bookingRepository.createSession(any()))
+            .thenAnswer((_) async => const Err(NotEnoughSeatsFailure()));
+        return _makeBookingBloc(
+          driverRepo: driverRepo,
+          bookingRepository: bookingRepository,
+          driverProfileRepository: driverProfileRepository,
+          secureSessionService: secureSessionService,
+        );
+      },
+      act: (bloc) => bloc.add(bookGroupWith(driverCarrying(2))),
+      expect: () => [isA<BookingSearching>(), returnsToDriverList],
+      verify: (_) {
+        final request =
+            verify(() => bookingRepository.createSession(captureAny()))
+                    .captured
+                    .single
+                as BookingSessionRequest;
+        expect(request.passengerCount, 3);
+        verify(() => secureSessionService.deletePendingBidSessionCreation())
+            .called(greaterThanOrEqualTo(1));
+      },
+    );
+
     blocTest<BookingBloc, BookingState>(
       'accepts a numeric session ID returned by the server',
       build: () {

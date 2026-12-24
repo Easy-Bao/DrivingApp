@@ -55,6 +55,7 @@ final class RideSelectionRouteExtra {
     this.distanceKm,
     this.tipAmount = 0,
     this.notes = '',
+    this.passengerCount = 1,
   });
 
   final Place destination;
@@ -63,6 +64,7 @@ final class RideSelectionRouteExtra {
   final double? distanceKm;
   final int tipAmount;
   final String notes;
+  final int passengerCount;
 }
 
 final class FindingDriverRouteExtra {
@@ -80,6 +82,7 @@ final class FindingDriverRouteExtra {
     this.pickupAddress,
     this.passengerNote = '',
     this.fareDiscount = FareDiscount.none,
+    this.passengerCount = 1,
   });
 
   final double fare;
@@ -95,6 +98,7 @@ final class FindingDriverRouteExtra {
   final String? pickupAddress;
   final String passengerNote;
   final FareDiscount fareDiscount;
+  final int passengerCount;
 }
 
 @TypedGoRoute<SearchDestinationRoute>(
@@ -283,6 +287,7 @@ class RideSelectionRoute extends GoRouteData with $RideSelectionRoute {
                     _finiteOrNull(distanceKm),
                 initialTipAmount: extra?.tipAmount ?? tipAmount ?? 0,
                 initialNotes: extra?.notes ?? notes ?? '',
+                initialPassengerCount: extra?.passengerCount ?? 1,
                 pickupLatitude: _finiteOrNull(pickupLat),
                 pickupLongitude: _finiteOrNull(pickupLng),
                 pickupAddress: pickupAddress,
@@ -350,6 +355,7 @@ class FindingDriverRoute extends GoRouteData with $FindingDriverRoute {
           pickupAddress: resolved.pickupAddress,
           passengerNote: resolved.passengerNote,
           fareDiscount: resolved.fareDiscount,
+          passengerCount: resolved.passengerCount,
           profileRepository: dependencies.driverProfile.repository,
           driverRepository: dependencies.booking.driverRepository,
           lifecycleCoordinator: dependencies.lifecycleCoordinator,

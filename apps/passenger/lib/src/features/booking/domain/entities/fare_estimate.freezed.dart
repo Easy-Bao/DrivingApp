@@ -28,6 +28,8 @@ mixin _$FareEstimate {
   double get airportSurcharge;
   @JsonKey(name: 'fare_discount', fromJson: _optionalNumber)
   double get fareDiscount;
+  @JsonKey(name: 'passenger_count', fromJson: passengerCountOrOne)
+  int get passengerCount;
 
   /// Create a copy of FareEstimate
   /// with the given fields replaced by the non-null parameter values.
@@ -61,7 +63,9 @@ mixin _$FareEstimate {
             (identical(other.airportSurcharge, _this.airportSurcharge) ||
                 other.airportSurcharge == _this.airportSurcharge) &&
             (identical(other.fareDiscount, _this.fareDiscount) ||
-                other.fareDiscount == _this.fareDiscount));
+                other.fareDiscount == _this.fareDiscount) &&
+            (identical(other.passengerCount, _this.passengerCount) ||
+                other.passengerCount == _this.passengerCount));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -77,13 +81,14 @@ mixin _$FareEstimate {
       _this.totalFare,
       _this.airportSurcharge,
       _this.fareDiscount,
+      _this.passengerCount,
     );
   }
 
   @override
   String toString() {
     final _this = this as FareEstimate;
-    return 'FareEstimate(baseFare: ${_this.baseFare}, distanceCharge: ${_this.distanceCharge}, timeCharge: ${_this.timeCharge}, surgeCharge: ${_this.surgeCharge}, totalFare: ${_this.totalFare}, airportSurcharge: ${_this.airportSurcharge}, fareDiscount: ${_this.fareDiscount})';
+    return 'FareEstimate(baseFare: ${_this.baseFare}, distanceCharge: ${_this.distanceCharge}, timeCharge: ${_this.timeCharge}, surgeCharge: ${_this.surgeCharge}, totalFare: ${_this.totalFare}, airportSurcharge: ${_this.airportSurcharge}, fareDiscount: ${_this.fareDiscount}, passengerCount: ${_this.passengerCount})';
   }
 }
 
@@ -105,6 +110,8 @@ abstract mixin class $FareEstimateCopyWith<$Res> {
     double airportSurcharge,
     @JsonKey(name: 'fare_discount', fromJson: _optionalNumber)
     double fareDiscount,
+    @JsonKey(name: 'passenger_count', fromJson: passengerCountOrOne)
+    int passengerCount,
   });
 }
 
@@ -127,6 +134,7 @@ class _$FareEstimateCopyWithImpl<$Res> implements $FareEstimateCopyWith<$Res> {
     Object? totalFare = null,
     Object? airportSurcharge = null,
     Object? fareDiscount = null,
+    Object? passengerCount = null,
   }) {
     return _then(
       FareEstimate(
@@ -158,6 +166,10 @@ class _$FareEstimateCopyWithImpl<$Res> implements $FareEstimateCopyWith<$Res> {
             ? _self.fareDiscount
             : fareDiscount // ignore: cast_nullable_to_non_nullable
                   as double,
+        passengerCount: null == passengerCount
+            ? _self.passengerCount
+            : passengerCount // ignore: cast_nullable_to_non_nullable
+                  as int,
       ),
     );
   }
@@ -180,6 +192,8 @@ class _FareEstimate implements FareEstimate {
     this.airportSurcharge = 0,
     @JsonKey(name: 'fare_discount', fromJson: _optionalNumber)
     this.fareDiscount = 0,
+    @JsonKey(name: 'passenger_count', fromJson: passengerCountOrOne)
+    this.passengerCount = 1,
   });
   factory _FareEstimate.fromJson(Map<String, dynamic> json) =>
       _$FareEstimateFromJson(json);
@@ -205,6 +219,9 @@ class _FareEstimate implements FareEstimate {
   @override
   @JsonKey(name: 'fare_discount', fromJson: _optionalNumber)
   final double fareDiscount;
+  @override
+  @JsonKey(name: 'passenger_count', fromJson: passengerCountOrOne)
+  final int passengerCount;
 
   /// Create a copy of FareEstimate
   /// with the given fields replaced by the non-null parameter values.
@@ -237,7 +254,9 @@ class _FareEstimate implements FareEstimate {
             (identical(other.airportSurcharge, airportSurcharge) ||
                 other.airportSurcharge == airportSurcharge) &&
             (identical(other.fareDiscount, fareDiscount) ||
-                other.fareDiscount == fareDiscount));
+                other.fareDiscount == fareDiscount) &&
+            (identical(other.passengerCount, passengerCount) ||
+                other.passengerCount == passengerCount));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -252,12 +271,13 @@ class _FareEstimate implements FareEstimate {
       totalFare,
       airportSurcharge,
       fareDiscount,
+      passengerCount,
     );
   }
 
   @override
   String toString() {
-    return 'FareEstimate(baseFare: $baseFare, distanceCharge: $distanceCharge, timeCharge: $timeCharge, surgeCharge: $surgeCharge, totalFare: $totalFare, airportSurcharge: $airportSurcharge, fareDiscount: $fareDiscount)';
+    return 'FareEstimate(baseFare: $baseFare, distanceCharge: $distanceCharge, timeCharge: $timeCharge, surgeCharge: $surgeCharge, totalFare: $totalFare, airportSurcharge: $airportSurcharge, fareDiscount: $fareDiscount, passengerCount: $passengerCount)';
   }
 }
 
@@ -281,6 +301,8 @@ abstract mixin class _$FareEstimateCopyWith<$Res>
     double airportSurcharge,
     @JsonKey(name: 'fare_discount', fromJson: _optionalNumber)
     double fareDiscount,
+    @JsonKey(name: 'passenger_count', fromJson: passengerCountOrOne)
+    int passengerCount,
   });
 }
 
@@ -304,6 +326,7 @@ class __$FareEstimateCopyWithImpl<$Res>
     Object? totalFare = null,
     Object? airportSurcharge = null,
     Object? fareDiscount = null,
+    Object? passengerCount = null,
   }) {
     return _then(
       _FareEstimate(
@@ -335,6 +358,10 @@ class __$FareEstimateCopyWithImpl<$Res>
             ? _self.fareDiscount
             : fareDiscount // ignore: cast_nullable_to_non_nullable
                   as double,
+        passengerCount: null == passengerCount
+            ? _self.passengerCount
+            : passengerCount // ignore: cast_nullable_to_non_nullable
+                  as int,
       ),
     );
   }

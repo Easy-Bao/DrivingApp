@@ -1,3 +1,4 @@
+import 'package:core_domain/core_domain.dart';
 import 'package:foundation/foundation.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:passenger/src/features/booking/domain/entities/fare_discount.dart';
@@ -42,6 +43,9 @@ abstract class BidSessionSnapshot with _$BidSessionSnapshot {
     @Default(FareDiscount.none)
     @JsonKey(readValue: _readFareDiscount, fromJson: FareDiscount.fromWire)
     FareDiscount fareDiscount,
+    @Default(1)
+    @JsonKey(readValue: _readPassengerCount, fromJson: passengerCountOrOne)
+    int passengerCount,
     @JsonKey(readValue: _readTargetDriverId, fromJson: _nullableString)
     String? targetDriverId,
     @JsonKey(readValue: _readAcceptedDriverId, fromJson: _nullableString)
@@ -116,6 +120,9 @@ Object? _readPassengerNote(Map<dynamic, dynamic> json, String _) =>
 
 Object? _readFareDiscount(Map<dynamic, dynamic> json, String _) =>
     json['fare_discount'] ?? json['fareDiscount'];
+
+Object? _readPassengerCount(Map<dynamic, dynamic> json, String _) =>
+    json['passenger_count'] ?? json['passengerCount'];
 
 Object? _readTargetDriverId(Map<dynamic, dynamic> json, String _) =>
     json['target_driver_id'] ?? json['targetDriverId'];

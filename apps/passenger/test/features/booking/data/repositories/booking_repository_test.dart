@@ -234,4 +234,40 @@ void main() {
       expect(offers.single.proposedFareAmount, 2970);
     },
   );
+
+  test('explains when the chosen driver has no room for the group', () async {
+    final request = RequestOptions(path: '/api/v1/bids');
+    when(() => dataSource.createSession(any())).thenThrow(
+      DioException(
+        requestOptions: request,
+        response: Response<Object?>(
+          requestOptions: request,
+          statusCode: 409,
+          data: <String, dynamic>{'code': 'not_enough_seats'},
+        ),
+        type: DioExceptionType.badResponse,
+      ),
+    );
+
+    final result = await repository.createSession(
+      const BookingSessionRequest(
+        pickupLatitude: 7.828,
+        pickupLongitude: 123.434,
+        pickupName: 'Mountain View',
+        dropoffLatitude: 7.85,
+        dropoffLongitude: 123.45,
+        dropoffName: 'Vista Slope',
+        distanceKm: 3.2,
+        durationMinutes: 8,
+        customFareAmount: 8292,
+        passengerNote: '',
+        passengerCount: 3,
+      ),
+    );
+
+    result.fold((failure) {
+      expect(failure, isA<NotEnoughSeatsFailure>());
+      expect(failure.message, 'Not enough seats left. Choose another driver.');
+    }, (_) => fail('Expected a seat refusal.'));
+  });
 }

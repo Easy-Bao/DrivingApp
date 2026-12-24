@@ -10,5 +10,6 @@ abstract class BookingDraft with _$BookingDraft {
     String? pickupAddress,
     @Default(0) int tipAmount,
     @Default('') String notes,
+    @Default(1) int passengerCount,
   }) = _BookingDraft;
 }

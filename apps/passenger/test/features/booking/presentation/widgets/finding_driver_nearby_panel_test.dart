@@ -45,6 +45,7 @@ Future<void> _pump(
   String? acceptingOfferId,
   Driver? requestedDriver,
   void Function(Driver? driver, BookingOffer? offer)? onViewProfile,
+  int passengerCount = 1,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -63,6 +64,7 @@ Future<void> _pump(
             onViewProfile: onViewProfile,
             offers: offers,
             fare: 27.88,
+            passengerCount: passengerCount,
             onRetry: () {},
             isChoosingDriver: isChoosingDriver,
             onSelectDriver: onSelectDriver ?? (_) {},
@@ -389,5 +391,92 @@ void main() {
     expect(find.byType(AppVehiclePicture), findsNWidgets(2));
     expect(find.byIcon(AppIcons.circleEmpty), findsOneWidget);
     expect(find.byIcon(AppIcons.checkCircle), findsNothing);
+  });
+
+  group('free seats', () {
+    final carryingFour = _driver.copyWith(
+      id: '4',
+      name: 'Almost full driver',
+      onboardPassengerCount: 4,
+      distanceKm: 0.1,
+    );
+    final carryingTwo = _driver.copyWith(
+      id: '2',
+      name: 'Roomy driver',
+      onboardPassengerCount: 2,
+      distanceKm: 0.5,
+    );
+
+    FilledButton requestButton(WidgetTester tester) =>
+        tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Request driver'),
+        );
+
+    testWidgets('a group of three cannot choose a driver carrying four', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        isChoosingDriver: true,
+        passengerCount: 3,
+        availability: NearbyDriversState(
+          drivers: [carryingFour, carryingTwo],
+          hasLoaded: true,
+        ),
+      );
+
+      expect(find.text('Only 1 seat left'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Roomy driver')).dy,
+        lessThan(tester.getTopLeft(find.text('Almost full driver')).dy),
+      );
+
+      await tester.tap(find.text('Almost full driver'));
+      await tester.pump();
+      expect(requestButton(tester).onPressed, isNull);
+
+      await tester.tap(find.text('Roomy driver'));
+      await tester.pump();
+      expect(requestButton(tester).onPressed, isNotNull);
+    });
+
+    testWidgets('one person can still join a driver carrying four', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        isChoosingDriver: true,
+        availability: NearbyDriversState(
+          drivers: [carryingFour],
+          hasLoaded: true,
+        ),
+      );
+
+      expect(find.textContaining('seat left'), findsNothing);
+      await tester.tap(find.text('Almost full driver'));
+      await tester.pump();
+      expect(requestButton(tester).onPressed, isNotNull);
+    });
+
+    testWidgets('drops the choice when that driver fills up', (tester) async {
+      Future<void> show(Driver driver) => _pump(
+        tester,
+        isChoosingDriver: true,
+        passengerCount: 3,
+        availability: NearbyDriversState(drivers: [driver], hasLoaded: true),
+      );
+
+      await show(carryingTwo);
+      await tester.tap(find.text('Roomy driver'));
+      await tester.pump();
+      expect(requestButton(tester).onPressed, isNotNull);
+
+      await show(carryingTwo.copyWith(onboardPassengerCount: 4));
+      expect(requestButton(tester).onPressed, isNull);
+      expect(
+        find.text('No driver nearby has enough free seats yet.'),
+        findsOneWidget,
+      );
+    });
   });
 }

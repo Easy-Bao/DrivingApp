@@ -40,6 +40,9 @@ _BidSessionSnapshot _$BidSessionSnapshotFromJson(
   fareDiscount: _readFareDiscount(json, 'fareDiscount') == null
       ? FareDiscount.none
       : FareDiscount.fromWire(_readFareDiscount(json, 'fareDiscount')),
+  passengerCount: _readPassengerCount(json, 'passengerCount') == null
+      ? 1
+      : passengerCountOrOne(_readPassengerCount(json, 'passengerCount')),
   targetDriverId: _nullableString(_readTargetDriverId(json, 'targetDriverId')),
   acceptedDriverId: _nullableString(
     _readAcceptedDriverId(json, 'acceptedDriverId'),

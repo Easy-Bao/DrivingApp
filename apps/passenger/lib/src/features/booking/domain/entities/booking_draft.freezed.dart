@@ -18,6 +18,7 @@ mixin _$BookingDraft {
   String? get pickupAddress;
   int get tipAmount;
   String get notes;
+  int get passengerCount;
 
   /// Create a copy of BookingDraft
   /// with the given fields replaced by the non-null parameter values.
@@ -42,7 +43,9 @@ mixin _$BookingDraft {
             (identical(other.tipAmount, _this.tipAmount) ||
                 other.tipAmount == _this.tipAmount) &&
             (identical(other.notes, _this.notes) ||
-                other.notes == _this.notes));
+                other.notes == _this.notes) &&
+            (identical(other.passengerCount, _this.passengerCount) ||
+                other.passengerCount == _this.passengerCount));
   }
 
   @override
@@ -54,13 +57,14 @@ mixin _$BookingDraft {
       _this.pickupAddress,
       _this.tipAmount,
       _this.notes,
+      _this.passengerCount,
     );
   }
 
   @override
   String toString() {
     final _this = this as BookingDraft;
-    return 'BookingDraft(destination: ${_this.destination}, pickupAddress: ${_this.pickupAddress}, tipAmount: ${_this.tipAmount}, notes: ${_this.notes})';
+    return 'BookingDraft(destination: ${_this.destination}, pickupAddress: ${_this.pickupAddress}, tipAmount: ${_this.tipAmount}, notes: ${_this.notes}, passengerCount: ${_this.passengerCount})';
   }
 }
 
@@ -76,6 +80,7 @@ abstract mixin class $BookingDraftCopyWith<$Res> {
     String? pickupAddress,
     int tipAmount,
     String notes,
+    int passengerCount,
   });
 
   $PlaceCopyWith<$Res> get destination;
@@ -97,6 +102,7 @@ class _$BookingDraftCopyWithImpl<$Res> implements $BookingDraftCopyWith<$Res> {
     Object? pickupAddress = freezed,
     Object? tipAmount = null,
     Object? notes = null,
+    Object? passengerCount = null,
   }) {
     return _then(
       BookingDraft(
@@ -116,6 +122,10 @@ class _$BookingDraftCopyWithImpl<$Res> implements $BookingDraftCopyWith<$Res> {
             ? _self.notes
             : notes // ignore: cast_nullable_to_non_nullable
                   as String,
+        passengerCount: null == passengerCount
+            ? _self.passengerCount
+            : passengerCount // ignore: cast_nullable_to_non_nullable
+                  as int,
       ),
     );
   }
@@ -139,6 +149,7 @@ class _BookingDraft implements BookingDraft {
     this.pickupAddress,
     this.tipAmount = 0,
     this.notes = '',
+    this.passengerCount = 1,
   });
 
   @override
@@ -151,6 +162,9 @@ class _BookingDraft implements BookingDraft {
   @override
   @JsonKey()
   final String notes;
+  @override
+  @JsonKey()
+  final int passengerCount;
 
   /// Create a copy of BookingDraft
   /// with the given fields replaced by the non-null parameter values.
@@ -171,7 +185,9 @@ class _BookingDraft implements BookingDraft {
                 other.pickupAddress == pickupAddress) &&
             (identical(other.tipAmount, tipAmount) ||
                 other.tipAmount == tipAmount) &&
-            (identical(other.notes, notes) || other.notes == notes));
+            (identical(other.notes, notes) || other.notes == notes) &&
+            (identical(other.passengerCount, passengerCount) ||
+                other.passengerCount == passengerCount));
   }
 
   @override
@@ -182,12 +198,13 @@ class _BookingDraft implements BookingDraft {
       pickupAddress,
       tipAmount,
       notes,
+      passengerCount,
     );
   }
 
   @override
   String toString() {
-    return 'BookingDraft(destination: $destination, pickupAddress: $pickupAddress, tipAmount: $tipAmount, notes: $notes)';
+    return 'BookingDraft(destination: $destination, pickupAddress: $pickupAddress, tipAmount: $tipAmount, notes: $notes, passengerCount: $passengerCount)';
   }
 }
 
@@ -205,6 +222,7 @@ abstract mixin class _$BookingDraftCopyWith<$Res>
     String? pickupAddress,
     int tipAmount,
     String notes,
+    int passengerCount,
   });
 
   @override
@@ -228,6 +246,7 @@ class __$BookingDraftCopyWithImpl<$Res>
     Object? pickupAddress = freezed,
     Object? tipAmount = null,
     Object? notes = null,
+    Object? passengerCount = null,
   }) {
     return _then(
       _BookingDraft(
@@ -247,6 +266,10 @@ class __$BookingDraftCopyWithImpl<$Res>
             ? _self.notes
             : notes // ignore: cast_nullable_to_non_nullable
                   as String,
+        passengerCount: null == passengerCount
+            ? _self.passengerCount
+            : passengerCount // ignore: cast_nullable_to_non_nullable
+                  as int,
       ),
     );
   }

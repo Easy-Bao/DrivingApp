@@ -41,6 +41,14 @@ abstract class BookingSessionRequest with _$BookingSessionRequest {
       includeIfNull: false,
     )
     FareDiscount fareDiscount,
+    @Default(1)
+    @JsonKey(
+      name: 'passenger_count',
+      fromJson: passengerCountOrOne,
+      toJson: _groupSize,
+      includeIfNull: false,
+    )
+    int passengerCount,
     @Default(PaymentMethod.cash)
     @JsonKey(
       name: 'payment_method',
@@ -104,5 +112,8 @@ int? _optionalRoundedInt(Object? value) =>
 
 String? _appliedDiscount(FareDiscount discount) =>
     discount.applies ? discount.wireValue : null;
+
+int? _groupSize(int passengerCount) =>
+    passengerCount > 1 ? passengerCount : null;
 
 String _paymentMethod(PaymentMethod method) => method.wireValue;

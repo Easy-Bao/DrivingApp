@@ -51,4 +51,23 @@ void main() {
 
     expect(find.textContaining('Dynamic surge'), findsNothing);
   });
+
+  testWidgets('shows which charges are paid for each person', (tester) async {
+    const groupFare = FareEstimate(
+      baseFare: 60,
+      distanceCharge: 30,
+      timeCharge: 15,
+      surgeCharge: 0,
+      totalFare: 109,
+      airportSurcharge: 4,
+      passengerCount: 3,
+    );
+
+    await tester.pumpWidget(buildSubject(fareResult: groupFare));
+
+    expect(find.text('Base fare × 3'), findsOneWidget);
+    expect(find.text('Distance × 3'), findsOneWidget);
+    expect(find.text('Time × 3'), findsOneWidget);
+    expect(find.text('Airport pickup'), findsOneWidget);
+  });
 }

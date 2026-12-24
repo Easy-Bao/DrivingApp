@@ -14,5 +14,6 @@ abstract class BidSessionTrip with _$BidSessionTrip {
     String? pickupAddress,
     @Default('') String passengerNote,
     @Default(FareDiscount.none) FareDiscount fareDiscount,
+    @Default(1) int passengerCount,
   }) = _BidSessionTrip;
 }

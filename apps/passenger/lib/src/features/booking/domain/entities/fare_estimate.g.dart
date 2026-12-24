@@ -19,6 +19,9 @@ _FareEstimate _$FareEstimateFromJson(Map<String, dynamic> json) =>
       fareDiscount: json['fare_discount'] == null
           ? 0
           : _optionalNumber(json['fare_discount']),
+      passengerCount: json['passenger_count'] == null
+          ? 1
+          : passengerCountOrOne(json['passenger_count']),
     );
 
 Map<String, dynamic> _$FareEstimateToJson(_FareEstimate instance) =>
@@ -30,4 +33,5 @@ Map<String, dynamic> _$FareEstimateToJson(_FareEstimate instance) =>
       'total_fare': instance.totalFare,
       'airport_surcharge': instance.airportSurcharge,
       'fare_discount': instance.fareDiscount,
+      'passenger_count': instance.passengerCount,
     };

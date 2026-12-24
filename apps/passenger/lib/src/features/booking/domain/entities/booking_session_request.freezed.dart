@@ -42,6 +42,13 @@ mixin _$BookingSessionRequest {
   )
   FareDiscount get fareDiscount;
   @JsonKey(
+    name: 'passenger_count',
+    fromJson: passengerCountOrOne,
+    toJson: _groupSize,
+    includeIfNull: false,
+  )
+  int get passengerCount;
+  @JsonKey(
     name: 'payment_method',
     fromJson: PaymentMethod.fromWire,
     toJson: _paymentMethod,
@@ -97,6 +104,8 @@ mixin _$BookingSessionRequest {
                 other.passengerNote == _this.passengerNote) &&
             (identical(other.fareDiscount, _this.fareDiscount) ||
                 other.fareDiscount == _this.fareDiscount) &&
+            (identical(other.passengerCount, _this.passengerCount) ||
+                other.passengerCount == _this.passengerCount) &&
             (identical(other.paymentMethod, _this.paymentMethod) ||
                 other.paymentMethod == _this.paymentMethod) &&
             (identical(other.targetDriverId, _this.targetDriverId) ||
@@ -122,6 +131,7 @@ mixin _$BookingSessionRequest {
       _this.customFareAmount,
       _this.passengerNote,
       _this.fareDiscount,
+      _this.passengerCount,
       _this.paymentMethod,
       _this.targetDriverId,
       _this.idempotencyKey,
@@ -131,7 +141,7 @@ mixin _$BookingSessionRequest {
   @override
   String toString() {
     final _this = this as BookingSessionRequest;
-    return 'BookingSessionRequest(pickupLatitude: ${_this.pickupLatitude}, pickupLongitude: ${_this.pickupLongitude}, pickupName: ${_this.pickupName}, dropoffLatitude: ${_this.dropoffLatitude}, dropoffLongitude: ${_this.dropoffLongitude}, dropoffName: ${_this.dropoffName}, distanceKm: ${_this.distanceKm}, durationMinutes: ${_this.durationMinutes}, customFareAmount: ${_this.customFareAmount}, passengerNote: ${_this.passengerNote}, fareDiscount: ${_this.fareDiscount}, paymentMethod: ${_this.paymentMethod}, targetDriverId: ${_this.targetDriverId}, idempotencyKey: ${_this.idempotencyKey})';
+    return 'BookingSessionRequest(pickupLatitude: ${_this.pickupLatitude}, pickupLongitude: ${_this.pickupLongitude}, pickupName: ${_this.pickupName}, dropoffLatitude: ${_this.dropoffLatitude}, dropoffLongitude: ${_this.dropoffLongitude}, dropoffName: ${_this.dropoffName}, distanceKm: ${_this.distanceKm}, durationMinutes: ${_this.durationMinutes}, customFareAmount: ${_this.customFareAmount}, passengerNote: ${_this.passengerNote}, fareDiscount: ${_this.fareDiscount}, passengerCount: ${_this.passengerCount}, paymentMethod: ${_this.paymentMethod}, targetDriverId: ${_this.targetDriverId}, idempotencyKey: ${_this.idempotencyKey})';
   }
 }
 
@@ -166,6 +176,13 @@ abstract mixin class $BookingSessionRequestCopyWith<$Res> {
       includeIfNull: false,
     )
     FareDiscount fareDiscount,
+    @JsonKey(
+      name: 'passenger_count',
+      fromJson: passengerCountOrOne,
+      toJson: _groupSize,
+      includeIfNull: false,
+    )
+    int passengerCount,
     @JsonKey(
       name: 'payment_method',
       fromJson: PaymentMethod.fromWire,
@@ -207,6 +224,7 @@ class _$BookingSessionRequestCopyWithImpl<$Res>
     Object? customFareAmount = null,
     Object? passengerNote = null,
     Object? fareDiscount = null,
+    Object? passengerCount = null,
     Object? paymentMethod = null,
     Object? targetDriverId = freezed,
     Object? idempotencyKey = freezed,
@@ -257,6 +275,10 @@ class _$BookingSessionRequestCopyWithImpl<$Res>
             ? _self.fareDiscount
             : fareDiscount // ignore: cast_nullable_to_non_nullable
                   as FareDiscount,
+        passengerCount: null == passengerCount
+            ? _self.passengerCount
+            : passengerCount // ignore: cast_nullable_to_non_nullable
+                  as int,
         paymentMethod: null == paymentMethod
             ? _self.paymentMethod
             : paymentMethod // ignore: cast_nullable_to_non_nullable
@@ -306,6 +328,13 @@ class _BookingSessionRequest extends BookingSessionRequest {
       includeIfNull: false,
     )
     this.fareDiscount = FareDiscount.none,
+    @JsonKey(
+      name: 'passenger_count',
+      fromJson: passengerCountOrOne,
+      toJson: _groupSize,
+      includeIfNull: false,
+    )
+    this.passengerCount = 1,
     @JsonKey(
       name: 'payment_method',
       fromJson: PaymentMethod.fromWire,
@@ -361,6 +390,14 @@ class _BookingSessionRequest extends BookingSessionRequest {
     includeIfNull: false,
   )
   final FareDiscount fareDiscount;
+  @override
+  @JsonKey(
+    name: 'passenger_count',
+    fromJson: passengerCountOrOne,
+    toJson: _groupSize,
+    includeIfNull: false,
+  )
+  final int passengerCount;
   @override
   @JsonKey(
     name: 'payment_method',
@@ -422,6 +459,8 @@ class _BookingSessionRequest extends BookingSessionRequest {
                 other.passengerNote == passengerNote) &&
             (identical(other.fareDiscount, fareDiscount) ||
                 other.fareDiscount == fareDiscount) &&
+            (identical(other.passengerCount, passengerCount) ||
+                other.passengerCount == passengerCount) &&
             (identical(other.paymentMethod, paymentMethod) ||
                 other.paymentMethod == paymentMethod) &&
             (identical(other.targetDriverId, targetDriverId) ||
@@ -446,6 +485,7 @@ class _BookingSessionRequest extends BookingSessionRequest {
       customFareAmount,
       passengerNote,
       fareDiscount,
+      passengerCount,
       paymentMethod,
       targetDriverId,
       idempotencyKey,
@@ -454,7 +494,7 @@ class _BookingSessionRequest extends BookingSessionRequest {
 
   @override
   String toString() {
-    return 'BookingSessionRequest(pickupLatitude: $pickupLatitude, pickupLongitude: $pickupLongitude, pickupName: $pickupName, dropoffLatitude: $dropoffLatitude, dropoffLongitude: $dropoffLongitude, dropoffName: $dropoffName, distanceKm: $distanceKm, durationMinutes: $durationMinutes, customFareAmount: $customFareAmount, passengerNote: $passengerNote, fareDiscount: $fareDiscount, paymentMethod: $paymentMethod, targetDriverId: $targetDriverId, idempotencyKey: $idempotencyKey)';
+    return 'BookingSessionRequest(pickupLatitude: $pickupLatitude, pickupLongitude: $pickupLongitude, pickupName: $pickupName, dropoffLatitude: $dropoffLatitude, dropoffLongitude: $dropoffLongitude, dropoffName: $dropoffName, distanceKm: $distanceKm, durationMinutes: $durationMinutes, customFareAmount: $customFareAmount, passengerNote: $passengerNote, fareDiscount: $fareDiscount, passengerCount: $passengerCount, paymentMethod: $paymentMethod, targetDriverId: $targetDriverId, idempotencyKey: $idempotencyKey)';
   }
 }
 
@@ -491,6 +531,13 @@ abstract mixin class _$BookingSessionRequestCopyWith<$Res>
       includeIfNull: false,
     )
     FareDiscount fareDiscount,
+    @JsonKey(
+      name: 'passenger_count',
+      fromJson: passengerCountOrOne,
+      toJson: _groupSize,
+      includeIfNull: false,
+    )
+    int passengerCount,
     @JsonKey(
       name: 'payment_method',
       fromJson: PaymentMethod.fromWire,
@@ -532,6 +579,7 @@ class __$BookingSessionRequestCopyWithImpl<$Res>
     Object? customFareAmount = null,
     Object? passengerNote = null,
     Object? fareDiscount = null,
+    Object? passengerCount = null,
     Object? paymentMethod = null,
     Object? targetDriverId = freezed,
     Object? idempotencyKey = freezed,
@@ -582,6 +630,10 @@ class __$BookingSessionRequestCopyWithImpl<$Res>
             ? _self.fareDiscount
             : fareDiscount // ignore: cast_nullable_to_non_nullable
                   as FareDiscount,
+        passengerCount: null == passengerCount
+            ? _self.passengerCount
+            : passengerCount // ignore: cast_nullable_to_non_nullable
+                  as int,
         paymentMethod: null == paymentMethod
             ? _self.paymentMethod
             : paymentMethod // ignore: cast_nullable_to_non_nullable

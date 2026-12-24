@@ -38,6 +38,7 @@ class FareEstimateCubit extends Cubit<FareEstimateState> {
     required double destinationLatitude,
     required double destinationLongitude,
     FareDiscount discount = FareDiscount.none,
+    int passengerCount = 1,
   }) {
     final requestKey = Object.hash(
       distanceKm,
@@ -47,6 +48,7 @@ class FareEstimateCubit extends Cubit<FareEstimateState> {
       destinationLatitude,
       destinationLongitude,
       discount,
+      passengerCount,
     );
     final activeRequest = _activeRequest;
     if (activeRequest != null && _activeRequestKey == requestKey) {
@@ -63,6 +65,7 @@ class FareEstimateCubit extends Cubit<FareEstimateState> {
       destinationLatitude: destinationLatitude,
       destinationLongitude: destinationLongitude,
       discount: discount,
+      passengerCount: passengerCount,
     );
     _activeRequest = request;
     _activeRequestKey = requestKey;
@@ -86,6 +89,7 @@ class FareEstimateCubit extends Cubit<FareEstimateState> {
     required double destinationLatitude,
     required double destinationLongitude,
     required FareDiscount discount,
+    required int passengerCount,
   }) async {
     if (!isClosed) emit(const FareEstimateLoading());
 
@@ -98,6 +102,7 @@ class FareEstimateCubit extends Cubit<FareEstimateState> {
         destinationLatitude: destinationLatitude,
         destinationLongitude: destinationLongitude,
         discount: discount,
+        passengerCount: passengerCount,
       );
       if (isClosed || revision != _requestRevision) return;
       result.fold(

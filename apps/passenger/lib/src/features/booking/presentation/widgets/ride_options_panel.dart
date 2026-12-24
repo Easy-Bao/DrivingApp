@@ -6,6 +6,7 @@ import 'package:passenger/src/features/booking/booking.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_fare_details.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_options_loading_view.dart';
 import 'package:passenger/src/features/booking/presentation/widgets/ride_options_sub_views.dart';
+import 'package:passenger/src/features/booking/presentation/widgets/ride_passenger_stepper.dart';
 
 enum _RideOptionsView { summary, offer, tip, discount, note, fareDetails }
 
@@ -30,6 +31,8 @@ class RideOptionsPanel extends StatefulWidget {
     required this.onTipSelected,
     required this.selectedDiscount,
     required this.onDiscountSelected,
+    required this.passengerCount,
+    required this.onPassengerCountChanged,
     required this.totalFare,
     this.paymentMethod = PaymentMethod.cash,
     this.isExpanded = false,
@@ -57,6 +60,8 @@ class RideOptionsPanel extends StatefulWidget {
   final ValueChanged<int> onTipSelected;
   final FareDiscount selectedDiscount;
   final ValueChanged<FareDiscount> onDiscountSelected;
+  final int passengerCount;
+  final ValueChanged<int> onPassengerCountChanged;
   final double totalFare;
   final PaymentMethod paymentMethod;
   final bool isExpanded;
@@ -245,6 +250,11 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
     const gap = SizedBox(width: AppSpacing.sm);
     return Column(
       children: [
+        RidePassengerStepper(
+          count: widget.passengerCount,
+          onChanged: widget.onPassengerCountChanged,
+        ),
+        const SizedBox(height: AppSpacing.sm),
         Row(
           children: [
             Expanded(
@@ -308,8 +318,6 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
     final hasCustomOffer =
         minimumFare != null && enteredFare != null && enteredFare > minimumFare;
     final note = widget.notesController.text.trim();
-    final canBook =
-        widget.requiresSignIn || (_hasValidFare && !widget.isRefreshingFare);
 
     return Column(
       key: const ValueKey(_RideOptionsView.summary),
@@ -341,31 +349,32 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
             enteredFare: enteredFare,
             note: note,
           ),
-          const SizedBox(height: AppSpacing.xl),
         ],
-        SizedBox(
-          width: double.infinity,
-          child: AppPressable(
-            enabled: canBook,
-            child: FilledButton(
-              key: const ValueKey('book-directly-button'),
-              onPressed: canBook ? widget.onBookPressed : null,
-              style: AppQuietInteraction.filledButtonStyle(context),
-              child: Text(
-                widget.requiresSignIn
-                    ? 'Sign in to book'
-                    : fareResult == null
-                    ? widget.isLoadingFare
-                          ? 'Calculating fare…'
-                          : 'Fare unavailable'
-                    : widget.isRefreshingFare
-                    ? 'Updating fare…'
-                    : 'Book',
-              ),
-            ),
-          ),
-        ),
       ],
+    );
+  }
+
+  Widget _buildBookButton(BuildContext context) {
+    final canBook =
+        widget.requiresSignIn || (_hasValidFare && !widget.isRefreshingFare);
+    return AppPressable(
+      enabled: canBook,
+      child: FilledButton(
+        key: const ValueKey('book-directly-button'),
+        onPressed: canBook ? widget.onBookPressed : null,
+        style: AppQuietInteraction.filledButtonStyle(context),
+        child: Text(
+          widget.requiresSignIn
+              ? 'Sign in to book'
+              : _fareResult == null
+              ? widget.isLoadingFare
+                    ? 'Calculating fare…'
+                    : 'Fare unavailable'
+              : widget.isRefreshingFare
+              ? 'Updating fare…'
+              : 'Book',
+        ),
+      ),
     );
   }
 
@@ -440,15 +449,21 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
     final duration = AppMotion.resolveDuration(context, AppMotion.medium);
     final reverseDuration = AppMotion.resolveDuration(context, AppMotion.fast);
     final screenHeight = MediaQuery.sizeOf(context).height;
+    final isSummary = _currentView == _RideOptionsView.summary;
     final maxScrollHeight =
         (screenHeight -
                 MediaQuery.viewInsetsOf(context).bottom -
                 MediaQuery.paddingOf(context).vertical -
                 80)
-            .clamp(0.0, screenHeight * 0.72);
+            .clamp(0.0, screenHeight * (isSummary ? 0.78 : 0.72));
+    final scrollView = SingleChildScrollView(
+      controller: isSummary ? widget.scrollController : null,
+      physics: const ClampingScrollPhysics(),
+      child: _buildCurrentView(context),
+    );
 
     return PopScope(
-      canPop: _currentView == _RideOptionsView.summary,
+      canPop: isSummary,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
           _backToSummary();
@@ -543,13 +558,17 @@ class _RideOptionsPanelState extends State<RideOptionsPanel> {
                       child: ConstrainedBox(
                         key: ValueKey(_currentView),
                         constraints: BoxConstraints(maxHeight: maxScrollHeight),
-                        child: SingleChildScrollView(
-                          controller: _currentView == _RideOptionsView.summary
-                              ? widget.scrollController
-                              : null,
-                          physics: const ClampingScrollPhysics(),
-                          child: _buildCurrentView(context),
-                        ),
+                        child: isSummary
+                            ? Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Flexible(child: scrollView),
+                                  const SizedBox(height: AppSpacing.xl),
+                                  _buildBookButton(context),
+                                ],
+                              )
+                            : scrollView,
                       ),
                     ),
                   ),
@@ -707,6 +726,8 @@ class _RideOptionsPanelPreviewHostState
           onTipSelected: (_) {},
           selectedDiscount: FareDiscount.none,
           onDiscountSelected: (_) {},
+          passengerCount: 1,
+          onPassengerCountChanged: (_) {},
           totalFare: _fareResult.totalFare,
           onBookPressed: () {},
         ),

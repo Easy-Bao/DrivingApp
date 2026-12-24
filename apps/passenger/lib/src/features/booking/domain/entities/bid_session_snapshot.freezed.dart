@@ -48,6 +48,8 @@ mixin _$BidSessionSnapshot {
   String get passengerNote;
   @JsonKey(readValue: _readFareDiscount, fromJson: FareDiscount.fromWire)
   FareDiscount get fareDiscount;
+  @JsonKey(readValue: _readPassengerCount, fromJson: passengerCountOrOne)
+  int get passengerCount;
   @JsonKey(readValue: _readTargetDriverId, fromJson: _nullableString)
   String? get targetDriverId;
   @JsonKey(readValue: _readAcceptedDriverId, fromJson: _nullableString)
@@ -104,6 +106,8 @@ mixin _$BidSessionSnapshot {
                 other.passengerNote == _this.passengerNote) &&
             (identical(other.fareDiscount, _this.fareDiscount) ||
                 other.fareDiscount == _this.fareDiscount) &&
+            (identical(other.passengerCount, _this.passengerCount) ||
+                other.passengerCount == _this.passengerCount) &&
             (identical(other.targetDriverId, _this.targetDriverId) ||
                 other.targetDriverId == _this.targetDriverId) &&
             (identical(other.acceptedDriverId, _this.acceptedDriverId) ||
@@ -135,6 +139,7 @@ mixin _$BidSessionSnapshot {
       _this.customFareAmount,
       _this.passengerNote,
       _this.fareDiscount,
+      _this.passengerCount,
       _this.targetDriverId,
       _this.acceptedDriverId,
       _this.rideId,
@@ -144,7 +149,7 @@ mixin _$BidSessionSnapshot {
   @override
   String toString() {
     final _this = this as BidSessionSnapshot;
-    return 'BidSessionSnapshot(id: ${_this.id}, bookingReference: ${_this.bookingReference}, status: ${_this.status}, expiresAt: ${_this.expiresAt}, createdAt: ${_this.createdAt}, pickupLatitude: ${_this.pickupLatitude}, pickupLongitude: ${_this.pickupLongitude}, pickupName: ${_this.pickupName}, dropoffLatitude: ${_this.dropoffLatitude}, dropoffLongitude: ${_this.dropoffLongitude}, dropoffName: ${_this.dropoffName}, distanceKm: ${_this.distanceKm}, durationMinutes: ${_this.durationMinutes}, offeredFareAmount: ${_this.offeredFareAmount}, customFareAmount: ${_this.customFareAmount}, passengerNote: ${_this.passengerNote}, fareDiscount: ${_this.fareDiscount}, targetDriverId: ${_this.targetDriverId}, acceptedDriverId: ${_this.acceptedDriverId}, rideId: ${_this.rideId})';
+    return 'BidSessionSnapshot(id: ${_this.id}, bookingReference: ${_this.bookingReference}, status: ${_this.status}, expiresAt: ${_this.expiresAt}, createdAt: ${_this.createdAt}, pickupLatitude: ${_this.pickupLatitude}, pickupLongitude: ${_this.pickupLongitude}, pickupName: ${_this.pickupName}, dropoffLatitude: ${_this.dropoffLatitude}, dropoffLongitude: ${_this.dropoffLongitude}, dropoffName: ${_this.dropoffName}, distanceKm: ${_this.distanceKm}, durationMinutes: ${_this.durationMinutes}, offeredFareAmount: ${_this.offeredFareAmount}, customFareAmount: ${_this.customFareAmount}, passengerNote: ${_this.passengerNote}, fareDiscount: ${_this.fareDiscount}, passengerCount: ${_this.passengerCount}, targetDriverId: ${_this.targetDriverId}, acceptedDriverId: ${_this.acceptedDriverId}, rideId: ${_this.rideId})';
   }
 }
 
@@ -186,6 +191,8 @@ abstract mixin class $BidSessionSnapshotCopyWith<$Res> {
     String passengerNote,
     @JsonKey(readValue: _readFareDiscount, fromJson: FareDiscount.fromWire)
     FareDiscount fareDiscount,
+    @JsonKey(readValue: _readPassengerCount, fromJson: passengerCountOrOne)
+    int passengerCount,
     @JsonKey(readValue: _readTargetDriverId, fromJson: _nullableString)
     String? targetDriverId,
     @JsonKey(readValue: _readAcceptedDriverId, fromJson: _nullableString)
@@ -224,6 +231,7 @@ class _$BidSessionSnapshotCopyWithImpl<$Res>
     Object? customFareAmount = freezed,
     Object? passengerNote = null,
     Object? fareDiscount = null,
+    Object? passengerCount = null,
     Object? targetDriverId = freezed,
     Object? acceptedDriverId = freezed,
     Object? rideId = freezed,
@@ -298,6 +306,10 @@ class _$BidSessionSnapshotCopyWithImpl<$Res>
             ? _self.fareDiscount
             : fareDiscount // ignore: cast_nullable_to_non_nullable
                   as FareDiscount,
+        passengerCount: null == passengerCount
+            ? _self.passengerCount
+            : passengerCount // ignore: cast_nullable_to_non_nullable
+                  as int,
         targetDriverId: freezed == targetDriverId
             ? _self.targetDriverId
             : targetDriverId // ignore: cast_nullable_to_non_nullable
@@ -350,6 +362,8 @@ class _BidSessionSnapshot extends BidSessionSnapshot {
     this.passengerNote = '',
     @JsonKey(readValue: _readFareDiscount, fromJson: FareDiscount.fromWire)
     this.fareDiscount = FareDiscount.none,
+    @JsonKey(readValue: _readPassengerCount, fromJson: passengerCountOrOne)
+    this.passengerCount = 1,
     @JsonKey(readValue: _readTargetDriverId, fromJson: _nullableString)
     this.targetDriverId,
     @JsonKey(readValue: _readAcceptedDriverId, fromJson: _nullableString)
@@ -411,6 +425,9 @@ class _BidSessionSnapshot extends BidSessionSnapshot {
   @JsonKey(readValue: _readFareDiscount, fromJson: FareDiscount.fromWire)
   final FareDiscount fareDiscount;
   @override
+  @JsonKey(readValue: _readPassengerCount, fromJson: passengerCountOrOne)
+  final int passengerCount;
+  @override
   @JsonKey(readValue: _readTargetDriverId, fromJson: _nullableString)
   final String? targetDriverId;
   @override
@@ -465,6 +482,8 @@ class _BidSessionSnapshot extends BidSessionSnapshot {
                 other.passengerNote == passengerNote) &&
             (identical(other.fareDiscount, fareDiscount) ||
                 other.fareDiscount == fareDiscount) &&
+            (identical(other.passengerCount, passengerCount) ||
+                other.passengerCount == passengerCount) &&
             (identical(other.targetDriverId, targetDriverId) ||
                 other.targetDriverId == targetDriverId) &&
             (identical(other.acceptedDriverId, acceptedDriverId) ||
@@ -494,6 +513,7 @@ class _BidSessionSnapshot extends BidSessionSnapshot {
       customFareAmount,
       passengerNote,
       fareDiscount,
+      passengerCount,
       targetDriverId,
       acceptedDriverId,
       rideId,
@@ -502,7 +522,7 @@ class _BidSessionSnapshot extends BidSessionSnapshot {
 
   @override
   String toString() {
-    return 'BidSessionSnapshot(id: $id, bookingReference: $bookingReference, status: $status, expiresAt: $expiresAt, createdAt: $createdAt, pickupLatitude: $pickupLatitude, pickupLongitude: $pickupLongitude, pickupName: $pickupName, dropoffLatitude: $dropoffLatitude, dropoffLongitude: $dropoffLongitude, dropoffName: $dropoffName, distanceKm: $distanceKm, durationMinutes: $durationMinutes, offeredFareAmount: $offeredFareAmount, customFareAmount: $customFareAmount, passengerNote: $passengerNote, fareDiscount: $fareDiscount, targetDriverId: $targetDriverId, acceptedDriverId: $acceptedDriverId, rideId: $rideId)';
+    return 'BidSessionSnapshot(id: $id, bookingReference: $bookingReference, status: $status, expiresAt: $expiresAt, createdAt: $createdAt, pickupLatitude: $pickupLatitude, pickupLongitude: $pickupLongitude, pickupName: $pickupName, dropoffLatitude: $dropoffLatitude, dropoffLongitude: $dropoffLongitude, dropoffName: $dropoffName, distanceKm: $distanceKm, durationMinutes: $durationMinutes, offeredFareAmount: $offeredFareAmount, customFareAmount: $customFareAmount, passengerNote: $passengerNote, fareDiscount: $fareDiscount, passengerCount: $passengerCount, targetDriverId: $targetDriverId, acceptedDriverId: $acceptedDriverId, rideId: $rideId)';
   }
 }
 
@@ -546,6 +566,8 @@ abstract mixin class _$BidSessionSnapshotCopyWith<$Res>
     String passengerNote,
     @JsonKey(readValue: _readFareDiscount, fromJson: FareDiscount.fromWire)
     FareDiscount fareDiscount,
+    @JsonKey(readValue: _readPassengerCount, fromJson: passengerCountOrOne)
+    int passengerCount,
     @JsonKey(readValue: _readTargetDriverId, fromJson: _nullableString)
     String? targetDriverId,
     @JsonKey(readValue: _readAcceptedDriverId, fromJson: _nullableString)
@@ -584,6 +606,7 @@ class __$BidSessionSnapshotCopyWithImpl<$Res>
     Object? customFareAmount = freezed,
     Object? passengerNote = null,
     Object? fareDiscount = null,
+    Object? passengerCount = null,
     Object? targetDriverId = freezed,
     Object? acceptedDriverId = freezed,
     Object? rideId = freezed,
@@ -658,6 +681,10 @@ class __$BidSessionSnapshotCopyWithImpl<$Res>
             ? _self.fareDiscount
             : fareDiscount // ignore: cast_nullable_to_non_nullable
                   as FareDiscount,
+        passengerCount: null == passengerCount
+            ? _self.passengerCount
+            : passengerCount // ignore: cast_nullable_to_non_nullable
+                  as int,
         targetDriverId: freezed == targetDriverId
             ? _self.targetDriverId
             : targetDriverId // ignore: cast_nullable_to_non_nullable

@@ -272,6 +272,7 @@ extension _BookingBlocSessionRecovery on BookingBloc {
       pickupAddress: pickupName,
       passengerNote: snapshot.passengerNote,
       fareDiscount: snapshot.fareDiscount,
+      passengerCount: snapshot.passengerCount,
     );
     _pickupLat = pickupLatitude;
     _pickupLng = pickupLongitude;

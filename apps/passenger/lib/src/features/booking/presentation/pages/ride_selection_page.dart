@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -59,6 +60,7 @@ class RideSelectionPage extends StatefulWidget {
     this.pickupLongitude,
     this.initialTipAmount = 0,
     this.initialNotes = '',
+    this.initialPassengerCount = 1,
     required this.fareRepository,
     this.placeFromCoordinates,
   });
@@ -73,6 +75,7 @@ class RideSelectionPage extends StatefulWidget {
   final double? pickupLongitude;
   final int initialTipAmount;
   final String initialNotes;
+  final int initialPassengerCount;
   final FareRepository fareRepository;
   final Future<Place?> Function(double latitude, double longitude)?
   placeFromCoordinates;
@@ -83,6 +86,7 @@ class RideSelectionPage extends StatefulWidget {
 
 class _RideSelectionPageState extends State<RideSelectionPage> {
   late int _selectedTipAmount;
+  late int _passengerCount;
   FareDiscount _fareDiscount = FareDiscount.none;
   final TextEditingController _customFareController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
@@ -204,6 +208,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
         RideTipSelector.tipOptions.contains(widget.initialTipAmount)
         ? widget.initialTipAmount
         : 0;
+    _passengerCount = passengerCountOrOne(widget.initialPassengerCount);
     _notesController.text = widget.initialNotes.length > 160
         ? widget.initialNotes.substring(0, 160)
         : widget.initialNotes;
@@ -351,12 +356,29 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
       destinationLatitude: widget.destination.latitude,
       destinationLongitude: widget.destination.longitude,
       discount: _fareDiscount,
+      passengerCount: _passengerCount,
     );
   }
 
   void _onDiscountSelected(FareDiscount discount) {
     if (!mounted || discount == _fareDiscount) return;
     setState(() => _fareDiscount = discount);
+    _refreshFare();
+  }
+
+  void _onPassengerCountChanged(int count) {
+    if (!mounted || count == _passengerCount) return;
+    final minimumFare = _minimumFare;
+    setState(() {
+      _passengerCount = count;
+      if (minimumFare != null) {
+        _customFareController.text = minimumFare.toStringAsFixed(2);
+      }
+    });
+    _refreshFare();
+  }
+
+  void _refreshFare() {
     final distanceKm = _effectiveDistanceKm;
     final durationMinutes = _effectiveDurationMinutes;
     if (distanceKm == null || durationMinutes == null) return;
@@ -432,6 +454,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
           pickupAddress: _pickupAddress,
           tipAmount: _selectedTipAmount,
           notes: _notesController.text.trim(),
+          passengerCount: _passengerCount,
         ),
       );
       _isStartingBooking = true;
@@ -507,6 +530,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
           pickupLng: pickup.lng,
           passengerNote: passengerNote,
           fareDiscount: _fareDiscount,
+          passengerCount: _passengerCount,
         ),
       ).push<void>(context);
     } finally {
@@ -554,6 +578,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
             pickupLng: activeSearch.pickupLng,
             passengerNote: trip.passengerNote,
             fareDiscount: trip.fareDiscount,
+            passengerCount: trip.passengerCount,
           ),
         ).push<void>(context),
       );
@@ -796,6 +821,8 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
                           onTipSelected: _onTipSelected,
                           selectedDiscount: _fareDiscount,
                           onDiscountSelected: _onDiscountSelected,
+                          passengerCount: _passengerCount,
+                          onPassengerCountChanged: _onPassengerCountChanged,
                           totalFare: _totalFare,
                           onPageBackPressed: () =>
                               context.popOrGoRoute(const HomeRoute()),

@@ -36,7 +36,11 @@ final class BookingRepositoryImpl implements BookingRepository {
       }
       return Ok(session);
     } catch (error) {
-      return Err(bookingPausedFailureFrom(error) ?? _mapFailure(error));
+      return Err(
+        bookingPausedFailureFrom(error) ??
+            notEnoughSeatsFailureFrom(error) ??
+            _mapFailure(error),
+      );
     }
   }
 

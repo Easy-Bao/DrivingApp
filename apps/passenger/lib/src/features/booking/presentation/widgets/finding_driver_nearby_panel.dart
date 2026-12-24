@@ -14,6 +14,7 @@ class FindingDriverNearbyPanel extends StatefulWidget {
     required this.availability,
     required this.offers,
     required this.fare,
+    this.passengerCount = 1,
     required this.onRetry,
     required this.onSelectDriver,
     this.isChoosingDriver = false,
@@ -32,6 +33,7 @@ class FindingDriverNearbyPanel extends StatefulWidget {
   final NearbyDriversState availability;
   final List<BookingOffer> offers;
   final double fare;
+  final int passengerCount;
   final VoidCallback onRetry;
   final ValueChanged<Driver> onSelectDriver;
   final bool isChoosingDriver;
@@ -90,11 +92,18 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
       if (!widget.isChoosingDriver && requestedDriver != null)
         requestedDriver.id: requestedDriver,
     };
-    final driverIds = {
-      ...readyOffers.keys,
-      ...drivers.keys,
-    }.toList(growable: false);
-    final selectedDriver = drivers[_selectedDriverId];
+    bool hasSeats(Driver? driver) =>
+        !widget.isChoosingDriver ||
+        (driver?.canSeat(widget.passengerCount) ?? true);
+    final listedIds = {...readyOffers.keys, ...drivers.keys};
+    final driverIds = [
+      ...listedIds.where((id) => hasSeats(drivers[id])),
+      ...listedIds.where((id) => !hasSeats(drivers[id])),
+    ];
+    final everyDriverIsFull =
+        driverIds.isNotEmpty && !hasSeats(drivers[driverIds.first]);
+    final candidate = drivers[_selectedDriverId];
+    final selectedDriver = hasSeats(candidate) ? candidate : null;
     final busy =
         widget.isCanceling ||
         widget.isSendingRequest ||
@@ -109,7 +118,9 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
     final (title, subtitle) = switch (widget) {
       FindingDriverNearbyPanel(isChoosingDriver: true) => (
         'Nearby drivers',
-        'Select a driver to send your request.',
+        everyDriverIsFull
+            ? 'No driver nearby has enough free seats yet.'
+            : 'Select a driver to send your request.',
       ),
       FindingDriverNearbyPanel(isSendingRequest: true) => (
         'Sending request',
@@ -269,7 +280,8 @@ class _FindingDriverNearbyPanelState extends State<FindingDriverNearbyPanel> {
                       ? (driver) =>
                             setState(() => _selectedDriverId = driver.id)
                       : null,
-                  isSelected: id == _selectedDriverId,
+                  isSelected: id == selectedDriver?.id,
+                  hasSeats: hasSeats(drivers[id]),
                 );
               },
             ),
@@ -401,6 +413,7 @@ class const _DriverRow({
   required this.onChoose,
   this.onSelectDriver,
   this.isSelected = false,
+  this.hasSeats = true,
   this.onViewProfile,
 }) extends StatelessWidget {
   final Driver? driver;
@@ -410,6 +423,7 @@ class const _DriverRow({
   final ValueChanged<BookingOffer> onChoose;
   final ValueChanged<Driver>? onSelectDriver;
   final bool isSelected;
+  final bool hasSeats;
   final void Function(Driver? driver, BookingOffer? offer)? onViewProfile;
 
   @override
@@ -439,6 +453,13 @@ class const _DriverRow({
     final secondaryStyle = context.textStyles.bodySmall?.tabular.copyWith(
       color: colors.onSurfaceVariant,
     );
+    final seatsNote = hasSeats
+        ? null
+        : switch (resolvedDriver?.seatsLeft ?? 0) {
+            0 => 'No seats left',
+            1 => 'Only 1 seat left',
+            final seats => 'Only $seats seats left',
+          };
 
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -472,7 +493,9 @@ class const _DriverRow({
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.textStyles.titleSmall?.copyWith(
-                      color: colors.onSurface,
+                      color: hasSeats
+                          ? colors.onSurface
+                          : colors.onSurfaceVariant,
                     ),
                   ),
                   if (vehicleSummary.isNotEmpty)
@@ -483,12 +506,20 @@ class const _DriverRow({
                       style: secondaryStyle,
                     ),
                   if (meta.isNotEmpty) Text(meta, style: secondaryStyle),
+                  if (seatsNote != null)
+                    Text(
+                      seatsNote,
+                      style: secondaryStyle?.copyWith(
+                        color: colors.onSurface,
+                        fontWeight: AppFontWeight.strong,
+                      ),
+                    ),
                 ],
               ),
             ),
             if (picture != null) ...[
               const SizedBox(width: AppSpacing.sm),
-              picture,
+              Opacity(opacity: hasSeats ? 1 : 0.4, child: picture),
             ] else if (canSelect) ...[
               const SizedBox(width: AppSpacing.sm),
               ExcludeSemantics(
@@ -565,8 +596,10 @@ class const _DriverRow({
     return Semantics(
       button: true,
       selected: isSelected,
-      enabled: !isBusy,
-      label: 'Select ${resolvedDriver.displayName}',
+      enabled: !isBusy && hasSeats,
+      label: seatsNote == null
+          ? 'Select ${resolvedDriver.displayName}'
+          : '${resolvedDriver.displayName} unavailable',
       child: Material(
         color: isSelected ? colors.surfaceContainerHighest : Colors.transparent,
         shape: RoundedRectangleBorder(
@@ -576,7 +609,9 @@ class const _DriverRow({
               : BorderSide.none,
         ),
         child: InkWell(
-          onTap: isBusy ? null : () => selectCallback(resolvedDriver),
+          onTap: isBusy || !hasSeats
+              ? null
+              : () => selectCallback(resolvedDriver),
           borderRadius: radius,
           enableFeedback: false,
           splashFactory: NoSplash.splashFactory,

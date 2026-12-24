@@ -3,6 +3,7 @@ import 'package:foundation/foundation.dart';
 import 'package:passenger/src/features/booking/domain/failures/booking_failures.dart';
 
 const bookingPausedCode = 'booking_paused';
+const notEnoughSeatsCode = 'not_enough_seats';
 
 BookingPausedFailure? bookingPausedFailureFrom(Object error) {
   if (error is! DioException) return null;
@@ -15,6 +16,14 @@ BookingPausedFailure? bookingPausedFailureFrom(Object error) {
     return BookingPausedFailure(message.trim());
   }
   return const BookingPausedFailure();
+}
+
+NotEnoughSeatsFailure? notEnoughSeatsFailureFrom(Object error) {
+  if (error is! DioException || error.response?.statusCode != 409) return null;
+  final data = error.response?.data;
+  return data is Map && data['code'] == notEnoughSeatsCode
+      ? const NotEnoughSeatsFailure()
+      : null;
 }
 
 Failure mapBookingFailure(

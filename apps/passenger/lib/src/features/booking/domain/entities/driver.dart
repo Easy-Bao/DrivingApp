@@ -42,6 +42,10 @@ abstract class Driver with _$Driver {
 
   bool get hasPassengerOnboard => (onboardPassengerCount ?? 0) > 0;
 
+  int get seatsLeft => seatsLeftAfter(onboardPassengerCount ?? 0);
+
+  bool canSeat(int passengerCount) => seatsLeft >= passengerCount;
+
   String get displayName {
     final value = name.trim();
     return value.isEmpty ? 'Driver' : value;

@@ -17,6 +17,17 @@ extension _BookingBlocSessionCreation on BookingBloc {
       );
       return;
     }
+    if (!targetDriver.canSeat(event.trip.passengerCount)) {
+      _captureFailedDriverSearch();
+      _activeTrip = null;
+      emit(
+        BookingFailure(
+          const NotEnoughSeatsFailure().message,
+          isDriverDeclined: true,
+        ),
+      );
+      return;
+    }
 
     _isCreatingBidSession = true;
     _cancelPendingBidSessionCreation = false;
@@ -197,15 +208,21 @@ extension _BookingBlocSessionCreation on BookingBloc {
         if (signOutGeneration != _signOutGeneration) return;
         switch (createResult) {
           case Err(:final failure):
+            final isDriverFull = failure is NotEnoughSeatsFailure;
             if (failure is ValidationFailure ||
-                failure is BookingPausedFailure) {
+                failure is BookingPausedFailure ||
+                isDriverFull) {
+              if (isDriverFull) _captureFailedDriverSearch();
               await _secureSessionService.deletePendingBidSessionCreation();
               _activeTrip = null;
               if (isClosed) return;
               emit(
                 _cancelPendingBidSessionCreation
                     ? const BookingCanceled()
-                    : BookingFailure(failure.message),
+                    : BookingFailure(
+                        failure.message,
+                        isDriverDeclined: isDriverFull,
+                      ),
               );
               return;
             }
@@ -412,6 +429,7 @@ extension _BookingBlocSessionCreation on BookingBloc {
       pickupAddress: request.pickupName,
       passengerNote: request.passengerNote,
       fareDiscount: request.fareDiscount,
+      passengerCount: request.passengerCount,
     );
     _pickupLat = request.pickupLatitude;
     _pickupLng = request.pickupLongitude;
@@ -441,6 +459,7 @@ extension _BookingBlocSessionCreation on BookingBloc {
       customFareAmount: (trip.fare * 100).round(),
       passengerNote: trip.passengerNote,
       fareDiscount: trip.fareDiscount,
+      passengerCount: trip.passengerCount,
     );
   }
 }

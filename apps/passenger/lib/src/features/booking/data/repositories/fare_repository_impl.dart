@@ -17,6 +17,7 @@ final class FareRepositoryImpl({required this._remoteDataSource})
     required double destinationLatitude,
     required double destinationLongitude,
     FareDiscount discount = FareDiscount.none,
+    int passengerCount = 1,
   }) async {
     if (!_validCoordinate(originLatitude, originLongitude) ||
         !_validCoordinate(destinationLatitude, destinationLongitude) ||
@@ -37,6 +38,7 @@ final class FareRepositoryImpl({required this._remoteDataSource})
         destinationLatitude: destinationLatitude,
         destinationLongitude: destinationLongitude,
         discount: discount,
+        passengerCount: passengerCount,
       );
       if (!fare.totalFare.isFinite || fare.totalFare <= 0) {
         return const Err(ValidationFailure('Unable to get a fare. Try again.'));

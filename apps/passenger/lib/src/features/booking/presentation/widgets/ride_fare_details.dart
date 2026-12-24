@@ -37,6 +37,10 @@ class RideFareDetails extends StatelessWidget {
 
   String _currency(double amount) => formatPesoAmount(amount);
 
+  String _perPassenger(String label) => fareResult.passengerCount > 1
+      ? '$label × ${fareResult.passengerCount}'
+      : label;
+
   Widget _amountRow(
     BuildContext context,
     String label,
@@ -144,14 +148,22 @@ class RideFareDetails extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
           ],
           _section(context, 'Fare', [
-            _amountRow(context, 'Base fare', _currency(fareResult.baseFare)),
             _amountRow(
               context,
-              'Distance',
+              _perPassenger('Base fare'),
+              _currency(fareResult.baseFare),
+            ),
+            _amountRow(
+              context,
+              _perPassenger('Distance'),
               _currency(fareResult.distanceCharge),
             ),
             if (fareResult.timeCharge > 0)
-              _amountRow(context, 'Time', _currency(fareResult.timeCharge)),
+              _amountRow(
+                context,
+                _perPassenger('Time'),
+                _currency(fareResult.timeCharge),
+              ),
             if (fareResult.airportSurcharge > 0)
               _amountRow(
                 context,

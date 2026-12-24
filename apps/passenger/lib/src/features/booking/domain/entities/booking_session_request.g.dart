@@ -22,6 +22,9 @@ _BookingSessionRequest _$BookingSessionRequestFromJson(
   fareDiscount: json['fare_discount'] == null
       ? FareDiscount.none
       : FareDiscount.fromWire(json['fare_discount']),
+  passengerCount: json['passenger_count'] == null
+      ? 1
+      : passengerCountOrOne(json['passenger_count']),
   paymentMethod: json['payment_method'] == null
       ? PaymentMethod.cash
       : PaymentMethod.fromWire(json['payment_method']),
@@ -42,6 +45,7 @@ Map<String, dynamic> _$BookingSessionRequestToJson(
   'custom_fare': instance.customFareAmount,
   'passenger_note': instance.passengerNote,
   'fare_discount': ?_appliedDiscount(instance.fareDiscount),
+  'passenger_count': ?_groupSize(instance.passengerCount),
   'payment_method': _paymentMethod(instance.paymentMethod),
   'target_driver_id': ?instance.targetDriverId,
 };

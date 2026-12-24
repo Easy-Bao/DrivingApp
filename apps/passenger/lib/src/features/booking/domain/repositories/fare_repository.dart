@@ -10,5 +10,6 @@ abstract interface class FareRepository() {
     required double destinationLatitude,
     required double destinationLongitude,
     FareDiscount discount = FareDiscount.none,
+    int passengerCount = 1,
   });
 }

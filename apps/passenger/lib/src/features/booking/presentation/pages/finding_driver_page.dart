@@ -91,6 +91,7 @@ class FindingDriverPage extends StatelessWidget {
     this.pickupLongitude,
     this.passengerNote = '',
     this.fareDiscount = FareDiscount.none,
+    this.passengerCount = 1,
     required this.profileRepository,
     required this.driverRepository,
     required this.lifecycleCoordinator,
@@ -110,6 +111,7 @@ class FindingDriverPage extends StatelessWidget {
   final double? pickupLongitude;
   final String passengerNote;
   final FareDiscount fareDiscount;
+  final int passengerCount;
   final DriverProfileRepository profileRepository;
   final DriverRepository driverRepository;
   final AppLifecycleCoordinator lifecycleCoordinator;
@@ -145,6 +147,7 @@ class FindingDriverPage extends StatelessWidget {
         pickupLongitude: pickupLongitude,
         passengerNote: passengerNote,
         fareDiscount: fareDiscount,
+        passengerCount: passengerCount,
         profileRepository: profileRepository,
       ),
     );
@@ -167,6 +170,7 @@ class FindingDriverPageContent extends StatefulWidget {
     this.pickupLongitude,
     this.passengerNote = '',
     this.fareDiscount = FareDiscount.none,
+    this.passengerCount = 1,
     required this.profileRepository,
   });
 
@@ -183,6 +187,7 @@ class FindingDriverPageContent extends StatefulWidget {
   final double? pickupLongitude;
   final String passengerNote;
   final FareDiscount fareDiscount;
+  final int passengerCount;
   final DriverProfileRepository profileRepository;
 
   @override
@@ -232,6 +237,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
     pickupAddress: widget.pickupAddress,
     passengerNote: widget.passengerNote,
     fareDiscount: widget.fareDiscount,
+    passengerCount: widget.passengerCount,
   );
 
   List<Driver> _uniqueNearbyDrivers(NearestDriverFound state) {
@@ -482,6 +488,7 @@ class _FindingDriverPageContentState() extends State<FindingDriverPageContent> {
         availability: availability,
         offers: offers,
         fare: fare,
+        passengerCount: widget.passengerCount,
         isChoosingDriver: isChoosingDriver,
         notice: notice,
         onSelectDriver: _startDirectBooking,

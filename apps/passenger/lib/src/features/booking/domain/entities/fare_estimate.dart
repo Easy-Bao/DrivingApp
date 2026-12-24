@@ -1,3 +1,4 @@
+import 'package:core_domain/core_domain.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'fare_estimate.freezed.dart';
@@ -22,6 +23,9 @@ abstract class FareEstimate with _$FareEstimate {
     @Default(0)
     @JsonKey(name: 'fare_discount', fromJson: _optionalNumber)
     double fareDiscount,
+    @Default(1)
+    @JsonKey(name: 'passenger_count', fromJson: passengerCountOrOne)
+    int passengerCount,
   }) = _FareEstimate;
 
   factory FareEstimate.fromJson(Map<String, dynamic> json) =>

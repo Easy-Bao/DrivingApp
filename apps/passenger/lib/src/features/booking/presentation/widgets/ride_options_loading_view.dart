@@ -139,28 +139,25 @@ class RideOptionsLoadingView extends StatelessWidget {
   }
 
   Widget _buildActionButtons(BuildContext context) {
-    return const Row(
+    const tile = Bone.button(
+      width: double.infinity,
+      height: 60,
+      borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
+    );
+    const pair = Row(
       children: [
-        Expanded(
-          child: Bone.button(
-            height: AppSize.minimumTouchTarget,
-            borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
-          ),
-        ),
-        SizedBox(width: 10),
-        Expanded(
-          child: Bone.button(
-            height: AppSize.minimumTouchTarget,
-            borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
-          ),
-        ),
-        SizedBox(width: 10),
-        Expanded(
-          child: Bone.button(
-            height: AppSize.minimumTouchTarget,
-            borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
-          ),
-        ),
+        Expanded(child: tile),
+        SizedBox(width: AppSpacing.sm),
+        Expanded(child: tile),
+      ],
+    );
+    return const Column(
+      children: [
+        tile,
+        SizedBox(height: AppSpacing.sm),
+        pair,
+        SizedBox(height: AppSpacing.sm),
+        pair,
       ],
     );
   }

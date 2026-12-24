@@ -530,6 +530,7 @@ class _ShellLayoutState extends State<ShellLayout> {
           destination: draft.destination,
           tipAmount: draft.tipAmount,
           notes: draft.notes,
+          passengerCount: draft.passengerCount,
         ),
       ).push<void>(context);
     } finally {
@@ -591,6 +592,7 @@ class _ShellLayoutState extends State<ShellLayout> {
           pickupLng: search.pickupLng,
           passengerNote: trip.passengerNote,
           fareDiscount: trip.fareDiscount,
+          passengerCount: trip.passengerCount,
         ),
       ).push<void>(context),
     );

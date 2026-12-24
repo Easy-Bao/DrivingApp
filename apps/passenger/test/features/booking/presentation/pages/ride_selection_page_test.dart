@@ -291,6 +291,128 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('prices the fare again when more people are riding', (
+    tester,
+  ) async {
+    const destination = maps.Place(
+      id: 'dropoff',
+      name: 'Charleston Park',
+      fullAddress: 'Charleston Park',
+      latitude: 37.42,
+      longitude: -122.08,
+    );
+    const fare = FareEstimate(
+      baseFare: 20,
+      distanceCharge: 5,
+      timeCharge: 3.6,
+      surgeCharge: 0,
+      totalFare: 28.6,
+    );
+    final booking = _BookingBloc();
+    final session = _SessionBloc();
+    final profile = _ProfileCubit();
+    final fares = _FareRepository();
+    final locations = _LocationRepository();
+    final drafts = BookingDraftCubit();
+    addTearDown(drafts.close);
+    when(() => booking.state).thenReturn(const BookingInitial());
+    when(() => booking.hasActiveBooking).thenReturn(false);
+    when(() => booking.hasActiveDriverSearch).thenReturn(false);
+    when(() => session.state)
+        .thenReturn(const AuthenticatedSession(passengerId: '1'));
+    when(() => profile.state).thenReturn(const ProfileState());
+    when(() => profile.loadProfile(refreshRemote: any(named: 'refreshRemote')))
+        .thenAnswer((_) async {});
+    when(() => locations.getRoute(body: any(named: 'body'))).thenAnswer(
+      (_) async => const maps.Route(
+        polylinePoints: [],
+        distanceKm: 1.234,
+        durationSeconds: 321,
+      ),
+    );
+    when(
+      () => fares.estimateFare(
+        distanceKm: any(named: 'distanceKm'),
+        durationMinutes: any(named: 'durationMinutes'),
+        originLatitude: any(named: 'originLatitude'),
+        originLongitude: any(named: 'originLongitude'),
+        destinationLatitude: any(named: 'destinationLatitude'),
+        destinationLongitude: any(named: 'destinationLongitude'),
+        passengerCount: any(named: 'passengerCount'),
+      ),
+    ).thenAnswer((invocation) async {
+      final people = invocation.namedArguments[#passengerCount] as int;
+      return Ok(
+        fare.copyWith(
+          totalFare: fare.totalFare * people,
+          passengerCount: people,
+        ),
+      );
+    });
+    MapboxMapsFlutterPlatform.instance = _MapPlatform();
+    await maps.MapProvider.initialize(
+      nativeService: maps.MapNativeService(
+        placeServiceBaseUri: Uri.parse('http://test.local'),
+        apiClient: locations,
+      ),
+    );
+    maps.MapProvider.clearLookupCaches();
+    when(() => booking.add(any())).thenReturn(null);
+    FindingDriverRouteExtra? searchPayload;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => MultiBlocProvider(
+            providers: [
+              BlocProvider<BookingBloc>.value(value: booking),
+              BlocProvider<SessionBloc>.value(value: session),
+              BlocProvider<ProfileCubit>.value(value: profile),
+              BlocProvider<BookingDraftCubit>.value(value: drafts),
+            ],
+            child: RideSelectionPage(
+              destination: destination,
+              fareRepository: fares,
+              pickupLatitude: 37.4,
+              pickupLongitude: -122.1,
+              pickupAddress: 'Mountain View',
+            ),
+          ),
+        ),
+        GoRoute(
+          path: const FindingDriverRoute().location,
+          builder: (_, state) {
+            searchPayload = state.extra! as FindingDriverRouteExtra;
+            return const Scaffold(body: Text('Driver search'));
+          },
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.main, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+    final add = find.byKey(const ValueKey('passenger-count-add'));
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+
+    expect(find.text('3 people'), findsOneWidget);
+    expect(find.text('₱85.80'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('passenger-count-remove')));
+    await tester.pumpAndSettle();
+    expect(find.text('₱57.20'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('book-directly-button')));
+    await tester.pumpAndSettle();
+    expect(searchPayload!.passengerCount, 2);
+    expect(searchPayload!.fare, closeTo(57.2, 0.001));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'blocks booking and informs passenger when a request is already in progress',
     (tester) async {

@@ -25,6 +25,8 @@ void main() {
     ValueChanged<int>? onTipSelected,
     FareDiscount selectedDiscount = FareDiscount.none,
     ValueChanged<FareDiscount>? onDiscountSelected,
+    int passengerCount = 1,
+    ValueChanged<int>? onPassengerCountChanged,
     String passengerName = 'Avery Cruz',
     String? offeredFare,
     double? totalFare,
@@ -59,6 +61,8 @@ void main() {
         onTipSelected: onTipSelected ?? (_) {},
         selectedDiscount: selectedDiscount,
         onDiscountSelected: onDiscountSelected ?? (_) {},
+        passengerCount: passengerCount,
+        onPassengerCountChanged: onPassengerCountChanged ?? (_) {},
         totalFare: totalFare ?? result?.totalFare ?? 0,
         isExpanded: isExpanded,
         scrollController: scrollController,
@@ -337,6 +341,8 @@ void main() {
               onTipSelected: (_) {},
               selectedDiscount: FareDiscount.none,
               onDiscountSelected: (_) {},
+              passengerCount: 1,
+              onPassengerCountChanged: (_) {},
               totalFare: double.tryParse(offerController.text) ?? 28.17,
             ),
           ),
@@ -604,6 +610,9 @@ void main() {
   testWidgets('shrinks the sheet during dismissal without a lingering panel', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(buildPanel());
     final panel = find.byKey(const ValueKey('ride-options-panel'));
     final summaryHeight = tester.getSize(panel).height;
@@ -736,5 +745,79 @@ void main() {
         tester.getSize(find.byKey(ValueKey(key))).width,
     ];
     expect(widths.toSet(), hasLength(1));
+  });
+
+  group('passengers', () {
+    final add = find.byKey(const ValueKey('passenger-count-add'));
+    final remove = find.byKey(const ValueKey('passenger-count-remove'));
+
+    VoidCallback? actionOf(WidgetTester tester, Finder button) => tester
+        .widget<IconButton>(
+          find.descendant(of: button, matching: find.byType(IconButton)),
+        )
+        .onPressed;
+
+    testWidgets('starts at one person and adds another', (tester) async {
+      int? chosen;
+      await tester.pumpWidget(
+        buildPanel(onPassengerCountChanged: (count) => chosen = count),
+      );
+
+      expect(find.text('1 person'), findsOneWidget);
+      expect(actionOf(tester, remove), isNull);
+
+      await tester.tap(add);
+      expect(chosen, 2);
+    });
+
+    testWidgets('stops at five people', (tester) async {
+      int? chosen;
+      await tester.pumpWidget(
+        buildPanel(
+          passengerCount: 5,
+          onPassengerCountChanged: (count) => chosen = count,
+        ),
+      );
+
+      expect(find.text('5 people'), findsOneWidget);
+      expect(actionOf(tester, add), isNull);
+
+      await tester.tap(remove);
+      expect(chosen, 4);
+    });
+
+    testWidgets('keeps the booking action in view on a short phone', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildPanel(passengerCount: 3));
+      await tester.pumpAndSettle();
+
+      final book = find.byKey(const ValueKey('book-directly-button'));
+      expect(book.hitTestable(), findsOneWidget);
+      final note = find.byKey(const ValueKey('trip-note-trigger'));
+      await tester.ensureVisible(note);
+      await tester.pumpAndSettle();
+      expect(note.hitTestable(), findsOneWidget);
+      expect(book.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('fits a small phone with large text', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await tester.pumpWidget(buildPanel(passengerCount: 3));
+      await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(add).height, greaterThanOrEqualTo(48));
+    });
   });
 }
