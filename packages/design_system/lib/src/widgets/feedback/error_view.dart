@@ -215,6 +215,8 @@ class AppRetryErrorView extends StatelessWidget {
     this.icon,
     this.illustration,
     this.secondaryAction,
+    this.alignment = Alignment.center,
+    this.padding,
   });
 
   final String? title;
@@ -224,6 +226,8 @@ class AppRetryErrorView extends StatelessWidget {
   final IconData? icon;
   final AppIllustration? illustration;
   final Widget? secondaryAction;
+  final AlignmentGeometry alignment;
+  final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) {
@@ -231,22 +235,30 @@ class AppRetryErrorView extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final hasTitle = title != null && title!.trim().isNotEmpty;
     final illustration = this.illustration;
+    final isIllustrated = illustration != null;
+    final resolvedPadding =
+        padding ??
+        (isIllustrated
+            ? const EdgeInsets.all(AppSpacing.xxl)
+            : const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.lg,
+              ));
 
-    return Center(
+    return Align(
+      alignment: alignment,
+      heightFactor: alignment == Alignment.center ? null : 1.0,
       child: SingleChildScrollView(
         primary: false,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xl,
-          vertical: AppSpacing.lg,
-        ),
+        padding: resolvedPadding,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 340),
+          constraints: BoxConstraints(maxWidth: isIllustrated ? 300.0 : 340.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (illustration != null) ...[
                 AppIllustrationPicture(illustration),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.xl),
               ] else if (icon != null) ...[
                 ExcludeSemantics(
                   child: AppIcon(
@@ -263,20 +275,26 @@ class AppRetryErrorView extends StatelessWidget {
                   child: Text(
                     title!,
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: colorScheme.onSurface,
-                    ),
+                    style:
+                        (isIllustrated
+                                ? theme.textTheme.titleLarge
+                                : theme.textTheme.titleSmall)
+                            ?.copyWith(color: colorScheme.onSurface),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                SizedBox(height: isIllustrated ? AppSpacing.sm : AppSpacing.xs),
               ],
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.35,
-                ),
+                style:
+                    (isIllustrated
+                            ? theme.textTheme.bodyMedium
+                            : theme.textTheme.bodySmall)
+                        ?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          height: isIllustrated ? null : 1.35,
+                        ),
               ),
               const SizedBox(height: AppSpacing.md),
               Wrap(

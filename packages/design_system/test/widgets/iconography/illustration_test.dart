@@ -26,6 +26,61 @@ void main() {
     }
   });
 
+  testWidgets('fits default illustrations inside the optical 96dp box', (
+    tester,
+  ) async {
+    for (final illustration in AppIllustration.values) {
+      await tester.pumpWidget(
+        host(AppIllustrationPicture(illustration, key: ValueKey(illustration))),
+      );
+      await tester.pumpAndSettle();
+      final svg = tester.widget<AppSvg>(find.byType(AppSvg));
+      expect(svg.width, lessThanOrEqualTo(AppSize.illustrationSize));
+      expect(svg.height, lessThanOrEqualTo(AppSize.illustrationSize));
+    }
+
+    await tester.pumpWidget(
+      host(const AppIllustrationPicture(AppIllustration.notifications)),
+    );
+    await tester.pumpAndSettle();
+    final bell = tester.widget<AppSvg>(find.byType(AppSvg));
+    expect(bell.width, closeTo(96.0 * (350 / 356), 0.1));
+    expect(bell.height, closeTo(96.0, 0.1));
+
+    await tester.pumpWidget(
+      host(const AppIllustrationPicture(AppIllustration.search)),
+    );
+    await tester.pumpAndSettle();
+    final search = tester.widget<AppSvg>(find.byType(AppSvg));
+    expect(search.width, closeTo(96.0, 0.1));
+    expect(search.height, closeTo(96.0 / (678.1 / 505.2), 0.1));
+  });
+
+  testWidgets('supports compact maxSize and explicit thumbnail height', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(
+        const AppIllustrationPicture(
+          AppIllustration.offline,
+          maxSize: AppSize.illustrationCompactSize,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final compact = tester.widget<AppSvg>(find.byType(AppSvg));
+    expect(compact.width, closeTo(80.0, 0.1));
+    expect(compact.height, closeTo(80.0 / (1260.0 / 972.5), 0.1));
+
+    await tester.pumpWidget(
+      host(const AppIllustrationPicture(AppIllustration.messages, height: 36)),
+    );
+    await tester.pumpAndSettle();
+    final thumbnail = tester.widget<AppSvg>(find.byType(AppSvg));
+    expect(thumbnail.width, isNull);
+    expect(thumbnail.height, 36);
+  });
+
   test('uses only palette colors', () {
     final palette = {
       for (final color in const [

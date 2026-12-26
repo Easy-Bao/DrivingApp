@@ -183,6 +183,7 @@ void main() {
 
     final emptyView = tester.widget<AppEmptyView>(find.byType(AppEmptyView));
     expect(emptyView.illustration, AppIllustration.search);
+    expect(emptyView.alignment, Alignment.topCenter);
     expect(find.text('No places found'), findsOneWidget);
     expect(
       find.text('Check the spelling or try another name.'),

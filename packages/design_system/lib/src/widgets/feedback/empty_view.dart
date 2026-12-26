@@ -15,9 +15,10 @@ class const AppEmptyView({
   this.actionLabel,
   this.actionKey,
   this.onAction,
+  this.alignment = Alignment.center,
   this.padding = const EdgeInsets.all(AppSpacing.xxl),
 }) extends StatelessWidget {
-  static const _maximumWidth = 300.0;
+  static const maximumWidth = 300.0;
 
   final String title;
   final String message;
@@ -27,6 +28,7 @@ class const AppEmptyView({
   final String? actionLabel;
   final Key? actionKey;
   final VoidCallback? onAction;
+  final AlignmentGeometry alignment;
   final EdgeInsetsGeometry padding;
 
   Widget? get _visual => switch ((picture, illustration, icon)) {
@@ -42,12 +44,14 @@ class const AppEmptyView({
     final textStyles = context.textStyles;
     final actionLabel = this.actionLabel;
     final onAction = this.onAction;
-    return Center(
+    return Align(
+      alignment: alignment,
+      heightFactor: alignment == Alignment.center ? null : 1.0,
       child: SingleChildScrollView(
         primary: false,
         padding: padding,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _maximumWidth),
+          constraints: const BoxConstraints(maxWidth: maximumWidth),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

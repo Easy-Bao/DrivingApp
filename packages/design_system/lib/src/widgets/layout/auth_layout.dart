@@ -190,7 +190,7 @@ class const _AuthPicture({
   static const _shortestScreenWithPicture = 715.0;
   static const _shortestScreenWithFullPicture = 780.0;
   static const _smallHeight = 72.0;
-  static const _fullHeight = 104.0;
+  static const _fullHeight = AppSize.illustrationSize;
 
   final bool isKeyboardOpen;
   final double screenHeight;

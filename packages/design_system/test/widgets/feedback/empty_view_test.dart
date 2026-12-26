@@ -86,4 +86,36 @@ void main() {
       findsWidgets,
     );
   });
+
+  testWidgets('top-aligns and shrink-wraps when shifted above a keyboard', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(
+        Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 400),
+            child: const AppEmptyView(
+              illustration: AppIllustration.search,
+              title: 'No places found',
+              message: 'Check the spelling or try another name.',
+              alignment: Alignment.topCenter,
+              padding: EdgeInsets.all(AppSpacing.lg),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final align = tester.widget<Align>(
+      find.descendant(
+        of: find.byType(AppEmptyView),
+        matching: find.byType(Align),
+      ),
+    );
+    expect(align.alignment, Alignment.topCenter);
+    expect(align.heightFactor, 1.0);
+    expect(tester.getSize(find.byType(AppEmptyView)).height, lessThan(400));
+  });
 }

@@ -11,25 +11,36 @@ class const TripUnavailablePage({super.key}) extends StatelessWidget {
       title: 'Trip',
       onBack: () => context.popOrGoRoute(const HomeRoute()),
       child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppLayout.pagePaddingWide),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const AppIllustrationPicture(AppIllustration.mapRoute),
-              const SizedBox(height: AppSpacing.xl),
-              Text(
-                'Trip details are unavailable.',
-                textAlign: TextAlign.center,
-                style: context.textStyles.bodyLarge,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton(
-                key: const ValueKey<String>('trip-unavailable-activity'),
-                onPressed: () => const RideHistoryRoute().go(context),
-                child: const Text('Go to Activity'),
-              ),
-            ],
+        child: SingleChildScrollView(
+          primary: false,
+          padding: const EdgeInsets.all(AppSpacing.xxl),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppEmptyView.maximumWidth,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const AppIllustrationPicture(AppIllustration.mapRoute),
+                const SizedBox(height: AppSpacing.xl),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Trip details are unavailable.',
+                    textAlign: TextAlign.center,
+                    style: context.textStyles.titleLarge?.copyWith(
+                      color: context.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                FilledButton(
+                  key: const ValueKey<String>('trip-unavailable-activity'),
+                  onPressed: () => const RideHistoryRoute().go(context),
+                  child: const Text('Go to Activity'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

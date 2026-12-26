@@ -162,6 +162,7 @@ class MapPinSearchBar extends StatelessWidget {
         illustration: AppIllustration.search,
         title: 'No places found',
         message: 'Check the spelling or try another name.',
+        alignment: Alignment.topCenter,
         padding: EdgeInsets.all(AppSpacing.lg),
       );
     }

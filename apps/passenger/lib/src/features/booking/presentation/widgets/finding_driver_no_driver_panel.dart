@@ -28,7 +28,7 @@ class const FindingDriverNoDriverPanel({
         requestExpired
             ? AppIllustration.driverNoResponse
             : AppIllustration.driverNotFound,
-        height: 80,
+        maxSize: AppSize.illustrationCompactSize,
       ),
       title: requestExpired ? 'No driver accepted' : 'No drivers nearby',
       message: requestExpired

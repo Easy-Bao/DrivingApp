@@ -44,33 +44,36 @@ class const ChatEmptyState({
     }
     if (!state.isAccessDenied && state.errorMessage != null) {
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
+          primary: false,
           padding: const EdgeInsets.all(AppSpacing.xxl),
-          child: Semantics(
-            container: true,
-            liveRegion: true,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const AppIllustrationPicture(AppIllustration.offline),
-                const SizedBox(height: AppSpacing.xl),
-                Text(
-                  state.errorMessage!,
-                  textAlign: TextAlign.center,
-                  style: context.textStyles.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppEmptyView.maximumWidth,
+            ),
+            child: Semantics(
+              container: true,
+              liveRegion: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const AppIllustrationPicture(AppIllustration.offline),
+                  const SizedBox(height: AppSpacing.xl),
+                  Text(
+                    state.errorMessage!,
+                    textAlign: TextAlign.center,
+                    style: context.textStyles.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 320),
-                  child: OutlinedButton(
+                  const SizedBox(height: AppSpacing.md),
+                  OutlinedButton(
                     onPressed: onRetry,
                     style: AppQuietInteraction.outlinedButtonStyle(context),
                     child: const Text('Try again', textAlign: TextAlign.center),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

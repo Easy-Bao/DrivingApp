@@ -305,7 +305,6 @@ class _AppPasswordResetFlowState extends State<AppPasswordResetFlow> {
               ? AppIllustration.secureSignIn
               : AppIllustration.caughtUp,
           key: ValueKey(_passwordStep),
-          height: 112,
         ),
         title: _passwordStep ? 'Create new password' : 'Check your email',
         description: _passwordStep

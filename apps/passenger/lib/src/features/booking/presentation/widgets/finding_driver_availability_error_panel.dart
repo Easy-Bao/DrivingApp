@@ -24,7 +24,7 @@ class const FindingDriverAvailabilityErrorPanel({
     return FindingDriverStatusSheet(
       picture: const AppIllustrationPicture(
         AppIllustration.offline,
-        height: 76,
+        maxSize: AppSize.illustrationCompactSize,
       ),
       title: 'Unable to find drivers',
       message: message,

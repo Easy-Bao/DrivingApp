@@ -120,4 +120,47 @@ void main() {
     await tester.tap(find.text('Retry activity'));
     expect(retried, 1);
   });
+
+  testWidgets('AppRetryErrorView matches illustrated empty view hierarchy', (
+    tester,
+  ) async {
+    final theme = AppTheme.main;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: AppRetryErrorView(
+            illustration: AppIllustration.offline,
+            title: 'Unable to load trips',
+            message: 'Check your internet connection.',
+            alignment: Alignment.topCenter,
+            padding: const EdgeInsets.only(
+              top: AppSize.emptyStateKeyboardTopPadding,
+              left: AppSpacing.xxl,
+              right: AppSpacing.xxl,
+              bottom: AppSpacing.xxl,
+            ),
+            onRetry: () {},
+          ),
+        ),
+      ),
+    );
+
+    final title = tester.widget<Text>(find.text('Unable to load trips'));
+    final message = tester.widget<Text>(
+      find.text('Check your internet connection.'),
+    );
+    expect(title.style?.fontSize, theme.textTheme.titleLarge?.fontSize);
+    expect(message.style?.fontSize, theme.textTheme.bodyMedium?.fontSize);
+    final align = tester.widget<Align>(
+      find
+          .descendant(
+            of: find.byType(AppRetryErrorView),
+            matching: find.byType(Align),
+          )
+          .first,
+    );
+    expect(align.alignment, Alignment.topCenter);
+    expect(align.heightFactor, 1.0);
+  });
 }

@@ -34,11 +34,21 @@ class const SearchDestinationResults({
   Widget build(BuildContext context) {
     if (isLoading) return _buildLoadingList(context);
     if (places.isEmpty) {
+      final shiftUp = hasQuery || MediaQuery.viewInsetsOf(context).bottom > 0;
+      final emptyAlignment = shiftUp ? Alignment.topCenter : Alignment.center;
+      final emptyPadding = EdgeInsets.fromLTRB(
+        AppSpacing.xxl,
+        shiftUp ? AppSize.emptyStateKeyboardTopPadding : AppSpacing.xxl,
+        AppSpacing.xxl,
+        AppSpacing.xxl,
+      );
       if (errorMessage case final message?) {
         return AppRetryErrorView(
           title: hasQuery ? 'Search unavailable' : 'Nearby places unavailable',
           message: message,
           onRetry: onRetry ?? () {},
+          alignment: emptyAlignment,
+          padding: emptyPadding,
         );
       }
       return AppEmptyView(
@@ -47,6 +57,8 @@ class const SearchDestinationResults({
         message: hasQuery
             ? 'Check the spelling or try another name.'
             : 'Search for a place by name.',
+        alignment: emptyAlignment,
+        padding: emptyPadding,
       );
     }
 
