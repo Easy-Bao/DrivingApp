@@ -12,10 +12,12 @@ import 'package:driver/src/features/profile/presentation/bloc/photo/vehicle_phot
 import 'package:driver/src/features/profile/presentation/bloc/verification/driver_verification_cubit.dart';
 import 'package:driver/src/features/profile/presentation/pages/vehicle_information_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart';
 
 class _FakeProfileRepository(this.account) implements ProfileRepository {
   AccountSnapshot account;
@@ -106,7 +108,20 @@ void main() {
 
     expect(find.text('Vehicle information'), findsOneWidget);
     expect(find.text('Full Name'), findsNothing);
-    expect(find.byIcon(AppIcons.plateNumber), findsOneWidget);
+    final plateSvg = tester.widget<SvgPicture>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is SvgPicture &&
+            widget.bytesLoader is AssetBytesLoader &&
+            (widget.bytesLoader as AssetBytesLoader).assetName ==
+                'assets/vehicle/plate-number-icon.svg',
+      ),
+    );
+    expect(plateSvg.colorFilter, isNull);
+    expect(plateSvg.width, 24);
+    expect(plateSvg.height, 24);
+    expect(plateSvg.fit, BoxFit.contain);
+    expect(find.byIcon(AppIcons.plateNumber), findsNothing);
     expect(
       tester.widget<AppSelectField<String>>(find.byKey(_vehicleKey)).value,
       isNull,
@@ -132,6 +147,15 @@ void main() {
     expect(saveButton.style?.splashFactory, NoSplash.splashFactory);
 
     await _chooseVehicle(tester, 'Tricycle');
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is AppSvg &&
+            widget.asset == 'vehicles/tricycle' &&
+            widget.width == 24,
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(_saveKey));
     await tester.pumpAndSettle();
     expect(find.text('Change your vehicle?'), findsOneWidget);
@@ -208,7 +232,7 @@ void main() {
       tester.widget<AppSelectField<String>>(find.byKey(_vehicleKey)).value,
       'Tricycle',
     );
-    expect(find.byType(AppVehiclePicture), findsOneWidget);
+    expect(find.byType(AppVehiclePicture), findsNWidgets(2));
     expect(tester.widget<FilledButton>(find.byKey(_saveKey)).onPressed, isNull);
   });
 
@@ -285,6 +309,25 @@ void main() {
 
     for (final verification in DriverVerification.values) {
       await tester.pumpWidget(page(verification));
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is AppSvg &&
+              widget.asset == 'vehicles/tricycle' &&
+              widget.width == 24,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is SvgPicture &&
+              widget.bytesLoader is AssetBytesLoader &&
+              (widget.bytesLoader as AssetBytesLoader).assetName ==
+                  'assets/vehicle/plate-number-icon.svg',
+        ),
+        findsOneWidget,
+      );
       final canEdit =
           verification == DriverVerification.needsDocuments ||
           verification == DriverVerification.underReview;

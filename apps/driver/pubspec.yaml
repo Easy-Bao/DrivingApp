@@ -82,3 +82,7 @@ flutter:
       transformers:
         - package: vector_graphics_compiler
           args: ['--no-optimize-overdraw']
+    - path: assets/vehicle/
+      transformers:
+        - package: vector_graphics_compiler
+          args: ['--no-optimize-overdraw']

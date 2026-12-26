@@ -6,11 +6,13 @@ class const AccountDetailRow({
   required this.icon,
   required this.label,
   required this.value,
+  this.leading,
   this.useTabular = false,
 }) extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
+  final Widget? leading;
   final bool useTabular;
 
   @override
@@ -36,7 +38,9 @@ class const AccountDetailRow({
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: ExcludeSemantics(
-                child: AppIcon(icon, size: 24, color: colorScheme.onSurface),
+                child:
+                    leading ??
+                    AppIcon(icon, size: 24, color: colorScheme.onSurface),
               ),
             ),
             const SizedBox(width: AppSpacing.lg),

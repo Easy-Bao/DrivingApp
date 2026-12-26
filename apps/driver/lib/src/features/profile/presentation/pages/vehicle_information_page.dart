@@ -12,8 +12,10 @@ import 'package:driver/src/features/profile/presentation/widgets/account_detail_
 import 'package:driver/src/features/profile/presentation/widgets/vehicle_photo_header.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart';
 
 class const VehicleInformationPage({
   super.key,
@@ -172,12 +174,17 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
   List<Widget> _lockedDetails(AccountSnapshot account) => [
     AccountDetailRow(
       icon: AppIcons.carFront,
+      leading: _VehicleTypeIcon(
+        vehicleType: account.vehicleType,
+        fallbackColor: context.colorScheme.onSurface,
+      ),
       label: 'Vehicle type',
       value: account.vehicleType,
     ),
     const Divider(height: 1, indent: 40),
     AccountDetailRow(
       icon: AppIcons.plateNumber,
+      leading: const _PlateNumberIcon(),
       label: 'Plate number',
       value: account.plateNumber,
       useTabular: true,
@@ -215,9 +222,10 @@ class _VehicleInformationPageState extends State<VehicleInformationPage> {
                       _handleFieldChanged();
                     },
             ),
-            const Divider(height: 1, indent: 52, endIndent: AppSpacing.lg),
+            const Divider(height: 1, indent: 56, endIndent: AppSpacing.lg),
             _VehicleField(
               icon: AppIcons.plateNumber,
+              leading: const _PlateNumberIcon(),
               label: 'Plate number',
               hintText: 'ABC 123',
               inputFormatters: const [PlateNumberInputFormatter()],
@@ -327,10 +335,9 @@ class const _VehicleTypeField({required this.value, required this.onChanged})
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: ExcludeSemantics(
-              child: AppIcon(
-                AppIcons.carFront,
-                size: 18,
-                color: colorScheme.onSurfaceVariant,
+              child: _VehicleTypeIcon(
+                vehicleType: value,
+                fallbackColor: colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -401,6 +408,7 @@ class const _VehicleField({
   required this.icon,
   required this.label,
   required this.controller,
+  this.leading,
   this.hintText,
   this.inputFormatters,
   this.readOnly = false,
@@ -411,6 +419,7 @@ class const _VehicleField({
   this.onSubmitted,
 }) extends StatefulWidget {
   final IconData icon;
+  final Widget? leading;
   final String label;
   final String? hintText;
   final List<TextInputFormatter>? inputFormatters;
@@ -477,13 +486,15 @@ class _VehicleFieldState extends State<_VehicleField> {
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: ExcludeSemantics(
-              child: AppIcon(
-                widget.icon,
-                size: 18,
-                color: _hasFocus
-                    ? colorScheme.primary
-                    : colorScheme.onSurfaceVariant,
-              ),
+              child:
+                  widget.leading ??
+                  AppIcon(
+                    widget.icon,
+                    size: 18,
+                    color: _hasFocus
+                        ? colorScheme.primary
+                        : colorScheme.onSurfaceVariant,
+                  ),
             ),
           ),
           const SizedBox(width: AppSpacing.lg),
@@ -543,4 +554,51 @@ class _VehicleFieldState extends State<_VehicleField> {
       ),
     );
   }
+}
+
+class const _VehicleTypeIcon({
+  required this.vehicleType,
+  required this.fallbackColor,
+}) extends StatelessWidget {
+  static const _slotSize = 24.0;
+
+  final String? vehicleType;
+  final Color fallbackColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: _slotSize,
+      child: Center(
+        child:
+            AppVehiclePicture.of(vehicleType, width: _slotSize) ??
+            AppIcon(AppIcons.carFront, size: 18, color: fallbackColor),
+      ),
+    );
+  }
+}
+
+class const _PlateNumberIcon() extends StatelessWidget {
+  static const _asset = 'assets/vehicle/plate-number-icon.svg';
+  static const _iconSize = 24.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return const RepaintBoundary(
+      child: SvgPicture(
+        _CachedVehicleSvgLoader(_asset),
+        width: _iconSize,
+        height: _iconSize,
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
+        renderingStrategy: RenderingStrategy.raster,
+      ),
+    );
+  }
+}
+
+class const _CachedVehicleSvgLoader(super.asset) extends AssetBytesLoader {
+  @override
+  Future<ByteData> loadBytes(BuildContext? context) =>
+      svg.cache.putIfAbsent(cacheKey(context), () => super.loadBytes(context));
 }

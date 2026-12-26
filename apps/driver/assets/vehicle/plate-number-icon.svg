@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <defs>
+    <!-- Soft contact shadow -->
+    <radialGradient id="plShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0B0C0F" stop-opacity="0.28"/>
+      <stop offset="65%" stop-color="#0B0C0F" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0B0C0F" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 3D plate edge / metal frame -->
+    <linearGradient id="plEdge" x1="14" y1="30" x2="106" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4B5058"/>
+      <stop offset="55%" stop-color="#272A30"/>
+      <stop offset="100%" stop-color="#141619"/>
+    </linearGradient>
+
+    <!-- Brushed off-white metallic plate face -->
+    <linearGradient id="plFace" x1="18" y1="32" x2="102" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#DCE2EA"/>
+    </linearGradient>
+
+    <!-- Coral-red accent top stripe -->
+    <linearGradient id="plStripe" x1="16" y1="32" x2="104" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F66354"/>
+      <stop offset="50%" stop-color="#F24B3B"/>
+      <stop offset="100%" stop-color="#DC3627"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Grounded shadow -->
+  <ellipse cx="60" cy="99" rx="44" ry="6" fill="url(#plShadow)"/>
+
+  <!-- 3D depth rim -->
+  <rect x="10" y="34" width="100" height="58" rx="11" fill="url(#plEdge)"/>
+
+  <!-- Outer charcoal bezel frame -->
+  <rect x="10" y="30" width="100" height="58" rx="11" fill="#2A2D33"/>
+
+  <!-- White metallic inner plate face -->
+  <rect x="14.5" y="34.5" width="91" height="49" rx="7.5" fill="url(#plFace)"/>
+
+  <!-- Coral-red Philippine-style top stripe -->
+  <path d="M 14.5 42 C 14.5 37.8 17.8 34.5 22 34.5 H 98 C 102.2 34.5 105.5 37.8 105.5 42 V 45.5 H 14.5 Z" fill="url(#plStripe)"/>
+
+  <!-- Subtle top glossy sheen on stripe -->
+  <rect x="20" y="36.2" width="80" height="2.4" rx="1.2" fill="#FFFFFF" opacity="0.32"/>
+
+  <!-- Subtle diagonal metallic sheen across plate -->
+  <path d="M 24 83.5 L 54 45.5 H 66 L 36 83.5 Z" fill="#FFFFFF" opacity="0.45"/>
+
+  <!-- Two mounting bolt holes (top-left & top-right) -->
+  <circle cx="24" cy="40" r="2.4" fill="#1C1E20" opacity="0.72"/>
+  <circle cx="96" cy="40" r="2.4" fill="#1C1E20" opacity="0.72"/>
+
+  <!-- Clean bold abstract alphanumeric bars (zero font dependency, reads clearly as a plate at 24px–120px) -->
+  <g stroke="#1E2126" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left letter "A" -->
+    <path d="M 24 72.5 L 29.5 55.5 L 35 72.5"/>
+    <line x1="26" y1="67" x2="33" y2="67" stroke-width="4"/>
+
+    <!-- Center dash -->
+    <line x1="42" y1="64" x2="48" y2="64" stroke="#DC3627" stroke-width="4.4"/>
+
+    <!-- Digit "1" -->
+    <path d="M 55.5 58.2 L 59.5 55.5 V 72.5"/>
+
+    <!-- Digit "2" -->
+    <path d="M 69 59 C 69 56.5 71.5 55.2 74.5 55.2 C 77.6 55.2 80 56.8 80 59.6 C 80 63 72 67 69 72.5 H 80.5"/>
+
+    <!-- Digit "3" -->
+    <path d="M 88 57.5 C 89.2 55.8 91.2 55.2 93.4 55.2 C 96.4 55.2 98.5 56.8 98.5 59.3 C 98.5 61.6 96.8 63.3 94.2 63.6 C 97 64 99 65.8 99 68.4 C 99 71.2 96.6 72.8 93.2 72.8 C 90.8 72.8 88.8 71.9 87.6 70.2"/>
+  </g>
+</svg>
