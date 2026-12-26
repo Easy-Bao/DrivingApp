@@ -283,6 +283,112 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
   });
+
+  testWidgets('clips the badge inside its repaint boundary during a pull', (
+    tester,
+  ) async {
+    await pumpList(tester, onRefresh: () async {});
+
+    final gesture = await tester.startGesture(pullStart);
+    await pullTo(tester, gesture, 20);
+
+    final clip = find.descendant(
+      of: find.byType(AppRefreshIndicator),
+      matching: find.byType(ClipRect),
+    );
+    expect(clip, findsWidgets);
+    expect(
+      find.ancestor(
+        of: badgeFinder(),
+        matching: find.descendant(
+          of: find.byType(AppRefreshIndicator),
+          matching: find.byType(ClipRect),
+        ),
+      ),
+      findsWidgets,
+    );
+    expect(
+      find.ancestor(
+        of: clip.first,
+        matching: find.descendant(
+          of: find.byType(AppRefreshIndicator),
+          matching: find.byType(RepaintBoundary),
+        ),
+      ),
+      findsOneWidget,
+    );
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(badgeFinder(), findsNothing);
+  });
+
+  testWidgets('hides right away when a tiny pull returns to zero offset', (
+    tester,
+  ) async {
+    await pumpList(tester, onRefresh: () async {});
+
+    final gesture = await tester.startGesture(pullStart);
+    await pullTo(tester, gesture, 25);
+    await pullTo(tester, gesture, 0);
+    await gesture.up();
+    await tester.pump();
+    await tester.pump();
+
+    expect(badgeFinder(), findsNothing);
+  });
+
+  testWidgets('stays hidden across repeated partial pulls and taps', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(800, listHeight)),
+          child: AppSecondaryPage(
+            title: 'Credits',
+            onBack: () {},
+            child: AppRefreshIndicator(
+              onRefresh: () async {},
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: ClampingScrollPhysics(),
+                ),
+                children: [
+                  SizedBox(
+                    height: 900,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: TextButton(
+                        onPressed: () => taps++,
+                        child: const Text('Top up'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    for (var i = 0; i < 3; i++) {
+      final gesture = await tester.startGesture(pullStart);
+      await pullTo(tester, gesture, 25);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(badgeFinder(), findsNothing);
+
+      await tester.tap(find.text('Top up'));
+      await tester.pumpAndSettle();
+      expect(badgeFinder(), findsNothing);
+    }
+
+    expect(taps, 3);
+  });
 }
 
 class _CountingPainter(this.onPaint) extends CustomPainter {

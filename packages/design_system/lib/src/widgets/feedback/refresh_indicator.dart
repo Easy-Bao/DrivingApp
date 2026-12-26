@@ -49,6 +49,7 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator>
   bool _skipsNextScroll = false;
   bool _isVisible = false;
   bool _isRefreshing = false;
+  int _hideVersion = 0;
 
   @override
   void didChangeDependencies() {
@@ -73,13 +74,18 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator>
   void _onStatusChange(RefreshIndicatorStatus? status) {
     switch (status) {
       case RefreshIndicatorStatus.drag:
+        _hideVersion++;
         _finger.start();
         _skipsNextScroll = true;
         _pull.value = 0;
         _leave.value = 0;
         _drive.reset();
-        setState(() => _isVisible = true);
+        setState(() {
+          _isRefreshing = false;
+          _isVisible = true;
+        });
       case RefreshIndicatorStatus.snap:
+        _hideVersion++;
         _finger.end();
         unawaited(
           _pull.animateTo(
@@ -89,14 +95,27 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator>
           ),
         );
       case RefreshIndicatorStatus.done:
+        final hideVersion = ++_hideVersion;
         setState(() => _isRefreshing = false);
-        unawaited(_leave.forward(from: 0).then((_) => _hide()));
+        unawaited(
+          _leave.forward(from: 0).then((_) {
+            if (hideVersion == _hideVersion) _hide();
+          }),
+        );
       case RefreshIndicatorStatus.canceled:
         _finger.end();
+        _leave.value = 0;
+        if (_pull.value == 0) {
+          _hide();
+          return;
+        }
+        final hideVersion = ++_hideVersion;
         unawaited(
           _pull
               .animateTo(0, duration: AppMotion.fast, curve: AppMotion.easeOut)
-              .then((_) => _hide()),
+              .then((_) {
+                if (hideVersion == _hideVersion) _hide();
+              }),
         );
       case RefreshIndicatorStatus.armed ||
           RefreshIndicatorStatus.refresh ||
@@ -108,7 +127,12 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator>
   void _hide() {
     if (!mounted) return;
     _drive.reset();
-    setState(() => _isVisible = false);
+    _pull.value = 0;
+    _leave.value = 0;
+    setState(() {
+      _isRefreshing = false;
+      _isVisible = false;
+    });
   }
 
   bool _onScroll(ScrollNotification notification) {
@@ -151,60 +175,62 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator>
   Widget build(BuildContext context) {
     return SizedBox.expand(
       child: RepaintBoundary(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            NotificationListener<ScrollNotification>(
-              onNotification: _onScroll,
-              child: NotificationListener<OverscrollIndicatorNotification>(
-                onNotification: _onOverscrollEffect,
-                child: RefreshIndicator.noSpinner(
-                  onRefresh: _refresh,
-                  onStatusChange: _onStatusChange,
-                  child: ScrollConfiguration(
-                    behavior: _scrollBehavior,
-                    child: widget.child,
+        child: ClipRect(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: NotificationListener<OverscrollIndicatorNotification>(
+                  onNotification: _onOverscrollEffect,
+                  child: RefreshIndicator.noSpinner(
+                    onRefresh: _refresh,
+                    onStatusChange: _onStatusChange,
+                    child: ScrollConfiguration(
+                      behavior: _scrollBehavior,
+                      child: widget.child,
+                    ),
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: IgnorePointer(
-                child: Offstage(
-                  offstage: !_isVisible,
-                  child: Semantics(
-                    liveRegion: _isRefreshing,
-                    label: _isRefreshing
-                        ? MaterialLocalizations.of(context)
-                              .refreshIndicatorSemanticLabel
-                        : null,
-                    child: Center(
-                      child: AnimatedBuilder(
-                        animation: _motion,
-                        builder: (context, _) => Transform.translate(
-                          offset: Offset(
-                            0,
-                            lerpDouble(
-                              -AppRefreshBadge.size,
-                              _restingTop,
-                              Curves.easeOutCubic.transform(_pull.value),
-                            )!,
-                          ),
-                          child: Opacity(
-                            opacity:
-                                1 - AppMotion.easeOut.transform(_leave.value),
-                            child: Transform.scale(
-                              scale: lerpDouble(
-                                1,
-                                AppMotion.subtleScale,
-                                _leave.value,
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Offstage(
+                    offstage: !_isVisible,
+                    child: Semantics(
+                      liveRegion: _isRefreshing,
+                      label: _isRefreshing
+                          ? MaterialLocalizations.of(context)
+                                .refreshIndicatorSemanticLabel
+                          : null,
+                      child: Center(
+                        child: AnimatedBuilder(
+                          animation: _motion,
+                          builder: (context, _) => Transform.translate(
+                            offset: Offset(
+                              0,
+                              lerpDouble(
+                                -AppRefreshBadge.size,
+                                _restingTop,
+                                Curves.easeOutCubic.transform(_pull.value),
                               )!,
-                              child: AppRefreshBadge(
-                                pull: _pull.value,
-                                drive: _drive,
+                            ),
+                            child: Opacity(
+                              opacity:
+                                  1 - AppMotion.easeOut.transform(_leave.value),
+                              child: Transform.scale(
+                                scale: lerpDouble(
+                                  1,
+                                  AppMotion.subtleScale,
+                                  _leave.value,
+                                )!,
+                                child: AppRefreshBadge(
+                                  pull: _pull.value,
+                                  drive: _drive,
+                                ),
                               ),
                             ),
                           ),
@@ -214,8 +240,8 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator>
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
