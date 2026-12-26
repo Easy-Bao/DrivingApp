@@ -12,6 +12,7 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/backup_rules"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:label="RideCo"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
