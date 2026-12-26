@@ -5,7 +5,9 @@ import 'package:driver/src/features/credits/domain/entities/credit_entry.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_summary.dart';
 import 'package:driver/src/features/credits/domain/entities/credit_top_up.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart';
 
 class const CreditBalanceSummary({
   super.key,
@@ -235,6 +237,12 @@ class const CreditEntryTile({super.key, required this.entry})
         : isPenalty
         ? colorScheme.error
         : colorScheme.onSurface;
+    final customAsset = switch (entry.kind) {
+      CreditEntryKind.bookingFee => _CreditSvgAssets.booking,
+      CreditEntryKind.welcome => _CreditSvgAssets.welcome,
+      CreditEntryKind.topUp => _CreditSvgAssets.topUp,
+      _ => null,
+    };
     final (iconData, iconBg, iconFg) = isCredit
         ? (
             entry.kind == CreditEntryKind.topUp
@@ -267,7 +275,12 @@ class const CreditEntryTile({super.key, required this.entry})
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AppIconTile(iconData, color: iconFg, backgroundColor: iconBg),
+            AppIconTile(
+              iconData,
+              color: iconFg,
+              backgroundColor: iconBg,
+              picture: customAsset == null ? null : _CreditSvgIcon(customAsset),
+            ),
             const SizedBox(width: AppSpacing.lg),
             Expanded(
               child: Column(
@@ -373,6 +386,9 @@ class const CreditTopUpTile({super.key, required this.topUp})
                   statusIcon,
                   color: badgeFg,
                   backgroundColor: badgeBg,
+                  picture: topUp.status == CreditTopUpStatus.approved
+                      ? const _CreditSvgIcon(_CreditSvgAssets.success)
+                      : null,
                 ),
                 const SizedBox(width: AppSpacing.lg),
                 Expanded(
@@ -462,4 +478,37 @@ class const CreditTopUpTile({super.key, required this.topUp})
       ),
     );
   }
+}
+
+abstract final class _CreditSvgAssets {
+  static const success = 'assets/credits/credits-success-icon.svg';
+  static const booking = 'assets/credits/credits-booking-icon.svg';
+  static const welcome = 'assets/credits/credits-welcome-icon.svg';
+  static const topUp = 'assets/credits/credits-topup-icon.svg';
+}
+
+class const _CreditSvgIcon(this.asset) extends StatelessWidget {
+  static const _iconSize = 30.0;
+
+  final String asset;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: SvgPicture(
+        _CachedCreditSvgLoader(asset),
+        width: _iconSize,
+        height: _iconSize,
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
+        renderingStrategy: RenderingStrategy.raster,
+      ),
+    );
+  }
+}
+
+class const _CachedCreditSvgLoader(super.asset) extends AssetBytesLoader {
+  @override
+  Future<ByteData> loadBytes(BuildContext? context) =>
+      svg.cache.putIfAbsent(cacheKey(context), () => super.loadBytes(context));
 }

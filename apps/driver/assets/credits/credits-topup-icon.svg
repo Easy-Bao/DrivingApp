@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <defs>
+    <!-- Soft contact shadow -->
+    <radialGradient id="walletShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#064E3B" stop-opacity="0.28"/>
+      <stop offset="65%" stop-color="#064E3B" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#064E3B" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Wallet back flap -->
+    <linearGradient id="walletBack" x1="20" y1="28" x2="88" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+
+    <!-- Main emerald wallet body -->
+    <linearGradient id="walletBody" x1="18" y1="36" x2="96" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="48%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+
+    <!-- Wallet clasp tab -->
+    <linearGradient id="claspGrad" x1="66" y1="56" x2="100" y2="78" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#065F46"/>
+    </linearGradient>
+
+    <!-- Gold coin / plus badge -->
+    <linearGradient id="coinGold" x1="72" y1="16" x2="104" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="50%" stop-color="#FACC15"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Grounded shadow -->
+  <ellipse cx="56" cy="104" rx="36" ry="6" fill="url(#walletShadow)"/>
+
+  <!-- Back wallet fold peeking at top -->
+  <rect x="20" y="30" width="66" height="24" rx="9" fill="url(#walletBack)"/>
+
+  <!-- Crisp cream credit card / note peeking inside wallet -->
+  <rect x="26" y="34" width="54" height="16" rx="5" fill="#FEF3C7" stroke="#F59E0B" stroke-opacity="0.35" stroke-width="1.2"/>
+
+  <!-- Main emerald wallet front shell -->
+  <rect x="16" y="40" width="80" height="56" rx="14" fill="url(#walletBody)"/>
+
+  <!-- Top-left specular rim highlight -->
+  <path d="M 24 44.5 H 86" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="2.4" stroke-linecap="round"/>
+
+  <!-- Subtle bottom-edge 3D shading -->
+  <path d="M 16 82 V 82 C 16 89.7 22.3 96 30 96 H 82 C 89.7 96 96 89.7 96 82 V 82 C 96 86.5 90 91 82 91 H 30 C 22 91 16 86.5 16 82 Z" fill="#064E3B" opacity="0.22"/>
+
+  <!-- Right-side magnetic clasp flap -->
+  <rect x="68" y="57" width="32" height="22" rx="11" fill="url(#claspGrad)"/>
+  <circle cx="80" cy="68" r="5" fill="#FEF08A"/>
+  <circle cx="80" cy="68" r="2.2" fill="#D97706"/>
+
+  <!-- Top-right gold "+ Top up" coin badge -->
+  <circle cx="88" cy="34" r="18.5" fill="#FFFFFF"/>
+  <circle cx="88" cy="34" r="15.5" fill="url(#coinGold)"/>
+  <!-- Crisp white plus sign -->
+  <path d="M 88 26.5 V 41.5 M 80.5 34 H 95.5" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round"/>
+</svg>

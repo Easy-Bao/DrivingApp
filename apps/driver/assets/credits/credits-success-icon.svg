@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <defs>
+    <!-- Soft contact shadow -->
+    <radialGradient id="succShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#064E3B" stop-opacity="0.28"/>
+      <stop offset="65%" stop-color="#064E3B" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#064E3B" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 3D emerald rim thickness -->
+    <linearGradient id="succRim" x1="22" y1="20" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="55%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#065F46"/>
+    </linearGradient>
+
+    <!-- Main emerald-green badge face -->
+    <linearGradient id="succFace" x1="24" y1="18" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="48%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Grounded shadow -->
+  <ellipse cx="60" cy="104.5" rx="32" ry="6" fill="url(#succShadow)"/>
+
+  <!-- 3D depth edge -->
+  <circle cx="60" cy="60" r="42" fill="url(#succRim)"/>
+
+  <!-- Front emerald disc -->
+  <circle cx="60" cy="56" r="42" fill="url(#succFace)"/>
+
+  <!-- Top-left specular highlight arc -->
+  <path d="M 25.5 47 A 36.5 36.5 0 0 1 83 26" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+
+  <!-- Subtle inner recessed ring -->
+  <circle cx="60" cy="56" r="34" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.6" fill="none"/>
+
+  <!-- Embossed checkmark drop shadow -->
+  <path d="M 41 58.2 L 54.5 71.7 L 80 44.2" stroke="#065F46" stroke-opacity="0.42" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+  <!-- Crisp white checkmark -->
+  <path d="M 41 55.8 L 54.5 69.3 L 80 41.8" stroke="#FFFFFF" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

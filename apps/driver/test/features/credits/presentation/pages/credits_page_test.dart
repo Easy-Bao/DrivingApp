@@ -8,10 +8,12 @@ import 'package:driver/src/features/credits/domain/repositories/credits_reposito
 import 'package:driver/src/features/credits/presentation/bloc/credits_cubit.dart';
 import 'package:driver/src/features/credits/presentation/pages/credits_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart';
 
 class _MockCreditsRepository extends Mock implements CreditsRepository {}
 
@@ -225,5 +227,129 @@ void main() {
     expect(find.text('Cancellation penalty'), findsOneWidget);
     expect(find.text('−10'), findsOneWidget);
     expect(find.text('Balance −6'), findsOneWidget);
+    expect(find.byType(SvgPicture), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is AppIcon && widget.icon == AppIcons.alertTriangle,
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('renders custom SVG icons without tint for mapped credit rows', (
+    tester,
+  ) async {
+    final repository = _MockCreditsRepository();
+    when(repository.fetchSummary).thenAnswer(
+      (_) async => const Ok(
+        CreditSummary(balance: 295, bookingFee: 5, canTakeBookings: true),
+      ),
+    );
+    when(repository.fetchTopUps).thenAnswer(
+      (_) async => Ok([
+        CreditTopUp(
+          id: 1,
+          reference: 'TU-APPR0001',
+          amount: 200,
+          priceCentavos: 16800,
+          status: CreditTopUpStatus.approved,
+          createdAt: DateTime.utc(2026, 12, 16, 9),
+        ),
+        CreditTopUp(
+          id: 2,
+          reference: 'TU-PEND0002',
+          amount: 100,
+          priceCentavos: 8400,
+          status: CreditTopUpStatus.pending,
+          createdAt: DateTime.utc(2026, 12, 16, 8),
+        ),
+        CreditTopUp(
+          id: 3,
+          reference: 'TU-REJ0003',
+          amount: 50,
+          priceCentavos: 4200,
+          status: CreditTopUpStatus.rejected,
+          createdAt: DateTime.utc(2026, 12, 16, 7),
+          rejectionReason: 'Invalid receipt',
+        ),
+      ]),
+    );
+    when(repository.fetchEntries).thenAnswer(
+      (_) async => Ok(
+        CreditEntryPage(
+          entries: [
+            CreditEntry(
+              id: 4,
+              kind: CreditEntryKind.topUp,
+              amount: 200,
+              balanceAfter: 295,
+              createdAt: DateTime.utc(2026, 12, 16, 9),
+              topUpReference: 'TU-APPR0001',
+            ),
+            CreditEntry(
+              id: 3,
+              kind: CreditEntryKind.bookingFee,
+              amount: -5,
+              balanceAfter: 95,
+              createdAt: DateTime.utc(2026, 12, 16, 8),
+              bookingReference: 'RIDE-1234',
+            ),
+            CreditEntry(
+              id: 2,
+              kind: CreditEntryKind.welcome,
+              amount: 100,
+              balanceAfter: 100,
+              createdAt: DateTime.utc(2026, 12, 15, 8),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    await _pumpPage(tester, repository);
+
+    final renderedAssets = <String>{};
+    void collectVisibleSvgs() {
+      for (final svg in tester.widgetList<SvgPicture>(
+        find.byType(SvgPicture),
+      )) {
+        expect(svg.colorFilter, isNull);
+        expect(svg.width, 30);
+        expect(svg.height, 30);
+        expect(svg.fit, BoxFit.contain);
+        final loader = svg.bytesLoader as AssetBytesLoader;
+        renderedAssets.add(loader.assetName);
+      }
+    }
+
+    collectVisibleSvgs();
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is AppIcon && widget.icon == AppIcons.clock,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is AppIcon && widget.icon == AppIcons.alertCircle,
+      ),
+      findsOneWidget,
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('Welcome credits'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    collectVisibleSvgs();
+
+    expect(renderedAssets, {
+      'assets/credits/credits-success-icon.svg',
+      'assets/credits/credits-topup-icon.svg',
+      'assets/credits/credits-booking-icon.svg',
+      'assets/credits/credits-welcome-icon.svg',
+    });
+    expect(tester.takeException(), isNull);
   });
 }
