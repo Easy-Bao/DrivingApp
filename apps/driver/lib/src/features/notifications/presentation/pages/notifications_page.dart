@@ -7,10 +7,13 @@ import 'package:driver/src/features/notifications/domain/entities/lost_item_requ
 import 'package:driver/src/features/notifications/presentation/bloc/notifications_cubit.dart';
 import 'package:driver/src/features/notifications/presentation/bloc/notifications_state.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart';
 
 class const NotificationsPage({super.key, this.now, this.onOpenNotification})
     extends StatelessWidget {
@@ -320,7 +323,8 @@ class const _NotificationRow({
     final unread = !notification.isRead;
     final interactive = unread || hasDestination;
     final isAnnouncement = notification.type == 'announcement';
-    final isHighlighted = unread && !isAnnouncement;
+    final customAsset = _notificationSvgAsset(notification);
+    final isHighlighted = unread && !isAnnouncement && customAsset == null;
     return Semantics(
       button: interactive,
       label: unread ? 'Unread' : null,
@@ -346,7 +350,9 @@ class const _NotificationRow({
                           AppIllustration.announcement,
                           height: 36,
                         )
-                      : null,
+                      : customAsset == null
+                      ? null
+                      : _NotificationSvgIcon(customAsset),
                 ),
                 const SizedBox(width: AppSpacing.lg),
                 Expanded(
@@ -395,6 +401,43 @@ IconData _notificationIcon(String type) => switch (type) {
   'document' => AppIcons.fileText,
   _ => AppIcons.bell,
 };
+
+String? _notificationSvgAsset(DriverNotification notification) {
+  final title = notification.title.trim().toLowerCase();
+  return switch (notification.type) {
+    'document' when title.contains('approved') =>
+      'assets/notifications/document-approved-icon.svg',
+    'credit_top_up' when title.contains('approved') && !title.contains('not') =>
+      'assets/credits/credits-topup-icon.svg',
+    _ => null,
+  };
+}
+
+class const _NotificationSvgIcon(this.asset) extends StatelessWidget {
+  static const _iconSize = 30.0;
+
+  final String asset;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: SvgPicture(
+        _CachedNotificationSvgLoader(asset),
+        width: _iconSize,
+        height: _iconSize,
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
+        renderingStrategy: RenderingStrategy.raster,
+      ),
+    );
+  }
+}
+
+class const _CachedNotificationSvgLoader(super.asset) extends AssetBytesLoader {
+  @override
+  Future<ByteData> loadBytes(BuildContext? context) =>
+      svg.cache.putIfAbsent(cacheKey(context), () => super.loadBytes(context));
+}
 
 class const _NotificationsLoadingSkeleton() extends StatelessWidget {
   @override

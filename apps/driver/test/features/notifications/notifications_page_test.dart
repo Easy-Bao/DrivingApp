@@ -6,10 +6,12 @@ import 'package:driver/src/features/notifications/presentation/bloc/notification
 import 'package:driver/src/features/notifications/presentation/bloc/notifications_state.dart';
 import 'package:driver/src/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foundation/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart';
 
 class _MockRepository extends Mock implements NotificationsRepository {
   _MockRepository() {
@@ -142,6 +144,74 @@ void main() {
       AppIllustration.announcement,
     );
   });
+
+  testWidgets(
+    'shows custom SVG icons for approved documents and approved top ups only',
+    (tester) async {
+      await show(tester, [
+        DriverNotification(
+          id: 10,
+          title: 'Document approved',
+          body: 'Your vehicle photo was approved.',
+          type: 'document',
+          isRead: false,
+          createdAt: DateTime(2026, 12, 3, 14),
+        ),
+        DriverNotification(
+          id: 11,
+          title: 'Top up approved',
+          body: '50 credits were added for top up TU-AEPM3ZQS.',
+          type: 'credit_top_up',
+          isRead: true,
+          createdAt: DateTime(2026, 12, 3, 13),
+        ),
+        DriverNotification(
+          id: 12,
+          title: 'Document rejected',
+          body: 'Upload clearer vehicle papers.',
+          type: 'document',
+          isRead: true,
+          createdAt: DateTime(2026, 12, 3, 12),
+        ),
+        DriverNotification(
+          id: 13,
+          title: 'Top up not approved',
+          body: 'Receipt could not be verified.',
+          type: 'credit_top_up',
+          isRead: true,
+          createdAt: DateTime(2026, 12, 3, 11),
+        ),
+      ]);
+
+      final renderedAssets = <String>{};
+      for (final svg in tester.widgetList<SvgPicture>(
+        find.byType(SvgPicture),
+      )) {
+        expect(svg.colorFilter, isNull);
+        expect(svg.width, 30);
+        expect(svg.height, 30);
+        expect(svg.fit, BoxFit.contain);
+        renderedAssets.add((svg.bytesLoader as AssetBytesLoader).assetName);
+      }
+      expect(renderedAssets, {
+        'assets/notifications/document-approved-icon.svg',
+        'assets/credits/credits-topup-icon.svg',
+      });
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is AppIcon && widget.icon == AppIcons.fileText,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is AppIcon && widget.icon == AppIcons.wallet,
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('groups notifications into today and earlier', (tester) async {
     await show(tester, [

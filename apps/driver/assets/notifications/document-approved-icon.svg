@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <defs>
+    <!-- Soft contact shadow -->
+    <radialGradient id="docAppShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0B0C0F" stop-opacity="0.26"/>
+      <stop offset="65%" stop-color="#0B0C0F" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#0B0C0F" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 3D paper depth rim -->
+    <linearGradient id="docAppEdge" x1="22" y1="16" x2="92" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#CBD5E1"/>
+      <stop offset="60%" stop-color="#94A3B8"/>
+      <stop offset="100%" stop-color="#64748B"/>
+    </linearGradient>
+
+    <!-- Crisp off-white paper front face -->
+    <linearGradient id="docAppFace" x1="22" y1="14" x2="90" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="58%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+
+    <!-- Folded corner flap -->
+    <linearGradient id="docAppFold" x1="65" y1="14" x2="91" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+
+    <!-- Matte charcoal top accent bar -->
+    <linearGradient id="docAppAccent" x1="31" y1="34" x2="56" y2="41" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4B5058"/>
+      <stop offset="100%" stop-color="#272A30"/>
+    </linearGradient>
+
+    <!-- Emerald approved checkmark badge -->
+    <linearGradient id="docAppBadge" x1="72" y1="66" x2="108" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="50%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Grounded shadow -->
+  <ellipse cx="58" cy="105" rx="34" ry="5.5" fill="url(#docAppShadow)"/>
+
+  <!-- Document shifted slightly left to balance the emerald approved badge -->
+  <g transform="translate(-4, 0)">
+    <!-- 3D paper depth base -->
+    <path d="
+      M 33 17.5
+      H 69.5
+      L 95 43
+      V 90.5
+      C 95 96.3 90.3 101 84.5 101
+      H 33
+      C 27.2 101 22.5 96.3 22.5 90.5
+      V 28
+      C 22.5 22.2 27.2 17.5 33 17.5 Z"
+      fill="url(#docAppEdge)"/>
+
+    <!-- Main front paper sheet -->
+    <path d="
+      M 33 14
+      H 69.5
+      L 95 39.5
+      V 87
+      C 95 92.8 90.3 97.5 84.5 97.5
+      H 33
+      C 27.2 97.5 22.5 92.8 22.5 87
+      V 24.5
+      C 22.5 18.7 27.2 14 33 14 Z"
+      fill="url(#docAppFace)"/>
+
+    <!-- Soft shadow cast under folded corner -->
+    <path d="M 69.5 39.5 H 95 V 44 H 74 C 71.2 44 69.5 42.3 69.5 39.5 Z" fill="#64748B" opacity="0.22"/>
+
+    <!-- Folded top-right corner flap -->
+    <path d="
+      M 69.5 14
+      L 95 39.5
+      H 77.5
+      C 73.1 39.5 69.5 35.9 69.5 31.5 Z"
+      fill="url(#docAppFold)"/>
+
+    <!-- Top matte-charcoal header bar -->
+    <rect x="35" y="34" width="24" height="7" rx="3.5" fill="url(#docAppAccent)"/>
+
+    <!-- Clean document text lines -->
+    <rect x="35" y="50" width="46" height="5.6" rx="2.8" fill="#94A3B8"/>
+    <rect x="35" y="63" width="38" height="5.6" rx="2.8" fill="#CBD5E1"/>
+    <rect x="35" y="76" width="28" height="5.6" rx="2.8" fill="#CBD5E1"/>
+  </g>
+
+  <!-- Emerald-green approved checkmark badge at bottom-right -->
+  <circle cx="88" cy="82" r="22" fill="#FFFFFF"/>
+  <circle cx="88" cy="82" r="18.2" fill="url(#docAppBadge)"/>
+  <path d="M 79.5 82.5 L 85.2 88.2 L 96.8 76.2" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

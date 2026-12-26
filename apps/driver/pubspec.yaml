@@ -86,3 +86,7 @@ flutter:
       transformers:
         - package: vector_graphics_compiler
           args: ['--no-optimize-overdraw']
+    - path: assets/notifications/
+      transformers:
+        - package: vector_graphics_compiler
+          args: ['--no-optimize-overdraw']
