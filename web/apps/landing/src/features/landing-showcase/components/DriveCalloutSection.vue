@@ -45,7 +45,7 @@ const EASE = [0.22, 1, 0.36, 1] as const
           </div>
 
           <motion.div
-            :initial="{ opacity: 0, x: -48 }"
+            :initial="{ opacity: 0, x: 48 }"
             :while-in-view="{ opacity: 1, x: 0 }"
             :viewport="{ once: true, amount: 0.4 }"
             :transition="{ duration: 0.8, delay: 0.15, ease: EASE }"

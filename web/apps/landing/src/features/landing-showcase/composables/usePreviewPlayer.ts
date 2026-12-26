@@ -1,42 +1,42 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
-import {
-  PREVIEW_BEATS,
-  PREVIEW_STEPS,
-  type PreviewBeat,
-  type PreviewStep,
-  type PreviewStepId,
-} from '@/features/landing-showcase/data/appPreview'
+import type { PreviewScript } from '@/features/landing-showcase/data/previewScript'
 
-function beatAt(index: number): PreviewBeat {
-  const beat = PREVIEW_BEATS[index]
-  if (!beat) throw new RangeError(`Unknown app preview beat ${index}`)
-  return beat
-}
+export function usePreviewPlayer<StepId extends string, BeatId extends string>(
+  script: PreviewScript<StepId, BeatId>,
+  isVisible: Readonly<Ref<boolean>>,
+  startsStill = false,
+) {
+  const { steps, beats } = script
 
-function stepOf(id: PreviewStepId): PreviewStep {
-  const step = PREVIEW_STEPS.find((candidate) => candidate.id === id)
-  if (!step) throw new RangeError(`Unknown app preview step ${id}`)
-  return step
-}
+  function beatAt(index: number) {
+    const beat = beats[index]
+    if (!beat) throw new RangeError(`Unknown app preview beat ${index}`)
+    return beat
+  }
 
-function firstBeatOf(id: PreviewStepId): number {
-  return PREVIEW_BEATS.findIndex((beat) => beat.step === id)
-}
+  function stepOf(id: StepId) {
+    const step = steps.find((candidate) => candidate.id === id)
+    if (!step) throw new RangeError(`Unknown app preview step ${id}`)
+    return step
+  }
 
-function restBeatOf(id: PreviewStepId): number {
-  const { restBeat } = stepOf(id)
-  return PREVIEW_BEATS.findIndex((beat) => beat.id === restBeat)
-}
+  function firstBeatOf(id: StepId): number {
+    return beats.findIndex((beat) => beat.step === id)
+  }
 
-export function useAppPreview(isVisible: Readonly<Ref<boolean>>, startsStill = false) {
-  const beatIndex = ref(startsStill ? restBeatOf('fare') : 0)
+  function restBeatOf(id: StepId): number {
+    const { restBeat } = stepOf(id)
+    return beats.findIndex((beat) => beat.id === restBeat)
+  }
+
+  const beatIndex = ref(startsStill ? restBeatOf(beatAt(0).step) : 0)
   const isPlaying = ref(!startsStill)
   const isRunning = computed(() => isPlaying.value && isVisible.value)
 
   const beat = computed(() => beatAt(beatIndex.value))
   const step = computed(() => stepOf(beat.value.step))
   const progress = computed(() => {
-    const stepBeats = PREVIEW_BEATS.filter((candidate) => candidate.step === step.value.id)
+    const stepBeats = beats.filter((candidate) => candidate.step === step.value.id)
     const total = stepBeats.reduce((sum, candidate) => sum + candidate.duration, 0)
     const before = stepBeats
       .slice(0, beatIndex.value - firstBeatOf(step.value.id))
@@ -62,7 +62,7 @@ export function useAppPreview(isVisible: Readonly<Ref<boolean>>, startsStill = f
   function resume() {
     clear()
     startedAt = performance.now()
-    timer = setTimeout(() => show((beatIndex.value + 1) % PREVIEW_BEATS.length), remaining)
+    timer = setTimeout(() => show((beatIndex.value + 1) % beats.length), remaining)
   }
 
   function show(index: number) {
@@ -72,7 +72,7 @@ export function useAppPreview(isVisible: Readonly<Ref<boolean>>, startsStill = f
     if (isRunning.value) resume()
   }
 
-  function showStep(id: PreviewStepId) {
+  function showStep(id: StepId) {
     show(isPlaying.value ? firstBeatOf(id) : restBeatOf(id))
   }
 

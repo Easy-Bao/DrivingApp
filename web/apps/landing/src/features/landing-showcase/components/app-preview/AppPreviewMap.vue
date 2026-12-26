@@ -3,10 +3,11 @@ import { computed } from 'vue'
 import baoBaoMarker from '@web/ui/assets/vehicles/bao-bao-marker.svg'
 import tricycleMarker from '@web/ui/assets/vehicles/tricycle-marker.svg'
 import AppPreviewPin from '@/features/landing-showcase/components/app-preview/AppPreviewPin.vue'
-import { PREVIEW_TRIP, type PreviewBeatId } from '@/features/landing-showcase/data/appPreview'
+import { PREVIEW_TRIP } from '@/features/landing-showcase/data/appPreview'
 
 const props = defineProps<{
-  beat: PreviewBeatId
+  beat: string
+  isDriverView?: boolean
 }>()
 
 const APPROACH = 'M80 262 L75.6 140 Q75 124.6 90 123.6 L104 122.5'
@@ -19,7 +20,7 @@ const leg = computed(() => {
   if (props.beat === 'leaving' || props.beat === 'nearing') return 'trip'
   return 'waiting'
 })
-const showsOtherDrivers = computed(() => leg.value === 'waiting')
+const showsOtherDrivers = computed(() => leg.value === 'waiting' && !props.isDriverView)
 </script>
 
 <template>

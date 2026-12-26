@@ -1,0 +1,8 @@
+export { default as DriverAppBenefits } from '@/features/driver-partner/components/DriverAppBenefits.vue'
+export { default as DriverHero } from '@/features/driver-partner/components/DriverHero.vue'
+export { default as DriverQuestions } from '@/features/driver-partner/components/DriverQuestions.vue'
+export { default as DriverReasons } from '@/features/driver-partner/components/DriverReasons.vue'
+export { default as DriverRequirements } from '@/features/driver-partner/components/DriverRequirements.vue'
+export { default as DriverSignUp } from '@/features/driver-partner/components/DriverSignUp.vue'
+export { default as DriverSteps } from '@/features/driver-partner/components/DriverSteps.vue'
+export { default as DriverVehicles } from '@/features/driver-partner/components/DriverVehicles.vue'

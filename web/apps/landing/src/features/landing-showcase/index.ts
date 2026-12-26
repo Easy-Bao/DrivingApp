@@ -1,5 +1,6 @@
 export { default as BenefitsSection } from '@/features/landing-showcase/components/BenefitsSection.vue'
 export { default as DriveCalloutSection } from '@/features/landing-showcase/components/DriveCalloutSection.vue'
+export { default as DriverAppPreview } from '@/features/landing-showcase/components/driver-preview/DriverAppPreview.vue'
 export { default as DriverEarningsCalculator } from '@/features/landing-showcase/components/DriverEarningsCalculator.vue'
 export { default as FareTrySection } from '@/features/landing-showcase/components/FareTrySection.vue'
 export { default as FinalCtaSection } from '@/features/landing-showcase/components/FinalCtaSection.vue'

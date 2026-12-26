@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, ref, type EffectScope } from 'vue'
-import { useAppPreview } from '@/features/landing-showcase/composables/useAppPreview'
-import { PREVIEW_BEATS } from '@/features/landing-showcase/data/appPreview'
+import { usePreviewPlayer } from '@/features/landing-showcase/composables/usePreviewPlayer'
+import { PASSENGER_PREVIEW } from '@/features/landing-showcase/data/appPreview'
 
-describe('useAppPreview', () => {
+describe('usePreviewPlayer', () => {
   let scope: EffectScope
 
   beforeEach(() => {
@@ -17,18 +17,18 @@ describe('useAppPreview', () => {
   })
 
   function start(isVisible = ref(true), startsStill = false) {
-    return scope.run(() => useAppPreview(isVisible, startsStill))!
+    return scope.run(() => usePreviewPlayer(PASSENGER_PREVIEW, isVisible, startsStill))!
   }
 
   it('plays every beat in order and starts again', () => {
     const preview = start()
-    const seen = PREVIEW_BEATS.map((beat) => {
+    const seen = PASSENGER_PREVIEW.beats.map((beat) => {
       const id = preview.beat.value.id
       vi.advanceTimersByTime(beat.duration)
       return id
     })
 
-    expect(seen).toEqual(PREVIEW_BEATS.map((beat) => beat.id))
+    expect(seen).toEqual(PASSENGER_PREVIEW.beats.map((beat) => beat.id))
     expect(preview.beat.value.id).toBe('route')
   })
 

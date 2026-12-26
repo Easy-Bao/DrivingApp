@@ -5,6 +5,7 @@ export interface HelpTopic {
   steps?: string[]
   answer?: string
   keywords?: string
+  isAskedBeforeJoining?: boolean
 }
 
 export interface HelpGroup {
@@ -120,6 +121,7 @@ const DRIVER_GROUPS: HelpGroup[] = [
       },
       {
         question: 'Why are my documents still pending?',
+        isAskedBeforeJoining: true,
         answer:
           'Every document is checked before you can drive. Upload clear, current copies. A new upload replaces the pending one of the same type.',
         keywords: 'license registration approval verify rejected',
@@ -137,17 +139,20 @@ const DRIVER_GROUPS: HelpGroup[] = [
     topics: [
       {
         question: 'How do I get paid?',
+        isAskedBeforeJoining: true,
         answer: 'Collect the agreed fare in cash at the end of the trip. You keep all of it.',
         keywords: 'earnings money commission',
       },
       {
         question: 'What are credits?',
+        isAskedBeforeJoining: true,
         answer:
           'Credits pay for your bookings. Each booking you accept uses 5 credits, and new drivers start with 100.',
         keywords: 'balance fee cost',
       },
       {
         question: 'How do I top up credits?',
+        isAskedBeforeJoining: true,
         steps: [
           'Open Account, then Credits, and tap Top up.',
           'Choose from 50 to 5,000 credits.',
@@ -164,6 +169,7 @@ const DRIVER_GROUPS: HelpGroup[] = [
     topics: [
       {
         question: 'What happens if I cancel a ride?',
+        isAskedBeforeJoining: true,
         answer:
           'Cancelling costs 10 credits unless it is for your safety. They are returned if a review clears you.',
         keywords: 'penalty refund no show',
@@ -201,3 +207,7 @@ export const HELP_AUDIENCES: HelpAudience[] = [
   { id: 'passengers', label: 'Passengers', groups: PASSENGER_GROUPS },
   { id: 'drivers', label: 'Drivers', groups: DRIVER_GROUPS },
 ]
+
+export const JOINING_TOPICS: HelpTopic[] = DRIVER_GROUPS.flatMap((group) => group.topics).filter(
+  (topic) => topic.isAskedBeforeJoining,
+)
