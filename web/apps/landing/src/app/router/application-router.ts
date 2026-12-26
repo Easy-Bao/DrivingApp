@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { handleHotUpdate, routes } from 'vue-router/auto-routes'
 
 const DEFAULT_TITLE = 'RideCo'
+const NOT_FOUND_TITLE = 'RideCo — Page not found'
 
 const ROUTE_TITLES: Record<string, string> = {
   '/': 'RideCo — Pagadian Rides',
@@ -39,7 +40,7 @@ applicationRouter.afterEach((to) => {
   if (typeof document === 'undefined') {
     return
   }
-  const mappedTitle = ROUTE_TITLES[to.path]
+  const mappedTitle = to.name === '/[...path]' ? NOT_FOUND_TITLE : ROUTE_TITLES[to.path]
   const routeTitle = to.meta?.title
   document.title =
     mappedTitle ??

@@ -3,6 +3,7 @@ import caughtUp from '../assets/illustrations/caught-up.svg'
 import mapRoute from '../assets/illustrations/map-route.svg'
 import notifications from '../assets/illustrations/notifications.svg'
 import ratings from '../assets/illustrations/ratings.svg'
+import roadClosed from '../assets/illustrations/road-closed.svg'
 import search from '../assets/illustrations/search.svg'
 import secureSignIn from '../assets/illustrations/secure-sign-in.svg'
 import wallet from '../assets/illustrations/wallet.svg'
@@ -14,6 +15,7 @@ export type IllustrationName =
   | 'mapRoute'
   | 'notifications'
   | 'ratings'
+  | 'roadClosed'
   | 'search'
   | 'secureSignIn'
   | 'wallet'
@@ -29,6 +31,7 @@ const SOURCES: Record<IllustrationName, string> = {
   mapRoute,
   notifications,
   ratings,
+  roadClosed,
   search,
   secureSignIn,
   wallet,
