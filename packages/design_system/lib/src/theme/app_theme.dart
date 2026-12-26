@@ -16,6 +16,7 @@ class AppTheme._() {
     final colors = AppColorScheme.main;
     final textTheme = AppTypography.textTheme.apply(
       fontFamily: AppTypography.fontFamily,
+      fontFamilyFallback: AppTypography.fontFamilyFallback,
       package: AppTypography.fontPackage,
       bodyColor: colors.onSurface,
       displayColor: colors.onSurface,
@@ -28,6 +29,7 @@ class AppTheme._() {
       scaffoldBackgroundColor: AppPalette.white,
       canvasColor: AppPalette.white,
       fontFamily: AppTypography.fontFamily,
+      fontFamilyFallback: AppTypography.fontFamilyFallback,
       package: AppTypography.fontPackage,
       textTheme: textTheme,
       extensions: const <ThemeExtension<dynamic>>[AppSemanticColors.defaults],

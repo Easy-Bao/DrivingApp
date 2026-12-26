@@ -63,6 +63,19 @@ void main() {
       expect(theme.textTheme.bodyMedium?.fontFamily, family);
       expect(theme.textTheme.titleLarge?.fontFamily, family);
       expect(theme.appBarTheme.titleTextStyle?.fontFamily, family);
+      const fallback = ['packages/design_system/PesoSign'];
+      expect(theme.textTheme.bodyMedium?.fontFamilyFallback, fallback);
+      expect(theme.textTheme.titleLarge?.fontFamilyFallback, fallback);
+      expect(
+        theme.snackBarTheme.contentTextStyle?.fontFamilyFallback,
+        fallback,
+      );
+      expect(
+        theme.filledButtonTheme.style?.textStyle
+            ?.resolve({})
+            ?.fontFamilyFallback,
+        fallback,
+      );
       expect(theme.snackBarTheme.contentTextStyle?.fontFamily, family);
       expect(
         theme.snackBarTheme.contentTextStyle?.fontWeight,

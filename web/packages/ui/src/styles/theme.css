@@ -33,11 +33,28 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'PesoSign';
+  src: url('../assets/fonts/Peso_Sign_Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+20B1;
+}
+
+@font-face {
+  font-family: 'PesoSign';
+  src: url('../assets/fonts/Peso_Sign_Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+20B1;
+}
+
 @theme {
   --font-sans:
-    'ProductSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell,
-    sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    'ProductSans', 'PesoSign', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
+    Ubuntu, Cantarell, sans-serif;
+  --font-mono:
+    'PesoSign', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --color-neutral-50: #f8fafc;
   --color-neutral-100: #f1f5f9;

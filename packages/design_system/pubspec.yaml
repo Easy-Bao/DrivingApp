@@ -49,6 +49,12 @@ flutter:
     - family: AppIcons
       fonts:
         - asset: assets/fonts/AppIcons.ttf
+    - family: PesoSign
+      fonts:
+        - asset: assets/fonts/Peso_Sign_Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Peso_Sign_Regular.ttf
+          weight: 400
     - family: ProductSans
       fonts:
         - asset: assets/fonts/Product_Sans_Bold_Italic.ttf

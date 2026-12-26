@@ -9,6 +9,7 @@ abstract final class AppFontWeight {
 
 abstract final class AppTypography {
   static const String fontFamily = 'ProductSans';
+  static const List<String> fontFamilyFallback = ['PesoSign'];
   static const String fontPackage = 'design_system';
   static const String resolvedFontFamily = 'packages/$fontPackage/$fontFamily';
 
