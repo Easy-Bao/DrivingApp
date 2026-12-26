@@ -1,69 +1,203 @@
+export type HelpAudienceId = 'passengers' | 'drivers'
+
 export interface HelpTopic {
   question: string
-  answer: string
+  steps?: string[]
+  answer?: string
+  keywords?: string
 }
 
-export const PASSENGER_HELP_TOPICS: HelpTopic[] = [
+export interface HelpGroup {
+  title: string
+  topics: HelpTopic[]
+}
+
+export interface HelpAudience {
+  id: HelpAudienceId
+  label: string
+  groups: HelpGroup[]
+}
+
+const PASSENGER_GROUPS: HelpGroup[] = [
   {
-    question: 'How do I book a ride?',
-    answer:
-      'Set your pickup and destination, choose a fare, and send the request. Drivers nearby can accept your fare or offer another. Pick the offer you want to confirm the ride.',
+    title: 'Booking',
+    topics: [
+      {
+        question: 'How do I book a ride?',
+        steps: [
+          'Set your pickup and destination.',
+          'Check the fare. You can change your offer, add a tip or use a discount.',
+          'Choose a nearby driver and tap Request driver.',
+          'Confirm the ride when the driver accepts.',
+        ],
+        keywords: 'request trip tricycle bao bao tuktuk',
+      },
+      {
+        question: 'How many people can ride together?',
+        answer:
+          'Up to 5. Set the number of passengers before you book, and the total fare updates with it.',
+        keywords: 'group seats companions family',
+      },
+    ],
   },
   {
-    question: 'How do I pay?',
-    answer:
-      'Pay the driver the agreed fare in cash at the end of the ride. The amount is shown on the trip screen and in your activity.',
+    title: 'Fares and payment',
+    topics: [
+      {
+        question: 'How do I pay?',
+        answer:
+          'Pay your driver in cash at the end of the ride. The agreed fare is on the trip screen and in Activity.',
+        keywords: 'money price cost gcash card receipt',
+      },
+      {
+        question: 'Is there a discount for students, seniors and PWDs?',
+        answer: 'Yes. Set Discount before you book, then show a valid ID to your driver.',
+        keywords: 'fare id student senior citizen disability',
+      },
+    ],
   },
   {
-    question: 'How do I cancel a ride?',
-    answer:
-      'Open the trip screen and tap Cancel. Cancel as early as you can, especially once a driver is on the way.',
+    title: 'Cancellations',
+    topics: [
+      {
+        question: 'How do I cancel a ride?',
+        answer:
+          'Open the trip and tap Cancel ride. Cancelling in the first 2 minutes after a driver accepts does not count against you.',
+        keywords: 'stop change mind',
+      },
+      {
+        question: 'Why is my booking paused?',
+        answer:
+          'Booking pauses for 30 minutes after 3 late cancellations in 24 hours. Each one after that doubles the wait, up to 24 hours.',
+        keywords: 'blocked cannot book cancel',
+      },
+    ],
   },
   {
-    question: 'I left something in the car',
-    answer:
-      'Open the trip in your activity to see the driver and vehicle, then email support with the trip date and time so we can help.',
+    title: 'Safety and lost items',
+    topics: [
+      {
+        question: 'I left something in the vehicle',
+        answer:
+          'Open the trip in Activity and tap Report a lost item. You can do this for 7 days after the trip.',
+        keywords: 'lost forgot phone bag wallet item',
+      },
+      {
+        question: 'How do I report a problem with a driver?',
+        answer:
+          'In an emergency, call 911 first. During a ride, tap Report issue on the trip screen. After a ride, open it in Activity and tap Report an issue.',
+        keywords: 'safety accident harassment complaint unsafe',
+      },
+    ],
   },
   {
-    question: 'How do I report a safety problem?',
-    answer:
-      'In an emergency, call your local emergency number first. Then email support with the trip date and what happened.',
-  },
-  {
-    question: 'How do I change my password or delete my account?',
-    answer: 'Open Account and choose Change password or Delete account.',
+    title: 'Your account',
+    topics: [
+      {
+        question: 'How do I change my password?',
+        answer: 'Open Account and tap Change password.',
+        keywords: 'security sign in login',
+      },
+      {
+        question: 'How do I delete my account?',
+        answer:
+          'Open Account and tap Delete account. Your personal details are removed, and trip records are kept without them.',
+        keywords: 'remove close data',
+      },
+    ],
   },
 ]
 
-export const DRIVER_HELP_TOPICS: HelpTopic[] = [
+const DRIVER_GROUPS: HelpGroup[] = [
   {
-    question: 'How do I start getting ride requests?',
-    answer:
-      'Make sure your documents are approved and your vehicle details are set, then go online from the dashboard. Keep location access on so nearby requests reach you.',
+    title: 'Getting started',
+    topics: [
+      {
+        question: 'How do I start getting ride requests?',
+        answer:
+          'Go online from the Dashboard once your documents are approved and your vehicle information is set. Keep location on so nearby requests reach you.',
+        keywords: 'online offline bookings no rides',
+      },
+      {
+        question: 'Why are my documents still pending?',
+        answer:
+          'Every document is checked before you can drive. Upload clear, current copies. A new upload replaces the pending one of the same type.',
+        keywords: 'license registration approval verify rejected',
+      },
+      {
+        question: 'How do I accept a ride?',
+        answer:
+          'Each request shows the fare and the route. Tap Accept ride or Decline. The ride is yours once the passenger confirms.',
+        keywords: 'request booking offer fare',
+      },
+    ],
   },
   {
-    question: 'How do offers work?',
-    answer:
-      'Each request shows the fare the passenger proposed. Accept it, or offer a different fare. The ride is confirmed when the passenger picks your offer.',
+    title: 'Fares and credits',
+    topics: [
+      {
+        question: 'How do I get paid?',
+        answer: 'Collect the agreed fare in cash at the end of the trip. You keep all of it.',
+        keywords: 'earnings money commission',
+      },
+      {
+        question: 'What are credits?',
+        answer:
+          'Credits pay for your bookings. Each booking you accept uses 5 credits, and new drivers start with 100.',
+        keywords: 'balance fee cost',
+      },
+      {
+        question: 'How do I top up credits?',
+        steps: [
+          'Open Account, then Credits, and tap Top up.',
+          'Choose from 50 to 5,000 credits.',
+          'Scan the QR code with your bank app, or transfer to the bank account shown.',
+          'Upload your payment screenshot and tap Send for review.',
+        ],
+        answer: 'Your credits are added once the payment is confirmed.',
+        keywords: 'buy load pay bank receipt',
+      },
+    ],
   },
   {
-    question: 'How do I get paid?',
-    answer:
-      'Collect the agreed fare in cash at the end of the trip and keep all of it. Each booking you accept uses credits, which you can top up from Credits.',
+    title: 'Cancellations',
+    topics: [
+      {
+        question: 'What happens if I cancel a ride?',
+        answer:
+          'Cancelling costs 10 credits unless it is for your safety. They are returned if a review clears you.',
+        keywords: 'penalty refund no show',
+      },
+    ],
   },
   {
-    question: 'Why are my documents still pending?',
-    answer:
-      'Documents are checked before you can drive. Upload clear, current copies; a new upload replaces the pending one of the same type.',
+    title: 'Safety',
+    topics: [
+      {
+        question: 'How do I report a problem with a passenger?',
+        answer: 'In an emergency, call 911 first. Then open the trip and tap Report an issue.',
+        keywords: 'safety accident harassment complaint unsafe',
+      },
+    ],
   },
   {
-    question: 'How do I report a safety problem?',
-    answer:
-      'In an emergency, call your local emergency number first. You can also report a passenger from the trip screen, or email support with the trip date and what happened.',
+    title: 'Your account',
+    topics: [
+      {
+        question: 'How do I change my password?',
+        answer: 'Open Account and tap Change password.',
+        keywords: 'security sign in login',
+      },
+      {
+        question: 'How do I delete my account?',
+        answer: 'Finish any trip in progress, then email support.',
+        keywords: 'remove close data',
+      },
+    ],
   },
-  {
-    question: 'How do I change my password or delete my account?',
-    answer:
-      'Open Account and choose Change password. To delete your account, finish any trip in progress, then email support.',
-  },
+]
+
+export const HELP_AUDIENCES: HelpAudience[] = [
+  { id: 'passengers', label: 'Passengers', groups: PASSENGER_GROUPS },
+  { id: 'drivers', label: 'Drivers', groups: DRIVER_GROUPS },
 ]

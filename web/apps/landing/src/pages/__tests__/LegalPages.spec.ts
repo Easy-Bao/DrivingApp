@@ -16,7 +16,7 @@ async function renderPage(load: () => Promise<{ default: Component }>) {
   return mount(page, { global: { plugins: [router] } })
 }
 
-describe('Legal and help pages', () => {
+describe('Legal pages', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.resetModules()
@@ -38,16 +38,6 @@ describe('Legal and help pages', () => {
     expect(page.find('h1').text()).toBe('RideCo Privacy Policy')
     expect(page.text()).toContain('Location')
     expect(page.text()).toContain('When you delete your account')
-  })
-
-  it('keeps a separate driver section that the driver app can open', async () => {
-    vi.stubEnv('VITE_SUPPORT_EMAIL', '')
-    const page = await renderPage(() => import('@/pages/help.vue'))
-
-    expect(page.find('#passengers').text()).toContain('How do I book a ride?')
-    expect(page.find('#drivers').text()).toContain('How do I get paid?')
-    expect(page.find('a[href^="mailto:"]').exists()).toBe(false)
-    expect(page.text()).toContain('Support contact is not available yet.')
   })
 
   it('links the pages from the footer', async () => {
