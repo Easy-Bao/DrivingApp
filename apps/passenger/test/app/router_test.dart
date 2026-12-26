@@ -13,6 +13,21 @@ import 'package:passenger/src/features/saved_places/saved_places_routes.dart';
 import 'package:passenger/src/features/settings/settings_routes.dart';
 
 void main() {
+  testWidgets('ignores the first page requested by another app', (
+    tester,
+  ) async {
+    tester.platformDispatcher.defaultRouteNameTestValue = '/auth/signup';
+    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+
+    final router = createAppRouter(debugLogDiagnostics: false);
+    addTearDown(router.dispose);
+
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      HomeRoutes.fullHomePath,
+    );
+  });
+
   test('registers all passenger routes with unique paths across feature libraries', () {
     final allPaths = <String>[];
     final allNames = <String>[];

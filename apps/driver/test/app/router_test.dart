@@ -13,6 +13,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
+  testWidgets('ignores the first page requested by another app', (
+    tester,
+  ) async {
+    tester.platformDispatcher.defaultRouteNameTestValue = '/auth/signup';
+    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+
+    final router = createAppRouter(debugLogDiagnostics: false);
+    addTearDown(router.dispose);
+
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      AuthRoutes.signinPath,
+    );
+  });
+
   test('registers all driver routes with unique paths across feature libraries', () {
     final allPaths = <String>[];
     final allNames = <String>[];

@@ -31,6 +31,7 @@ GoRouter createAppRouter({
   bool debugLogDiagnostics = kDebugMode,
 }) => GoRouter(
   initialLocation: initialLocation,
+  overridePlatformDefaultLocation: true,
   routes: driverAppRoutes,
   observers: observers,
   debugLogDiagnostics: debugLogDiagnostics,
