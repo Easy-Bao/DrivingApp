@@ -201,6 +201,14 @@ void main() {
           isRead: true,
           createdAt: DateTime(2026, 12, 3, 10),
         ),
+        DriverNotification(
+          id: 16,
+          title: 'Your passenger',
+          body: 'I am near the gate.',
+          type: 'chat',
+          isRead: false,
+          createdAt: DateTime(2026, 12, 3, 9, 30),
+        ),
       ]);
 
       final assetCounts = <String, int>{};
@@ -218,6 +226,7 @@ void main() {
         'assets/notifications/document-approved-icon.svg': 1,
         'assets/notifications/document-rejected-icon.svg': 2,
         'assets/credits/credits-topup-icon.svg': 1,
+        'assets/notifications/passenger-message-icon.svg': 1,
       });
       expect(
         find.byWidgetPredicate(

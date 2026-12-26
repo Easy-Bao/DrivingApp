@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <defs>
+    <!-- Soft contact shadow -->
+    <radialGradient id="pmShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0B0C0F" stop-opacity="0.28"/>
+      <stop offset="65%" stop-color="#0B0C0F" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0B0C0F" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Matte charcoal avatar disc depth -->
+    <linearGradient id="avRim" x1="16" y1="26" x2="86" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B4048"/>
+      <stop offset="100%" stop-color="#141619"/>
+    </linearGradient>
+
+    <!-- Matte charcoal avatar disc face -->
+    <linearGradient id="avFace" x1="18" y1="24" x2="84" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5E646E"/>
+      <stop offset="50%" stop-color="#353940"/>
+      <stop offset="100%" stop-color="#1E2126"/>
+    </linearGradient>
+
+    <!-- Soft off-white passenger silhouette -->
+    <linearGradient id="personGrad" x1="36" y1="42" x2="66" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#DCE2EA"/>
+    </linearGradient>
+
+    <!-- Coral-red speech bubble -->
+    <linearGradient id="bubbleGrad" x1="58" y1="14" x2="108" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F66354"/>
+      <stop offset="52%" stop-color="#F24B3B"/>
+      <stop offset="100%" stop-color="#B82518"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Grounded shadow -->
+  <ellipse cx="52" cy="105" rx="34" ry="5.8" fill="url(#pmShadow)"/>
+
+  <!-- === PASSENGER AVATAR DISC (shifted left-down to balance chat bubble) === -->
+  <circle cx="49" cy="64" r="37" fill="url(#avRim)"/>
+  <circle cx="49" cy="60.5" r="37" fill="url(#avFace)"/>
+
+  <!-- Top-left rim sheen -->
+  <path d="M 19 49 A 32.5 32.5 0 0 1 61 30.5" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+
+  <!-- Clipped clean passenger head & shoulders silhouette -->
+  <clipPath id="avClip">
+    <circle cx="49" cy="60.5" r="37"/>
+  </clipPath>
+  <g clip-path="url(#avClip)">
+    <!-- Shoulders -->
+    <path d="M 21 96 C 21 78 33.5 70 49 70 C 64.5 70 77 78 77 96 Z" fill="url(#personGrad)"/>
+    <!-- Head -->
+    <circle cx="49" cy="52.5" r="13.2" fill="url(#personGrad)"/>
+    <!-- Subtle glossy highlight on head -->
+    <ellipse cx="44.5" cy="47.5" rx="4.2" ry="2.6" transform="rotate(-24 44.5 47.5)" fill="#FFFFFF" opacity="0.85"/>
+  </g>
+
+  <!-- === CORAL-RED MESSAGE BUBBLE (top-right, crisp white border separation) === -->
+  <g>
+    <!-- White separation border -->
+    <path d="
+      M 68 12
+      H 98
+      C 106.8 12 114 19.2 114 28
+      V 40
+      C 114 48.8 106.8 56 98 56
+      H 77.5
+      L 66 64.5
+      C 63.8 66.1 60.8 64.5 60.8 61.8
+      V 52.8
+      C 55.6 50.1 52 45.4 52 40
+      V 28
+      C 52 19.2 59.2 12 68 12 Z"
+      fill="#FFFFFF"/>
+
+    <!-- Coral-red speech bubble body -->
+    <path d="
+      M 68 16
+      H 98
+      C 104.6 16 110 21.4 110 28
+      V 40
+      C 110 46.6 104.6 52 98 52
+      H 76.2
+      L 64.8 60.4
+      V 49.5
+      C 59.6 47.9 56 44.3 56 40
+      V 28
+      C 56 21.4 61.4 16 68 16 Z"
+      fill="url(#bubbleGrad)"/>
+
+    <!-- Subtle top highlight inside bubble -->
+    <path d="M 65 20.5 H 100" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="2.2" stroke-linecap="round"/>
+
+    <!-- Three crisp white message dots -->
+    <circle cx="71.5" cy="34.5" r="3.9" fill="#FFFFFF"/>
+    <circle cx="83" cy="34.5" r="3.9" fill="#FFFFFF"/>
+    <circle cx="94.5" cy="34.5" r="3.9" fill="#FFFFFF"/>
+  </g>
+</svg>
