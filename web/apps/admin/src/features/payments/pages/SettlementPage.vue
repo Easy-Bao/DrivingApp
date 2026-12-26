@@ -71,7 +71,7 @@ async function submitResolution() {
 </script>
 
 <template>
-  <div class="space-y-5 max-w-5xl">
+  <div class="space-y-5">
     <button
       type="button"
       class="inline-flex h-8 items-center gap-1.5 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"

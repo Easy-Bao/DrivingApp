@@ -181,7 +181,7 @@ async function confirmSave() {
 </script>
 
 <template>
-  <div class="space-y-5 max-w-4xl">
+  <div class="space-y-5">
     <PageHeader title="Pricing" />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
@@ -195,7 +195,7 @@ async function confirmSave() {
     >
       <span class="sr-only">Loading pricing…</span>
       <div class="h-4 w-40 rounded bg-neutral-100" aria-hidden="true" />
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" aria-hidden="true">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-hidden="true">
         <div v-for="item in 6" :key="item" class="space-y-2">
           <div class="h-3 w-24 rounded bg-neutral-100" />
           <div class="h-9 w-full rounded-lg bg-neutral-100" />
@@ -219,7 +219,7 @@ async function confirmSave() {
           <p v-if="lastChange" class="text-xs text-neutral-500">{{ lastChange }}</p>
         </div>
 
-        <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-xs">
+        <div class="p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-4 text-xs">
           <div v-for="field in FARE_FIELDS" :key="field.key">
             <label
               :for="`pricing-${field.key}`"

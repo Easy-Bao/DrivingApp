@@ -186,7 +186,7 @@ async function submitPasswordChange() {
 </script>
 
 <template>
-  <div class="space-y-5 max-w-3xl w-full">
+  <div class="space-y-5">
     <PageHeader title="Profile">
       <template #actions>
         <button
@@ -227,8 +227,8 @@ async function submitPasswordChange() {
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-xs">
-        <div class="sm:col-span-2 max-w-sm">
+      <div class="space-y-5 text-xs">
+        <div class="max-w-lg">
           <label for="profile-full-name" class="block font-medium text-neutral-700 mb-1.5">
             Full Name
           </label>
@@ -259,22 +259,25 @@ async function submitPasswordChange() {
             {{ nameError }}
           </p>
         </div>
-        <div>
-          <div class="text-neutral-500">Email</div>
-          <div class="mt-0.5 font-medium text-neutral-900">{{ email }}</div>
-        </div>
-        <div>
-          <div class="text-neutral-500">Phone</div>
-          <div class="mt-0.5 font-medium text-neutral-900 tabular-nums">
-            {{ account?.phone || '—' }}
+
+        <dl class="detail-grid pt-2 border-t border-neutral-100">
+          <div>
+            <dt class="text-neutral-500">Email</dt>
+            <dd class="mt-0.5 font-medium text-neutral-900 wrap-anywhere">{{ email }}</dd>
           </div>
-        </div>
-        <div>
-          <div class="text-neutral-500">Member Since</div>
-          <div class="mt-0.5 font-medium text-neutral-900">
-            {{ account?.joined_at ? formatTimestamp(account.joined_at) : '—' }}
+          <div>
+            <dt class="text-neutral-500">Phone</dt>
+            <dd class="mt-0.5 font-medium text-neutral-900 tabular-nums">
+              {{ account?.phone || '—' }}
+            </dd>
           </div>
-        </div>
+          <div>
+            <dt class="text-neutral-500">Member Since</dt>
+            <dd class="mt-0.5 font-medium text-neutral-900">
+              {{ account?.joined_at ? formatTimestamp(account.joined_at) : '—' }}
+            </dd>
+          </div>
+        </dl>
       </div>
 
       <div class="pt-4 border-t border-neutral-100 flex justify-end">

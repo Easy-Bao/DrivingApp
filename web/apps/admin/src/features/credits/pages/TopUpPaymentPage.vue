@@ -202,7 +202,7 @@ async function executeSave() {
 </script>
 
 <template>
-  <div class="space-y-5 max-w-4xl">
+  <div class="space-y-5">
     <PageHeader title="Top-up Payment">
       <template #actions>
         <div class="flex flex-wrap items-center gap-2">
@@ -237,7 +237,7 @@ async function executeSave() {
       v-if="!loaded && loading"
       role="status"
       aria-busy="true"
-      class="surface-card p-5 grid gap-6 md:grid-cols-[1fr_16rem]"
+      class="surface-card p-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_18rem] lg:grid-cols-[minmax(0,1fr)_22rem]"
     >
       <span class="sr-only">Loading top-up payment details…</span>
       <div class="space-y-4" aria-hidden="true">
@@ -252,7 +252,7 @@ async function executeSave() {
     <form
       v-else-if="showForm"
       novalidate
-      class="surface-card p-5 grid gap-6 md:grid-cols-[1fr_16rem]"
+      class="surface-card p-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_18rem] lg:grid-cols-[minmax(0,1fr)_22rem]"
       @submit.prevent="requestSubmit"
     >
       <div class="space-y-4 text-xs">
