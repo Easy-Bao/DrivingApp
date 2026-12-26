@@ -103,6 +103,58 @@ void main() {
     );
   }
 
+  testWidgets(
+    'keeps the clear button visible and shows one spinner while searching',
+    (tester) async {
+      final pendingSearch = Completer<Result<List<Place>, PlaceFailure>>();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: MapPinPage(
+            flow: MapPinFlow.destination,
+            initialLatitude: 7.828,
+            initialLongitude: 123.434,
+            placeFromCoordinates: (_, _) async => null,
+            mapBuilder: (_, _) => const ColoredBox(color: Colors.transparent),
+            searchPlaces: (query, {latitude, longitude}) =>
+                pendingSearch.future,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final search = find.byKey(const ValueKey<String>('map-pin-search'));
+      await tester.enterText(search, 'Harbor');
+      await tester.pump(const Duration(milliseconds: 350));
+
+      final clear = find.byKey(const ValueKey<String>('map-pin-clear'));
+      expect(clear, findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('map-pin-results')),
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(clear);
+      await tester.pump();
+      expect(tester.widget<TextField>(search).controller!.text, isEmpty);
+      expect(
+        find.byKey(const ValueKey<String>('map-pin-results')),
+        findsNothing,
+      );
+
+      pendingSearch.complete(const Ok<List<Place>, PlaceFailure>([]));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('map-pin-results')),
+        findsNothing,
+      );
+    },
+  );
+
   testWidgets('the search keeps focus when the keyboard opens and the map '
       'reports a camera change', (tester) async {
     addTearDown(tester.view.resetViewInsets);

@@ -82,18 +82,7 @@ class MapPinSearchBar extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (isSearching)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 14),
-                          child: SizedBox.square(
-                            dimension: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: colors.onSurface,
-                            ),
-                          ),
-                        )
-                      else if (hasQuery)
+                      if (hasQuery)
                         IconButton(
                           key: const ValueKey<String>('map-pin-clear'),
                           tooltip: 'Clear search',
