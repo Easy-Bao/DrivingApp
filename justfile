@@ -147,6 +147,9 @@ docker-build:
 
 docker-logs: services-logs
 
+build-release app target="appbundle" *args:
+    cd apps/{{ app }} && flutter build {{ target }} --release --obfuscate --split-debug-info=build/symbols/{{ target }} {{ args }}
+
 generate-dart:
     dart run melos exec --depends-on=build_runner -- "dart run build_runner build -d && dart format lib"
 

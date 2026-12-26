@@ -27,3 +27,10 @@ Release Android artifacts must use a release keystore. Create the ignored
 `android/key.properties` file with `storeFile`, `storePassword`, `keyAlias`,
 and `keyPassword`; release artifact tasks fail when those values are absent.
 Keep the keystore and its credentials outside version control.
+
+Build store releases from the repository root with `just build-release passenger`,
+or `just build-release passenger apk` for a single installable file. Extra arguments
+go to the build, such as `--dart-define=API_BASE_URL=https://api.example.com`.
+The recipe hides class and function names in the released app. Keep a copy of
+`build/symbols` for every version you publish: crash reports cannot be read
+without it, and `flutter clean` deletes it.
