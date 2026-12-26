@@ -1,23 +1,21 @@
 <script setup lang="ts">
+import mark from '@/assets/rideco-mark.svg'
+
 interface BrandLogoProps {
-  surface?: 'light' | 'dark'
   size?: 'sm' | 'md'
 }
 
 withDefaults(defineProps<BrandLogoProps>(), {
-  surface: 'light',
   size: 'md',
 })
 </script>
 
 <template>
   <span
-    class="inline-flex items-center font-bold tracking-[-0.03em] select-none"
-    :class="[
-      size === 'sm' ? 'text-[15px]' : 'text-[17px]',
-      surface === 'dark' ? 'text-white' : 'text-neutral-950',
-    ]"
+    class="inline-flex items-center font-bold tracking-[-0.03em] text-neutral-950 select-none"
+    :class="size === 'sm' ? 'gap-2 text-[15px]' : 'gap-2.5 text-xl'"
   >
+    <img :src="mark" alt="" draggable="false" :class="size === 'sm' ? 'w-6' : 'w-9'" />
     RideCo
   </span>
 </template>

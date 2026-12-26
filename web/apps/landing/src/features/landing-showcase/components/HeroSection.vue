@@ -9,11 +9,6 @@ const EASE = [0.22, 1, 0.36, 1] as const
 <template>
   <section class="relative overflow-hidden border-b border-neutral-200/70 bg-white">
     <div
-      class="pointer-events-none absolute inset-x-0 top-0 h-[34rem] bg-[radial-gradient(ellipse_75%_55%_at_70%_-10%,rgba(9,13,22,0.04),transparent_70%)]"
-      aria-hidden="true"
-    />
-
-    <div
       class="relative mx-auto grid max-w-6xl items-center gap-14 px-5 py-16 sm:px-6 sm:py-22 lg:grid-cols-12 lg:gap-12 lg:py-10"
     >
       <div class="lg:col-span-7">

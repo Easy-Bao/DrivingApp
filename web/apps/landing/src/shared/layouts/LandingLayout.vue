@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MotionConfig } from 'motion-v'
+import { MotionConfig, motion } from 'motion-v'
 import SiteFooter from '@/shared/components/SiteFooter.vue'
 import SiteHeader from '@/shared/components/SiteHeader.vue'
 </script>
@@ -16,9 +16,16 @@ import SiteHeader from '@/shared/components/SiteHeader.vue'
 
       <SiteHeader />
 
-      <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
+      <motion.main
+        id="main-content"
+        tabindex="-1"
+        :initial="{ opacity: 0 }"
+        :animate="{ opacity: 1 }"
+        :transition="{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }"
+        class="flex-1 focus:outline-none"
+      >
         <slot />
-      </main>
+      </motion.main>
 
       <SiteFooter />
     </div>
