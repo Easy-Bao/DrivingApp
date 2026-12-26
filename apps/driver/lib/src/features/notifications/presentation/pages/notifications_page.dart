@@ -405,8 +405,13 @@ IconData _notificationIcon(String type) => switch (type) {
 String? _notificationSvgAsset(DriverNotification notification) {
   final title = notification.title.trim().toLowerCase();
   return switch (notification.type) {
-    'document' when title.contains('approved') =>
+    'document' when title.contains('approved') && !title.contains('not') =>
       'assets/notifications/document-approved-icon.svg',
+    'document'
+        when title.contains('reject') ||
+            title.contains('not approved') ||
+            title.contains('attention') =>
+      'assets/notifications/document-rejected-icon.svg',
     'credit_top_up' when title.contains('approved') && !title.contains('not') =>
       'assets/credits/credits-topup-icon.svg',
     _ => null,

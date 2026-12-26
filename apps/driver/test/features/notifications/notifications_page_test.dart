@@ -146,8 +146,12 @@ void main() {
   });
 
   testWidgets(
-    'shows custom SVG icons for approved documents and approved top ups only',
+    'shows custom SVG icons for approved and rejected document notices and approved top ups',
     (tester) async {
+      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       await show(tester, [
         DriverNotification(
           id: 10,
@@ -175,15 +179,31 @@ void main() {
         ),
         DriverNotification(
           id: 13,
+          title: 'Document needs attention',
+          body: 'Your license was not approved.',
+          type: 'document',
+          isRead: false,
+          createdAt: DateTime(2026, 12, 3, 11, 30),
+        ),
+        DriverNotification(
+          id: 14,
+          title: 'Document expiring soon',
+          body: 'Renew your insurance before it expires.',
+          type: 'document',
+          isRead: true,
+          createdAt: DateTime(2026, 12, 3, 11),
+        ),
+        DriverNotification(
+          id: 15,
           title: 'Top up not approved',
           body: 'Receipt could not be verified.',
           type: 'credit_top_up',
           isRead: true,
-          createdAt: DateTime(2026, 12, 3, 11),
+          createdAt: DateTime(2026, 12, 3, 10),
         ),
       ]);
 
-      final renderedAssets = <String>{};
+      final assetCounts = <String, int>{};
       for (final svg in tester.widgetList<SvgPicture>(
         find.byType(SvgPicture),
       )) {
@@ -191,11 +211,13 @@ void main() {
         expect(svg.width, 30);
         expect(svg.height, 30);
         expect(svg.fit, BoxFit.contain);
-        renderedAssets.add((svg.bytesLoader as AssetBytesLoader).assetName);
+        final assetName = (svg.bytesLoader as AssetBytesLoader).assetName;
+        assetCounts[assetName] = (assetCounts[assetName] ?? 0) + 1;
       }
-      expect(renderedAssets, {
-        'assets/notifications/document-approved-icon.svg',
-        'assets/credits/credits-topup-icon.svg',
+      expect(assetCounts, {
+        'assets/notifications/document-approved-icon.svg': 1,
+        'assets/notifications/document-rejected-icon.svg': 2,
+        'assets/credits/credits-topup-icon.svg': 1,
       });
       expect(
         find.byWidgetPredicate(
