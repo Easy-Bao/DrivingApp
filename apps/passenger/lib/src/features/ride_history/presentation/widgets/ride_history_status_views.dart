@@ -158,7 +158,7 @@ class RideHistoryLoadingView extends StatelessWidget {
                         alpha: 0.7,
                       ),
                     ),
-                  const _ActivitySkeletonRideRow(),
+                  const ActivitySkeletonRideRow(),
                 ],
               ]),
             ),
@@ -251,8 +251,36 @@ class _ActivitySkeletonFilters extends StatelessWidget {
   }
 }
 
-class _ActivitySkeletonRideRow extends StatelessWidget {
-  const _ActivitySkeletonRideRow();
+class ActivitySkeletonRideRows extends StatelessWidget {
+  const ActivitySkeletonRideRows({this.itemCount = 3, super.key});
+
+  final int itemCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var index = 0; index < itemCount; index++) ...[
+          if (index == 0) ...[
+            const Bone.text(width: 92, fontSize: 12),
+            const SizedBox(height: AppSpacing.xs),
+          ] else
+            Divider(
+              height: 1,
+              indent: 60,
+              color: context.colorScheme.outlineVariant.withValues(alpha: 0.7),
+            ),
+          const ActivitySkeletonRideRow(),
+        ],
+      ],
+    );
+  }
+}
+
+class ActivitySkeletonRideRow extends StatelessWidget {
+  const ActivitySkeletonRideRow({super.key});
 
   @override
   Widget build(BuildContext context) {

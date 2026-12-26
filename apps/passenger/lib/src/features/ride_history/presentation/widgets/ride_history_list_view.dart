@@ -6,7 +6,9 @@ import 'package:passenger/src/features/ride_history/presentation/formatters/ride
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_card.dart';
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_controls.dart';
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_header.dart';
+import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_status_views.dart';
 import 'package:passenger/src/features/ride_history/ride_history.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class RideHistoryListView extends StatefulWidget {
   const RideHistoryListView({
@@ -184,29 +186,22 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
               ),
             ),
           if (widget.isFiltering)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  horizontalPadding,
-                  AppSpacing.xl,
-                  horizontalPadding,
-                  (widget.showBackButton
-                          ? MediaQuery.paddingOf(context).bottom
-                          : AppFloatingTabBar.height +
-                                MediaQuery.paddingOf(context).bottom +
-                                10) +
-                      AppSpacing.xl,
-                ),
-                child: Center(
-                  child: SizedBox.square(
-                    key: const ValueKey<String>('activity-filter-loading'),
-                    dimension: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: context.colorScheme.onSurface,
-                    ),
-                  ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                horizontalPadding,
+                0,
+                horizontalPadding,
+                (widget.showBackButton
+                        ? MediaQuery.paddingOf(context).bottom
+                        : AppFloatingTabBar.height +
+                              MediaQuery.paddingOf(context).bottom +
+                              10) +
+                    AppSpacing.xl,
+              ),
+              sliver: const Skeletonizer.sliver(
+                key: ValueKey<String>('activity-filter-loading'),
+                child: SliverToBoxAdapter(
+                  child: ActivitySkeletonRideRows(itemCount: 3),
                 ),
               ),
             )
@@ -254,13 +249,18 @@ class _RideHistoryListViewState extends State<RideHistoryListView> {
   Widget _buildLoadMore() {
     final colors = context.colorScheme;
     if (widget.isLoadingMore) {
-      return Center(
-        child: SizedBox.square(
-          dimension: 22,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: colors.onSurface,
-          ),
+      return Skeletonizer.zone(
+        key: const ValueKey<String>('activity-load-more-loading'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Divider(
+              height: 1,
+              indent: 60,
+              color: colors.outlineVariant.withValues(alpha: 0.7),
+            ),
+            const ActivitySkeletonRideRow(),
+          ],
         ),
       );
     }

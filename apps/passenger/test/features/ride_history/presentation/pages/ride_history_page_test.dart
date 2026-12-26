@@ -345,6 +345,7 @@ void main() {
         find.byKey(const ValueKey<String>('activity-filter-loading')),
         findsOneWidget,
       );
+      expect(find.byType(CircularProgressIndicator), findsNothing);
 
       completedCompleter.complete(
         Ok(

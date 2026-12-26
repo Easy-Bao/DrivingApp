@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_controls.dart';
 import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_list_view.dart';
+import 'package:passenger/src/features/ride_history/presentation/widgets/ride_history_status_views.dart';
 import 'package:passenger/src/features/ride_history/ride_history.dart';
 
 void main() {
@@ -252,7 +253,7 @@ void main() {
   });
 
   testWidgets(
-    'centers the category loading indicator in the remaining viewport area',
+    'shows skeleton rows instead of a spinner while loading a category or more rides',
     (tester) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1;
@@ -276,20 +277,44 @@ void main() {
       );
       await tester.pump();
 
-      final filterRect = tester.getRect(
-        find.byKey(const ValueKey<String>('activity-filter-completed')),
+      expect(
+        find.byKey(const ValueKey<String>('activity-filter-loading')),
+        findsOneWidget,
       );
-      final spinnerFinder = find.byKey(
-        const ValueKey<String>('activity-filter-loading'),
-      );
-      expect(spinnerFinder, findsOneWidget);
-      final spinnerCenter = tester.getCenter(spinnerFinder);
+      expect(find.byType(ActivitySkeletonRideRows), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
 
-      expect(spinnerCenter.dx, closeTo(200, 1));
-      final visibleBottom = 800 - (AppFloatingTabBar.height + 10);
-      final expectedCenterY =
-          (filterRect.bottom + AppSpacing.lg + visibleBottom) / 2;
-      expect(spinnerCenter.dy, closeTo(expectedCenterY, 4));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.main,
+          home: Scaffold(
+            body: RideHistoryListView(
+              activeRides: const [],
+              pastRides: [
+                _ride(
+                  id: 'r-1',
+                  destination: 'City Mall',
+                  date: 'Aug 22, 2:00 PM',
+                  price: '₱90.00',
+                  status: 'completed',
+                ),
+              ],
+              referenceTime: referenceTime,
+              onRideTap: (_) {},
+              hasMore: true,
+              isLoadingMore: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.byKey(const ValueKey<String>('activity-load-more-loading')),
+        findsOneWidget,
+      );
+      expect(find.byType(ActivitySkeletonRideRow), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
     },
   );
 }
