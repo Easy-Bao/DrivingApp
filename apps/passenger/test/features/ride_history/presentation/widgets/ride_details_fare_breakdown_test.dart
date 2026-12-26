@@ -21,4 +21,20 @@ void main() {
     final row = find.ancestor(of: amount, matching: find.byType(Row)).first;
     expect(tester.getTopRight(amount).dx, tester.getTopRight(row).dx);
   });
+
+  testWidgets('says the trip is paid in cash without waiting on the driver', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: const Scaffold(
+          body: RideDetailsFareBreakdown(snapshot: null, fare: 20),
+        ),
+      ),
+    );
+
+    expect(find.text('Cash payment'), findsOneWidget);
+    expect(find.textContaining('confirmation'), findsNothing);
+  });
 }

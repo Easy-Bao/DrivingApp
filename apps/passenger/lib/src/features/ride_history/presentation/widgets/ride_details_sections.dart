@@ -325,7 +325,7 @@ class RideDetailsFareBreakdown extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          'Cash · ${_cashPaymentStatus(snapshot)}',
+          _cashPaymentLabel(snapshot),
           style: context.textStyles.bodySmall?.copyWith(
             color: colors.onSurfaceVariant,
           ),
@@ -346,16 +346,15 @@ class RideDetailsFareBreakdown extends StatelessWidget {
     );
   }
 
-  static String _cashPaymentStatus(RideSnapshot? ride) {
-    if (ride == null) return 'Status unavailable.';
-    if (!ride.cashSettled) return 'Awaiting driver confirmation.';
-    return switch (ride.cashOutcome) {
-      'paid' => 'Driver confirmed cash received.',
-      'partial' => 'Driver recorded partial payment.',
-      'refused' => 'Driver recorded that cash was refused.',
-      'unpaid' => 'Driver recorded no cash received.',
-      'disputed' => 'Outcome disputed. Report an issue if needed.',
-      _ => 'Payment status unavailable.',
+  static String _cashPaymentLabel(RideSnapshot? ride) {
+    final outcome = ride?.cashSettled == true ? ride?.cashOutcome : null;
+    return switch (outcome) {
+      'paid' => 'Cash · Driver confirmed cash received.',
+      'partial' => 'Cash · Driver recorded partial payment.',
+      'refused' => 'Cash · Driver recorded that cash was refused.',
+      'unpaid' => 'Cash · Driver recorded no cash received.',
+      'disputed' => 'Cash · Outcome disputed. Report an issue if needed.',
+      _ => 'Cash payment',
     };
   }
 }
