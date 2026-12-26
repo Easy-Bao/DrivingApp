@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as dev;
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -125,7 +126,7 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
         _isLoading = false;
         _loadError = 'Unable to load route details. Try again.';
       });
-      debugPrint('Unable to load destination route: $error');
+      dev.log('Unable to load destination route: $error');
     }
   }
 
@@ -182,7 +183,7 @@ class _DestinationMapPageState() extends State<DestinationMapPage> {
         width: 5.0,
       );
     } catch (error) {
-      debugPrint('Unable to render destination route: $error');
+      dev.log('Unable to render destination route: $error');
     }
   }
 

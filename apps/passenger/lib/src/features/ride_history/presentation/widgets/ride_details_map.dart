@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as dev;
 
 import 'package:maps/maps.dart';
 import 'package:material_ui/material_ui.dart' hide Route;
@@ -120,7 +121,7 @@ class _RideDetailsMapState extends State<RideDetailsMap> {
           LatLng(point[1], point[0]),
       ], viewportPadding: const EdgeInsets.all(28));
     } catch (_) {
-      debugPrint('Ride details route preview is unavailable.');
+      dev.log('Ride details route preview is unavailable.');
     }
   }
 

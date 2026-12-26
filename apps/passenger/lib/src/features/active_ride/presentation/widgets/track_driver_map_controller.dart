@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as dev;
 import 'dart:typed_data';
 
 import 'package:maps/maps.dart';
@@ -229,7 +230,7 @@ class TrackDriverMapController {
         _lastFittedStatus = request.status;
       }
     } catch (error) {
-      debugPrint('Error updating track map: $error');
+      dev.log('Error updating track map: $error');
     } finally {
       _isUpdatingMap = false;
       _flushPendingUpdate();

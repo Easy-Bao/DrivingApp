@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as dev;
 import 'dart:math' as math;
 
 import 'package:maps/maps.dart';
@@ -66,7 +67,7 @@ class RouteMapFitter {
     _shownInsets = insets;
     unawaited(
       fit(controller, points, insets).catchError((Object error) {
-        debugPrint('Unable to show the whole route: $error');
+        dev.log('Unable to show the whole route: $error');
       }),
     );
   }

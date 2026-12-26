@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as dev;
 
 import 'package:design_system/design_system.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
@@ -295,7 +296,7 @@ class _AccountPageState extends State<AccountPage> {
       await widget.onLogout();
       if (context.mounted) const SignInRoute().go(context);
     } catch (error) {
-      debugPrint('Unable to log out driver: $error');
+      dev.log('Unable to log out driver: $error');
       if (!mounted) return;
       setState(() => _isLoggingOut = false);
       if (context.mounted) {

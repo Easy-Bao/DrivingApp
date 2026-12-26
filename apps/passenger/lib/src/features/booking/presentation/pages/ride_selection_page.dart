@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as dev;
 
 import 'package:core_domain/core_domain.dart';
 import 'package:design_system/design_system.dart';
@@ -652,7 +653,7 @@ class _RideSelectionPageState extends State<RideSelectionPage> {
       );
     } catch (error) {
       if (identical(controller, _drawnController)) _drawnController = null;
-      debugPrint('Error drawing route preview: $error');
+      dev.log('Error drawing route preview: $error');
     }
   }
 
