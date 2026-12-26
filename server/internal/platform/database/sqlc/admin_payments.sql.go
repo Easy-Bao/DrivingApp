@@ -18,31 +18,17 @@ SELECT
     driver.phone,
     COALESCE(profile.plate_number, '')::text AS plate_number,
     driver.account_status,
-    COALESCE(wallet.balance, 0)::bigint AS balance,
-    wallet.updated_at AS balance_updated_at,
     COALESCE(totals.completed_trips, 0)::bigint AS completed_trips,
-    COALESCE(totals.paid_trips, 0)::bigint AS paid_trips,
-    COALESCE(totals.gross_paid, 0)::bigint AS gross_paid,
-    COALESCE(totals.commission_paid, 0)::bigint AS commission_paid,
-    COALESCE(totals.payout_paid, 0)::bigint AS payout_paid,
-    COALESCE(totals.unconfirmed_trips, 0)::bigint AS unconfirmed_trips,
-    COALESCE(totals.unconfirmed_amount, 0)::bigint AS unconfirmed_amount,
+    COALESCE(totals.fares_amount, 0)::bigint AS fares_amount,
     totals.last_trip_at::timestamptz AS last_trip_at
 FROM users AS driver
 LEFT JOIN driver_profiles AS profile ON profile.user_id = driver.id
-LEFT JOIN driver_wallet_accounts AS wallet ON wallet.driver_id = driver.id
 LEFT JOIN LATERAL (
     SELECT
         count(*) AS completed_trips,
-        count(*) FILTER (WHERE settlement.cash_outcome = 'paid') AS paid_trips,
-        sum(settlement.gross_fare) FILTER (WHERE settlement.cash_outcome = 'paid') AS gross_paid,
-        sum(settlement.commission_amount) FILTER (WHERE settlement.cash_outcome = 'paid') AS commission_paid,
-        sum(settlement.driver_payout_amount) FILTER (WHERE settlement.cash_outcome = 'paid') AS payout_paid,
-        count(*) FILTER (WHERE settlement.cash_outcome <> 'paid') AS unconfirmed_trips,
-        sum(settlement.gross_fare) FILTER (WHERE settlement.cash_outcome <> 'paid') AS unconfirmed_amount,
+        sum(ride.fare_amount) AS fares_amount,
         max(ride.completed_at) AS last_trip_at
     FROM rides AS ride
-    JOIN ride_settlements AS settlement ON settlement.ride_id = ride.id
     WHERE ride.driver_id = driver.id
       AND ride.status = 'completed'
 ) AS totals ON true
@@ -73,21 +59,14 @@ type ListAdminDriverEarningsParams struct {
 }
 
 type ListAdminDriverEarningsRow struct {
-	ID                int32              `db:"id"`
-	Name              string             `db:"name"`
-	Phone             string             `db:"phone"`
-	PlateNumber       string             `db:"plate_number"`
-	AccountStatus     string             `db:"account_status"`
-	Balance           int64              `db:"balance"`
-	BalanceUpdatedAt  pgtype.Timestamptz `db:"balance_updated_at"`
-	CompletedTrips    int64              `db:"completed_trips"`
-	PaidTrips         int64              `db:"paid_trips"`
-	GrossPaid         int64              `db:"gross_paid"`
-	CommissionPaid    int64              `db:"commission_paid"`
-	PayoutPaid        int64              `db:"payout_paid"`
-	UnconfirmedTrips  int64              `db:"unconfirmed_trips"`
-	UnconfirmedAmount int64              `db:"unconfirmed_amount"`
-	LastTripAt        pgtype.Timestamptz `db:"last_trip_at"`
+	ID             int32              `db:"id"`
+	Name           string             `db:"name"`
+	Phone          string             `db:"phone"`
+	PlateNumber    string             `db:"plate_number"`
+	AccountStatus  string             `db:"account_status"`
+	CompletedTrips int64              `db:"completed_trips"`
+	FaresAmount    int64              `db:"fares_amount"`
+	LastTripAt     pgtype.Timestamptz `db:"last_trip_at"`
 }
 
 func (q *Queries) ListAdminDriverEarnings(ctx context.Context, arg ListAdminDriverEarningsParams) ([]ListAdminDriverEarningsRow, error) {
@@ -111,15 +90,8 @@ func (q *Queries) ListAdminDriverEarnings(ctx context.Context, arg ListAdminDriv
 			&i.Phone,
 			&i.PlateNumber,
 			&i.AccountStatus,
-			&i.Balance,
-			&i.BalanceUpdatedAt,
 			&i.CompletedTrips,
-			&i.PaidTrips,
-			&i.GrossPaid,
-			&i.CommissionPaid,
-			&i.PayoutPaid,
-			&i.UnconfirmedTrips,
-			&i.UnconfirmedAmount,
+			&i.FaresAmount,
 			&i.LastTripAt,
 		); err != nil {
 			return nil, err
@@ -130,297 +102,4 @@ func (q *Queries) ListAdminDriverEarnings(ctx context.Context, arg ListAdminDriv
 		return nil, err
 	}
 	return items, nil
-}
-
-const listAdminSettlements = `-- name: ListAdminSettlements :many
-SELECT
-    settlement.id,
-    settlement.ride_id,
-    ride.booking_reference,
-    ride.status AS ride_status,
-    settlement.gross_fare,
-    COALESCE(settlement.commission_bps, 0)::int AS commission_bps,
-    settlement.commission_amount,
-    settlement.driver_payout_amount,
-    settlement.payment_status,
-    settlement.cash_outcome,
-    settlement.cash_received_amount,
-    settlement.cash_change_amount,
-    settlement.settled_at,
-    settlement.created_at,
-    ride.completed_at,
-    COALESCE(ride.driver_id, 0)::int AS driver_id,
-    COALESCE(NULLIF(ride.driver_name, ''), driver.name, '')::text AS driver_name,
-    COALESCE(driver.phone, '')::text AS driver_phone,
-    COALESCE(ride.plate_number, '')::text AS plate_number,
-    COALESCE(passenger.name, '')::text AS passenger_name,
-    passenger.phone AS passenger_phone,
-    COALESCE(ride.pickup_name, '')::text AS pickup_name,
-    COALESCE(ride.dropoff_name, '')::text AS dropoff_name,
-    COALESCE(review.resolution, '')::text AS resolution,
-    COALESCE(review.note, '')::text AS resolution_note,
-    review.reviewed_at,
-    COALESCE(reviewer.name, '')::text AS reviewer_name
-FROM ride_settlements AS settlement
-JOIN rides AS ride ON ride.id = settlement.ride_id
-JOIN users AS passenger ON passenger.id = ride.passenger_id
-LEFT JOIN users AS driver ON driver.id = ride.driver_id
-LEFT JOIN ride_settlement_reviews AS review ON review.settlement_id = settlement.id
-LEFT JOIN users AS reviewer ON reviewer.id = review.reviewed_by
-WHERE ($1::int IS NULL OR settlement.id = $1::int)
-  AND (
-      $2::text = 'all'
-      OR (
-          $2::text = 'attention'
-          AND ride.status = 'completed'
-          AND settlement.cash_outcome <> 'paid'
-          AND review.settlement_id IS NULL
-      )
-  )
-  AND (
-      $3::timestamptz IS NULL
-      OR (settlement.created_at, settlement.id) < ($3::timestamptz, $4::bigint)
-  )
-  AND (
-      $5::text = ''
-      OR ride.booking_reference ILIKE $5::text
-      OR COALESCE(NULLIF(ride.driver_name, ''), driver.name, '') ILIKE $5::text
-      OR COALESCE(driver.phone, '') ILIKE $5::text
-      OR COALESCE(ride.plate_number, '') ILIKE $5::text
-      OR COALESCE(passenger.name, '') ILIKE $5::text
-      OR passenger.phone ILIKE $5::text
-      OR settlement.id = $6::bigint
-  )
-ORDER BY settlement.created_at DESC, settlement.id DESC
-LIMIT $7::int
-`
-
-type ListAdminSettlementsParams struct {
-	SettlementID pgtype.Int4        `db:"settlement_id"`
-	View         string             `db:"view"`
-	CursorAt     pgtype.Timestamptz `db:"cursor_at"`
-	CursorID     pgtype.Int8        `db:"cursor_id"`
-	Search       string             `db:"search"`
-	SearchID     int64              `db:"search_id"`
-	RowLimit     int32              `db:"row_limit"`
-}
-
-type ListAdminSettlementsRow struct {
-	ID                 int32              `db:"id"`
-	RideID             int32              `db:"ride_id"`
-	BookingReference   string             `db:"booking_reference"`
-	RideStatus         string             `db:"ride_status"`
-	GrossFare          int64              `db:"gross_fare"`
-	CommissionBps      int32              `db:"commission_bps"`
-	CommissionAmount   int64              `db:"commission_amount"`
-	DriverPayoutAmount int64              `db:"driver_payout_amount"`
-	PaymentStatus      string             `db:"payment_status"`
-	CashOutcome        string             `db:"cash_outcome"`
-	CashReceivedAmount int64              `db:"cash_received_amount"`
-	CashChangeAmount   int64              `db:"cash_change_amount"`
-	SettledAt          pgtype.Timestamptz `db:"settled_at"`
-	CreatedAt          pgtype.Timestamptz `db:"created_at"`
-	CompletedAt        pgtype.Timestamptz `db:"completed_at"`
-	DriverID           int32              `db:"driver_id"`
-	DriverName         string             `db:"driver_name"`
-	DriverPhone        string             `db:"driver_phone"`
-	PlateNumber        string             `db:"plate_number"`
-	PassengerName      string             `db:"passenger_name"`
-	PassengerPhone     string             `db:"passenger_phone"`
-	PickupName         string             `db:"pickup_name"`
-	DropoffName        string             `db:"dropoff_name"`
-	Resolution         string             `db:"resolution"`
-	ResolutionNote     string             `db:"resolution_note"`
-	ReviewedAt         pgtype.Timestamptz `db:"reviewed_at"`
-	ReviewerName       string             `db:"reviewer_name"`
-}
-
-func (q *Queries) ListAdminSettlements(ctx context.Context, arg ListAdminSettlementsParams) ([]ListAdminSettlementsRow, error) {
-	rows, err := q.db.Query(ctx, listAdminSettlements,
-		arg.SettlementID,
-		arg.View,
-		arg.CursorAt,
-		arg.CursorID,
-		arg.Search,
-		arg.SearchID,
-		arg.RowLimit,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListAdminSettlementsRow{}
-	for rows.Next() {
-		var i ListAdminSettlementsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.RideID,
-			&i.BookingReference,
-			&i.RideStatus,
-			&i.GrossFare,
-			&i.CommissionBps,
-			&i.CommissionAmount,
-			&i.DriverPayoutAmount,
-			&i.PaymentStatus,
-			&i.CashOutcome,
-			&i.CashReceivedAmount,
-			&i.CashChangeAmount,
-			&i.SettledAt,
-			&i.CreatedAt,
-			&i.CompletedAt,
-			&i.DriverID,
-			&i.DriverName,
-			&i.DriverPhone,
-			&i.PlateNumber,
-			&i.PassengerName,
-			&i.PassengerPhone,
-			&i.PickupName,
-			&i.DropoffName,
-			&i.Resolution,
-			&i.ResolutionNote,
-			&i.ReviewedAt,
-			&i.ReviewerName,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listAdminWalletLedger = `-- name: ListAdminWalletLedger :many
-SELECT
-    ledger.id,
-    ledger.driver_id,
-    COALESCE(driver.name, '')::text AS driver_name,
-    ledger.ride_id,
-    ride.booking_reference,
-    ledger.amount,
-    ledger.commission_amount,
-    ledger.kind,
-    ledger.created_at
-FROM wallet_ledgers AS ledger
-JOIN users AS driver ON driver.id = ledger.driver_id
-JOIN rides AS ride ON ride.id = ledger.ride_id
-WHERE (
-      $1::timestamptz IS NULL
-      OR (ledger.created_at, ledger.id) < ($1::timestamptz, $2::bigint)
-  )
-  AND (
-      $3::text = ''
-      OR COALESCE(driver.name, '') ILIKE $3::text
-      OR ride.booking_reference ILIKE $3::text
-      OR ledger.kind ILIKE $3::text
-      OR ledger.id = $4::bigint
-      OR ledger.driver_id = $4::bigint
-  )
-ORDER BY ledger.created_at DESC, ledger.id DESC
-LIMIT $5::int
-`
-
-type ListAdminWalletLedgerParams struct {
-	CursorAt pgtype.Timestamptz `db:"cursor_at"`
-	CursorID pgtype.Int8        `db:"cursor_id"`
-	Search   string             `db:"search"`
-	SearchID int64              `db:"search_id"`
-	RowLimit int32              `db:"row_limit"`
-}
-
-type ListAdminWalletLedgerRow struct {
-	ID               int32              `db:"id"`
-	DriverID         int32              `db:"driver_id"`
-	DriverName       string             `db:"driver_name"`
-	RideID           int32              `db:"ride_id"`
-	BookingReference string             `db:"booking_reference"`
-	Amount           int64              `db:"amount"`
-	CommissionAmount int64              `db:"commission_amount"`
-	Kind             string             `db:"kind"`
-	CreatedAt        pgtype.Timestamptz `db:"created_at"`
-}
-
-func (q *Queries) ListAdminWalletLedger(ctx context.Context, arg ListAdminWalletLedgerParams) ([]ListAdminWalletLedgerRow, error) {
-	rows, err := q.db.Query(ctx, listAdminWalletLedger,
-		arg.CursorAt,
-		arg.CursorID,
-		arg.Search,
-		arg.SearchID,
-		arg.RowLimit,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListAdminWalletLedgerRow{}
-	for rows.Next() {
-		var i ListAdminWalletLedgerRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.DriverID,
-			&i.DriverName,
-			&i.RideID,
-			&i.BookingReference,
-			&i.Amount,
-			&i.CommissionAmount,
-			&i.Kind,
-			&i.CreatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const resolveSettlement = `-- name: ResolveSettlement :one
-INSERT INTO ride_settlement_reviews (settlement_id, resolution, note, reviewed_by, reviewed_at)
-SELECT settlement.id, $1, $2, $3, $4
-FROM ride_settlements AS settlement
-JOIN rides AS ride ON ride.id = settlement.ride_id
-WHERE settlement.id = $5
-  AND ride.status = 'completed'
-  AND settlement.cash_outcome <> 'paid'
-ON CONFLICT (settlement_id) DO UPDATE
-SET resolution = EXCLUDED.resolution,
-    note = EXCLUDED.note,
-    reviewed_by = EXCLUDED.reviewed_by,
-    reviewed_at = EXCLUDED.reviewed_at
-RETURNING settlement_id
-`
-
-type ResolveSettlementParams struct {
-	Resolution   string             `db:"resolution"`
-	Note         string             `db:"note"`
-	ReviewedBy   pgtype.Int4        `db:"reviewed_by"`
-	ReviewedAt   pgtype.Timestamptz `db:"reviewed_at"`
-	SettlementID int32              `db:"settlement_id"`
-}
-
-func (q *Queries) ResolveSettlement(ctx context.Context, arg ResolveSettlementParams) (int32, error) {
-	row := q.db.QueryRow(ctx, resolveSettlement,
-		arg.Resolution,
-		arg.Note,
-		arg.ReviewedBy,
-		arg.ReviewedAt,
-		arg.SettlementID,
-	)
-	var settlement_id int32
-	err := row.Scan(&settlement_id)
-	return settlement_id, err
-}
-
-const settlementExists = `-- name: SettlementExists :one
-SELECT EXISTS (SELECT 1 FROM ride_settlements WHERE id = $1)::boolean
-`
-
-func (q *Queries) SettlementExists(ctx context.Context, settlementID int32) (bool, error) {
-	row := q.db.QueryRow(ctx, settlementExists, settlementID)
-	var column_1 bool
-	err := row.Scan(&column_1)
-	return column_1, err
 }

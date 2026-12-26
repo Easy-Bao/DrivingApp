@@ -61,6 +61,7 @@ describe('dashboard geometry & useOverviewMetrics', () => {
     const dataset = toDashboardDataset(overviewPayload('7d'))
 
     expect(dataset.totalTrips).toBe(40)
+    expect(dataset.completedTrips).toBe(30)
     expect(dataset.tripsDelta).toBe('+25%')
     expect(dataset.revenueCentavos).toBe(900000)
     expect(dataset.revenueDelta).toBe('-10%')

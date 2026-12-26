@@ -47,12 +47,12 @@ describe('CommandPalette', () => {
     const wrapper = mountPalette()
     const input = wrapper.find('input[role="combobox"]')
 
-    await input.setValue('settle')
+    await input.setValue('driver earn')
     const options = wrapper.findAll('[role="option"]')
-    expect(options[0]?.text()).toContain('Settlements')
+    expect(options[0]?.text()).toContain('Driver Earnings')
 
     await wrapper.find('[role="dialog"]').trigger('keydown', { key: 'Enter' })
-    expect(mockPush).toHaveBeenCalledWith('/payments/settlements')
+    expect(mockPush).toHaveBeenCalledWith('/payments/earnings')
     expect(lastOpenEmit(wrapper)).toEqual([false])
     wrapper.unmount()
   })

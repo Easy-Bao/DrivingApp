@@ -75,6 +75,7 @@ export function toDashboardDataset(payload: OverviewPayload): DashboardDataset {
   return {
     comparisonLabel: COMPARISON_LABELS[payload.range] ?? 'vs prior period',
     totalTrips: trips,
+    completedTrips: safeCount(current.completed),
     tripsDelta: formatChange(trips, safeCount(payload.previous.trips)),
     activeRides: safeCount(payload.live.active_rides),
     onlineDrivers: safeCount(payload.live.online_drivers),

@@ -40,14 +40,14 @@ describe('ConsoleLayout', () => {
     const overviewNav = overviewWrapper.find('nav[aria-label="Breadcrumb"]')
     expect(overviewNav.find('[aria-current="page"]').text()).toBe('Overview')
 
-    mockRoute.path = '/payments/settlements'
+    mockRoute.path = '/payments/top-ups'
     const wrapper = mountLayout()
     const nav = wrapper.find('nav[aria-label="Breadcrumb"]')
 
     expect(nav.exists()).toBe(true)
     expect(nav.text()).toContain('Finance')
-    expect(nav.text()).toContain('Settlements')
-    expect(nav.find('[aria-current="page"]').text()).toBe('Settlements')
+    expect(nav.text()).toContain('Credit Top-ups')
+    expect(nav.find('[aria-current="page"]').text()).toBe('Credit Top-ups')
 
     mockRoute.path = '/config/fare-pricing'
     const configWrapper = mountLayout()
@@ -57,20 +57,6 @@ describe('ConsoleLayout', () => {
   })
 
   it('nests detail record breadcrumbs under their clickable parent collection', () => {
-    mockRoute.path = '/payments/settlements/16'
-    mockRoute.params = { id: '16' }
-    const wrapper = mountLayout()
-    const nav = wrapper.find('nav[aria-label="Breadcrumb"]')
-
-    const links = nav
-      .findAll('a')
-      .map((anchor) => ({ text: anchor.text().trim(), href: anchor.attributes('href') }))
-    expect(links).toContainEqual({ text: 'Finance', href: '/payments/settlements' })
-    expect(links).toContainEqual({ text: 'Settlements', href: '/payments/settlements' })
-    expect(nav.find('[aria-current="page"]').text()).toBe('#16')
-  })
-
-  it('nests settlement and driver application detail routes consistently', () => {
     mockRoute.path = '/users/driver-applications/APP-901'
     mockRoute.params = { id: 'APP-901' }
     const wrapper = mountLayout()

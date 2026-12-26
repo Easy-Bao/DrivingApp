@@ -58,7 +58,7 @@ SELECT
         COALESCE(profile.is_online, false)
         AND profile.online_last_seen_at >= $1::timestamptz
     )::boolean AS online,
-    COALESCE(wallet.balance, 0)::bigint AS wallet_balance,
+    COALESCE(credit.balance, 0)::bigint AS credit_balance,
     (
         SELECT count(*)
         FROM rides AS ride
@@ -72,7 +72,7 @@ SELECT
     )::bigint AS rating_count
 FROM users AS driver
 LEFT JOIN driver_profiles AS profile ON profile.user_id = driver.id
-LEFT JOIN driver_wallet_accounts AS wallet ON wallet.driver_id = driver.id
+LEFT JOIN driver_credit_accounts AS credit ON credit.driver_id = driver.id
 LEFT JOIN user_suspensions AS suspension ON suspension.user_id = driver.id
 WHERE driver.role = 'driver'
   AND driver.account_status <> 'deleted'
@@ -115,7 +115,7 @@ type ListAdminDriversRow struct {
 	PlateNumber      string             `db:"plate_number"`
 	Rating           float64            `db:"rating"`
 	Online           bool               `db:"online"`
-	WalletBalance    int64              `db:"wallet_balance"`
+	CreditBalance    int64              `db:"credit_balance"`
 	CompletedTrips   int64              `db:"completed_trips"`
 	RatingCount      int64              `db:"rating_count"`
 }
@@ -150,7 +150,7 @@ func (q *Queries) ListAdminDrivers(ctx context.Context, arg ListAdminDriversPara
 			&i.PlateNumber,
 			&i.Rating,
 			&i.Online,
-			&i.WalletBalance,
+			&i.CreditBalance,
 			&i.CompletedTrips,
 			&i.RatingCount,
 		); err != nil {

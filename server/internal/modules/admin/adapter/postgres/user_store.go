@@ -61,7 +61,7 @@ func (reader *StatsReader) Drivers(
 			Rating:         row.Rating,
 			RatingCount:    row.RatingCount,
 			Online:         row.Online,
-			WalletBalance:  row.WalletBalance,
+			CreditBalance:  row.CreditBalance,
 			CompletedTrips: row.CompletedTrips,
 		})
 	}

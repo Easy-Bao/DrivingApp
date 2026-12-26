@@ -5,7 +5,6 @@ import { motion } from 'motion-v'
 import NotificationCenter from '@/app/layouts/NotificationCenter.vue'
 import { useAttentionQueue } from '@/app/navigation/use-attention-queue'
 import { useSosAlerts } from '@/features/trips'
-import { settlementPayload } from '../support/fake-payments-server'
 import { topUpPayload } from '../support/fake-credits-server'
 import { emergencyPayload, installFakeTripsServer } from '../support/fake-trips-server'
 
@@ -28,7 +27,6 @@ describe('NotificationCenter', () => {
   beforeEach(() => {
     installFakeTripsServer({
       emergencies: [emergencyPayload()],
-      settlements: [settlementPayload()],
       topUps: [topUpPayload()],
     })
   })
@@ -57,7 +55,6 @@ describe('NotificationCenter', () => {
       .map((anchor) => ({ text: anchor.text(), href: anchor.attributes('href') }))
     expect(links.some((link) => link.href === '/trips/sos-alerts')).toBe(true)
     expect(links.some((link) => link.href === '/payments/top-ups')).toBe(true)
-    expect(links.some((link) => link.href === '/payments/settlements')).toBe(true)
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await nextTick()
@@ -125,7 +122,7 @@ describe('NotificationCenter', () => {
     const toggleAll = wrapper.find('[data-test="notification-toggle-all"]')
     expect(toggleAll.text()).toBe('Expand all')
     await toggleAll.trigger('click')
-    expect(wrapper.findAll('[data-test="notification-category-panel"]')).toHaveLength(3)
+    expect(wrapper.findAll('[data-test="notification-category-panel"]')).toHaveLength(2)
     expect(toggleAll.text()).toBe('Collapse all')
 
     await toggleAll.trigger('click')
@@ -139,7 +136,7 @@ describe('NotificationCenter', () => {
     await flushPromises()
 
     await wrapper.find('[data-test="notification-trigger"]').trigger('click')
-    expect(wrapper.find('[data-test="notification-count"]').text()).toBe('3')
+    expect(wrapper.find('[data-test="notification-count"]').text()).toBe('2')
 
     const markAllRead = wrapper.find('[data-test="notification-mark-all-read"]')
     expect(markAllRead.exists()).toBe(true)
@@ -159,7 +156,7 @@ describe('NotificationCenter', () => {
     expect(wrapper.find('[data-test="notification-mark-all-unread"]').exists()).toBe(true)
 
     await wrapper.find('[data-test="notification-mark-all-unread"]').trigger('click')
-    expect(wrapper.find('[data-test="notification-count"]').text()).toBe('3')
+    expect(wrapper.find('[data-test="notification-count"]').text()).toBe('2')
     expect(wrapper.find('[data-test="notification-mark-all-unread"]').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -191,14 +188,14 @@ describe('NotificationCenter', () => {
     onDragEnd?.({} as PointerEvent, { offset: { x: -96, y: 0 }, velocity: { x: -120, y: 0 } })
     await nextTick()
     expect(wrapper.find('[data-nav-id="sos-alerts"]').exists()).toBe(false)
-    expect(wrapper.find('[data-test="notification-count"]').text()).toBe('2')
+    expect(wrapper.find('[data-test="notification-count"]').text()).toBe('1')
 
     // Delete via button on another category.
     const topUpCategory = wrapper.find('[data-nav-id="credit-top-ups"]')
     await topUpCategory.find('[data-test="notification-category-trigger"]').trigger('click')
     await topUpCategory.find('[data-test="notification-entry-dismiss"]').trigger('click')
     expect(wrapper.find('[data-nav-id="credit-top-ups"]').exists()).toBe(false)
-    expect(wrapper.find('[data-test="notification-count"]').text()).toBe('1')
+    expect(wrapper.find('[data-test="notification-count"]').exists()).toBe(false)
 
     // Restore brings deleted notifications back.
     const restoreBtn = wrapper.find('[data-test="notification-restore-dismissed"]')
@@ -206,7 +203,7 @@ describe('NotificationCenter', () => {
     await restoreBtn.trigger('click')
     expect(wrapper.find('[data-nav-id="sos-alerts"]').exists()).toBe(true)
     expect(wrapper.find('[data-nav-id="credit-top-ups"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="notification-count"]').text()).toBe('3')
+    expect(wrapper.find('[data-test="notification-count"]').text()).toBe('2')
     wrapper.unmount()
   })
 

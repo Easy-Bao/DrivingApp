@@ -54,8 +54,8 @@ func (reader *StatsReader) RevenueByDay(ctx context.Context, window domain.Repor
 	result := make([]domain.RevenueDayRow, 0, len(rows))
 	for _, row := range rows {
 		result = append(result, domain.RevenueDayRow{
-			Day: reportDate(row.Day), Completed: row.Completed, Paid: row.Paid, GrossPaid: row.GrossPaid,
-			Commission: row.Commission, DriverPayout: row.DriverPayout, Unconfirmed: row.Unconfirmed,
+			Day: reportDate(row.Day), TopUps: row.TopUps, Credits: row.Credits,
+			PaidAmount: row.PaidAmount, CommissionAmount: row.CommissionAmount,
 		})
 	}
 	return result, nil

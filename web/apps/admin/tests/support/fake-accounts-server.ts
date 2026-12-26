@@ -14,7 +14,7 @@ export function driverPayload(overrides: Partial<ManagedDriverPayload> = {}): Ma
     rating: 4.8,
     rating_count: 12,
     online: true,
-    wallet_balance: 42050,
+    credit_balance: 95,
     completed_trips: 17,
     account_status: 'active',
     suspension_reason: '',

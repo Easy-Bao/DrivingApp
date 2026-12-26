@@ -207,13 +207,12 @@ function handleOpenUpdate(open: boolean) {
 
     <template #footer>
       <RouterLink
-        :to="
-          trip?.status === 'Cancelled' ? '/trips/cancellations-disputes' : '/payments/settlements'
-        "
+        v-if="trip?.status === 'Cancelled'"
+        to="/trips/cancellations-disputes"
         class="h-8 px-3 inline-flex items-center rounded-lg bg-white border border-neutral-200 hover:bg-neutral-50 text-neutral-700 text-xs font-medium transition-colors press"
         @click="handleOpenUpdate(false)"
       >
-        {{ trip?.status === 'Cancelled' ? 'Disputes' : 'Settlements' }}
+        Disputes
       </RouterLink>
       <button
         type="button"

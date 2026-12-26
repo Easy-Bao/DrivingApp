@@ -47,6 +47,7 @@ describe('OverviewPage', () => {
 
     expect(sevenDayBtn!.attributes('aria-pressed')).toBe('true')
     expect(wrapper.text()).toContain('Total Trips')
+    expect(wrapper.text()).toContain('Trip Fares')
     expect(wrapper.text()).toContain('+25%')
     expect(wrapper.text()).toContain('-10%')
     expect(wrapper.text()).toContain('83.3%')
@@ -58,11 +59,10 @@ describe('OverviewPage', () => {
     await tripFareBtn!.trigger('click')
     expect(wrapper.text()).toContain('Peak Window: Sun')
     expect(
-      wrapper.findAll('svg[aria-label="Trip volume and fare revenue chart"] rect[data-chart-bar]')
-        .length,
+      wrapper.findAll('svg[aria-label="Trip volume and fares chart"] rect[data-chart-bar]').length,
     ).toBe(7)
     expect(
-      wrapper.findAll('svg[aria-label="Trip volume and fare revenue chart"] rect[data-chart-point]')
+      wrapper.findAll('svg[aria-label="Trip volume and fares chart"] rect[data-chart-point]')
         .length,
     ).toBe(7)
 

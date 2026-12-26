@@ -28,6 +28,7 @@ export interface StatusMetric {
 export interface DashboardDataset {
   comparisonLabel: string
   totalTrips: number
+  completedTrips: number
   tripsDelta: string
   activeRides: number
   onlineDrivers: number

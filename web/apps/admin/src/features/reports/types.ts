@@ -29,12 +29,10 @@ export interface TripDayRow {
 
 export interface RevenueDayRow {
   day: string
-  completed: number
-  paid: number
-  gross_paid: number
-  commission: number
-  driver_payout: number
-  unconfirmed: number
+  top_ups: number
+  credits: number
+  paid_amount: number
+  commission_amount: number
 }
 
 export interface DriverPerformanceRow {

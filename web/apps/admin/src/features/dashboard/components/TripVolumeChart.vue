@@ -15,6 +15,7 @@ import { RollingCounter, SegmentedToggle, formatPhp } from '@/shared'
 const props = defineProps<{
   series: readonly VolumeBucket[]
   totalTrips: number
+  completedTrips: number
   totalRevenuePhp: number
 }>()
 
@@ -56,7 +57,7 @@ function getBucketAriaLabel(index: number): string {
 }
 
 const averageTripFare = computed(() =>
-  props.totalTrips > 0 ? props.totalRevenuePhp / props.totalTrips : 0,
+  props.completedTrips > 0 ? props.totalRevenuePhp / props.completedTrips : 0,
 )
 
 const seriesKey = computed(() => props.series.map((bucket) => bucket.label).join('|'))
@@ -110,7 +111,7 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#1f7a
     <MotionConfig reducedMotion="user">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 class="font-semibold text-sm text-neutral-900">Trip Volume &amp; Revenue</h2>
+          <h2 class="font-semibold text-sm text-neutral-900">Trip Volume &amp; Fares</h2>
           <div
             class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-neutral-500 mt-1 tabular-nums"
           >
@@ -166,7 +167,7 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#1f7a
           :viewBox="`0 0 ${chartWidth} ${chartHeight}`"
           class="w-full min-w-[380px] h-48 select-none"
           role="group"
-          aria-label="Trip volume and fare revenue chart"
+          aria-label="Trip volume and fares chart"
         >
           <g v-for="tick in gridTicks" :key="tick.index">
             <line

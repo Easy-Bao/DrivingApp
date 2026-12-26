@@ -102,11 +102,6 @@ func (router *Router) RegisterRoutes(mux chi.Router) {
 	read.Get(api.V1Prefix+"/admin/emergencies", router.handler.EmergencyStops)
 	command.Method(http.MethodPost, api.V1Prefix+"/admin/emergencies/{id}/resolve",
 		router.audited("emergency.resolved", "emergency", router.handler.ResolveEmergencyStop))
-	read.Get(api.V1Prefix+"/admin/settlements", router.handler.Settlements)
-	read.Get(api.V1Prefix+"/admin/settlements/{id}", router.handler.Settlement)
-	command.Method(http.MethodPost, api.V1Prefix+"/admin/settlements/{id}/resolve",
-		router.audited("settlement.resolved", "settlement", router.handler.ResolveSettlement))
-	read.Get(api.V1Prefix+"/admin/wallet-ledger", router.handler.WalletLedger)
 	read.Get(api.V1Prefix+"/admin/driver-earnings", router.handler.DriverEarnings)
 	read.Get(api.V1Prefix+"/admin/reviews", router.handler.Reviews)
 	command.Method(http.MethodPost, api.V1Prefix+"/admin/reviews/{id}/hide",

@@ -20,7 +20,7 @@ describe('features/users domain & composables', () => {
     expect(driver).toMatchObject({
       id: 'DRV-32',
       status: 'Unverified',
-      walletBalanceCentavos: 42050,
+      creditBalance: 95,
     })
     expect(toDriverRecord(driverPayload({ account_status: 'suspended' })).status).toBe('Suspended')
     expect(toRiderRecord(riderPayload({ name: '' })).name).toBe('althea@example.test')

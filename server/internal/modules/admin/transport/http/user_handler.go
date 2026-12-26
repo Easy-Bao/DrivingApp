@@ -28,7 +28,7 @@ type managedDriverResponse struct {
 	Rating         float64 `json:"rating"`
 	RatingCount    int64   `json:"rating_count"`
 	Online         bool    `json:"online"`
-	WalletBalance  int64   `json:"wallet_balance"`
+	CreditBalance  int64   `json:"credit_balance"`
 	CompletedTrips int64   `json:"completed_trips"`
 	standingResponse
 }
@@ -112,7 +112,7 @@ func newManagedDriverResponse(driver domain.ManagedDriver) managedDriverResponse
 		Rating:           driver.Rating,
 		RatingCount:      driver.RatingCount,
 		Online:           driver.Online,
-		WalletBalance:    driver.WalletBalance,
+		CreditBalance:    driver.CreditBalance,
 		CompletedTrips:   driver.CompletedTrips,
 		standingResponse: newStanding(driver.Standing),
 	}

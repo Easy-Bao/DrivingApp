@@ -12,7 +12,7 @@ describe('users/drivers page', () => {
           id: 3,
           name: 'Danilo Mendoza',
           verified: false,
-          wallet_balance: -2500,
+          credit_balance: -10,
           rating_count: 0,
           online: false,
         }),
@@ -22,7 +22,7 @@ describe('users/drivers page', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('Brandon Lee')
-    expect(wrapper.text()).toContain('₱420.50')
+    expect(wrapper.text()).toContain('4.8095Active')
     expect(wrapper.text()).toContain('6184-ND')
     expect(wrapper.text()).toContain('Danilo Mendoza')
     expect(wrapper.text()).toContain('Unverified')

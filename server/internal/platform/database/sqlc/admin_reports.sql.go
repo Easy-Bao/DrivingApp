@@ -290,18 +290,15 @@ func (q *Queries) ReportPeakHours(ctx context.Context, arg ReportPeakHoursParams
 
 const reportRevenueByDay = `-- name: ReportRevenueByDay :many
 SELECT
-    (ride.completed_at AT TIME ZONE $1::text)::date AS day,
-    count(*)::bigint AS completed,
-    count(*) FILTER (WHERE settlement.cash_outcome = 'paid')::bigint AS paid,
-    COALESCE(sum(settlement.gross_fare) FILTER (WHERE settlement.cash_outcome = 'paid'), 0)::bigint AS gross_paid,
-    COALESCE(sum(settlement.commission_amount) FILTER (WHERE settlement.cash_outcome = 'paid'), 0)::bigint AS commission,
-    COALESCE(sum(settlement.driver_payout_amount) FILTER (WHERE settlement.cash_outcome = 'paid'), 0)::bigint AS driver_payout,
-    COALESCE(sum(settlement.gross_fare) FILTER (WHERE settlement.cash_outcome <> 'paid'), 0)::bigint AS unconfirmed
-FROM rides AS ride
-JOIN ride_settlements AS settlement ON settlement.ride_id = ride.id
-WHERE ride.status = 'completed'
-  AND ride.completed_at >= $2::timestamptz
-  AND ride.completed_at < $3::timestamptz
+    (top_up.reviewed_at AT TIME ZONE $1::text)::date AS day,
+    count(*)::bigint AS top_ups,
+    sum(top_up.amount)::bigint AS credits,
+    sum(top_up.price_amount)::bigint AS paid_amount,
+    sum(top_up.commission_amount)::bigint AS commission_amount
+FROM credit_top_ups AS top_up
+WHERE top_up.status = 'approved'
+  AND top_up.reviewed_at >= $2::timestamptz
+  AND top_up.reviewed_at < $3::timestamptz
 GROUP BY 1
 ORDER BY 1 DESC
 `
@@ -313,13 +310,11 @@ type ReportRevenueByDayParams struct {
 }
 
 type ReportRevenueByDayRow struct {
-	Day          pgtype.Date `db:"day"`
-	Completed    int64       `db:"completed"`
-	Paid         int64       `db:"paid"`
-	GrossPaid    int64       `db:"gross_paid"`
-	Commission   int64       `db:"commission"`
-	DriverPayout int64       `db:"driver_payout"`
-	Unconfirmed  int64       `db:"unconfirmed"`
+	Day              pgtype.Date `db:"day"`
+	TopUps           int64       `db:"top_ups"`
+	Credits          int64       `db:"credits"`
+	PaidAmount       int64       `db:"paid_amount"`
+	CommissionAmount int64       `db:"commission_amount"`
 }
 
 func (q *Queries) ReportRevenueByDay(ctx context.Context, arg ReportRevenueByDayParams) ([]ReportRevenueByDayRow, error) {
@@ -333,12 +328,10 @@ func (q *Queries) ReportRevenueByDay(ctx context.Context, arg ReportRevenueByDay
 		var i ReportRevenueByDayRow
 		if err := rows.Scan(
 			&i.Day,
-			&i.Completed,
-			&i.Paid,
-			&i.GrossPaid,
-			&i.Commission,
-			&i.DriverPayout,
-			&i.Unconfirmed,
+			&i.TopUps,
+			&i.Credits,
+			&i.PaidAmount,
+			&i.CommissionAmount,
 		); err != nil {
 			return nil, err
 		}

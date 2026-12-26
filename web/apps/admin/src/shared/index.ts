@@ -79,7 +79,6 @@ export {
   escapeXml,
   exportToCsv,
   formatBookingReference,
-  formatBpsAsPercent,
   formatCentavos,
   formatPhp,
 } from '@/shared/utils/format'

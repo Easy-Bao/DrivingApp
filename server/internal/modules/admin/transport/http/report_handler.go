@@ -38,8 +38,8 @@ func reportRows(report domain.Report) []map[string]any {
 		rows := make([]map[string]any, 0, len(report.Revenue))
 		for _, row := range report.Revenue {
 			rows = append(rows, map[string]any{
-				"day": reportDay(row.Day), "completed": row.Completed, "paid": row.Paid, "gross_paid": row.GrossPaid,
-				"commission": row.Commission, "driver_payout": row.DriverPayout, "unconfirmed": row.Unconfirmed,
+				"day": reportDay(row.Day), "top_ups": row.TopUps, "credits": row.Credits,
+				"paid_amount": row.PaidAmount, "commission_amount": row.CommissionAmount,
 			})
 		}
 		return rows

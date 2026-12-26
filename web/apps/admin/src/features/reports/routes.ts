@@ -29,7 +29,7 @@ export const reportsRoutes = defineRouteModule({
           placement: 'reports',
           label: 'Revenue',
           icon: 'lucide:trending-up',
-          keywords: ['income', 'commission', 'gmv'],
+          keywords: ['income', 'commission', 'credits', 'top-up'],
         },
       },
     },

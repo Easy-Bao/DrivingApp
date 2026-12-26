@@ -48,8 +48,8 @@ describe('Sidebar', () => {
     const searchInput = wrapper.find('input[type="text"]')
     expect(searchInput.exists()).toBe(true)
 
-    await searchInput.setValue('Settlements')
-    expect(wrapper.text()).toContain('Settlements')
+    await searchInput.setValue('Driver Earnings')
+    expect(wrapper.text()).toContain('Driver Earnings')
     expect(wrapper.text()).toContain('Finance')
 
     await searchInput.setValue('tariff')

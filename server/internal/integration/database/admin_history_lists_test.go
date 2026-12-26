@@ -88,14 +88,15 @@ INSERT INTO bid_sessions(id,passenger_id,pickup_latitude,pickup_longitude,pickup
 func TestAdminDriverEarningsPageAndSearch(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
-	pool := openIsolatedSchemaPool(t, ctx, "admin_earnings", "users", "booking_references", "bid_sessions", "rides", "profiles", "ride_settlements", "driver_wallet_accounts")
+	pool := openIsolatedSchemaPool(t, ctx, "admin_earnings", "users", "booking_references", "bid_sessions", "rides", "profiles")
 	if _, err := pool.Exec(ctx, `
 INSERT INTO users(id,name,phone,email,password_hash,role)
 SELECT id,'Driver '||id,'+63917000000'||id,'d'||id||'@example.test','x',CASE WHEN id = 9 THEN 'passenger' ELSE 'driver' END FROM generate_series(1,9) id WHERE id <= 4 OR id = 9;
 INSERT INTO rides(id,passenger_id,driver_id,status,fare_amount,created_at,completed_at) VALUES
 (1,9,1,'completed',1000,'2026-12-20 10:00:00+00','2026-12-20 10:30:00.654321+00'),
-(2,9,3,'completed',1000,'2026-12-21 10:00:00+00','2026-12-21 10:30:00+00');
-INSERT INTO ride_settlements(ride_id,gross_fare) VALUES (1,1000),(2,1000);`); err != nil {
+(2,9,3,'completed',1000,'2026-12-21 10:00:00+00','2026-12-21 10:30:00+00'),
+(3,9,3,'completed',2550,'2026-12-19 10:00:00+00','2026-12-19 10:30:00+00'),
+(4,9,3,'cancelled',9000,'2026-12-21 11:00:00+00',NULL);`); err != nil {
 		t.Fatal(err)
 	}
 	reader, err := adminpostgres.NewStatsReader(pool)
@@ -111,6 +112,56 @@ INSERT INTO ride_settlements(ride_id,gross_fare) VALUES (1,1000),(2,1000);`); er
 	expectAdminOrder(t, "all", walk(""), 3, 1, 4, 2)
 	expectAdminOrder(t, "by phone", walk("0000004"), 4)
 	expectAdminOrder(t, "by number", walk("DRV-1"), 1)
+
+	query, err := domain.NewListQuery("", "DRV-3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := reader.DriverEarnings(ctx, query, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 || rows[0].CompletedTrips != 2 || rows[0].FaresAmount != 3550 {
+		t.Fatalf("earnings = %+v, want 2 completed trips and 3550 in fares", rows)
+	}
+}
+
+func TestAdminRevenueCountsApprovedTopUpsOnTheDayTheyWereApproved(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	pool := openIsolatedSchemaPool(t, ctx, "admin_revenue", "users", "credit_top_ups")
+	if _, err := pool.Exec(ctx, `
+INSERT INTO users(id,name,phone,email,password_hash,role) VALUES (1,'Driver A','+639170000001','a@example.test','x','driver');
+INSERT INTO credit_top_ups(reference,driver_id,amount,proof_storage_key,proof_content_type,status,rejection_reason,created_at,reviewed_at,price_amount,commission_amount) VALUES
+('TU-AAAAAAA2',1,100,'a','image/png','approved','','2026-12-19 02:00:00+00','2026-12-20 02:00:00+00',8400,1400),
+('TU-AAAAAAA3',1,200,'b','image/png','approved','','2026-12-20 03:00:00+00','2026-12-20 15:59:00+00',16800,2800),
+('TU-AAAAAAA4',1,50,'c','image/png','approved','','2026-12-20 03:00:00+00','2026-12-20 16:01:00+00',4200,700),
+('TU-AAAAAAA5',1,500,'d','image/png','rejected','Payment not received','2026-12-20 03:00:00+00','2026-12-20 05:00:00+00',42000,7000),
+('TU-AAAAAAA6',1,500,'e','image/png','pending','','2026-12-20 03:00:00+00',NULL,42000,7000);`); err != nil {
+		t.Fatal(err)
+	}
+	reader, err := adminpostgres.NewStatsReader(pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := reader.RevenueByDay(ctx, domain.ReportWindow{
+		Start:    time.Date(2026, 12, 19, 16, 0, 0, 0, time.UTC),
+		End:      time.Date(2026, 12, 21, 16, 0, 0, 0, time.UTC),
+		Timezone: "Asia/Manila",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 2 {
+		t.Fatalf("revenue days = %+v, want 2", rows)
+	}
+	latest, first := rows[0], rows[1]
+	if latest.Day.Day() != 21 || latest.TopUps != 1 || latest.PaidAmount != 4200 || latest.CommissionAmount != 700 {
+		t.Fatalf("latest day = %+v", latest)
+	}
+	if first.Day.Day() != 20 || first.TopUps != 2 || first.Credits != 300 || first.PaidAmount != 25200 || first.CommissionAmount != 4200 {
+		t.Fatalf("first day = %+v", first)
+	}
 }
 
 func TestAdminLostItemReportsPageAndSearch(t *testing.T) {

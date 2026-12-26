@@ -33,7 +33,7 @@ func (stub *userStoreStub) Drivers(_ context.Context, onlineSince time.Time, que
 	return []domain.ManagedDriver{{
 		ID:            32,
 		Name:          "Xyrel",
-		WalletBalance: -2500,
+		CreditBalance: -10,
 		Online:        true,
 		Standing:      domain.AccountStanding{Status: "active"},
 	}}, nil
@@ -89,7 +89,7 @@ func TestDriverAndRiderListsAndSuspensions(t *testing.T) {
 	driversRequest := httptest.NewRequest(http.MethodGet, "/drivers", nil)
 	driversRequest.Header.Set("Authorization", "Bearer "+token)
 	router.ServeHTTP(drivers, driversRequest)
-	if !strings.Contains(drivers.Body.String(), `"wallet_balance":-2500`) ||
+	if !strings.Contains(drivers.Body.String(), `"credit_balance":-10`) ||
 		!strings.Contains(drivers.Body.String(), `"account_status":"active"`) ||
 		!stub.onlineSince.Equal(now.Add(-45*time.Second)) {
 		t.Fatalf("drivers = %s", drivers.Body.String())

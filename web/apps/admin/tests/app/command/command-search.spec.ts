@@ -11,10 +11,10 @@ describe('command search', () => {
 
   it('flattens pinned and grouped navigation items with their group titles', () => {
     expect(entries[0]).toMatchObject({ id: 'overview', group: 'Pinned' })
-    expect(entries.find((entry) => entry.id === 'settlements')).toMatchObject({
-      label: 'Settlements',
+    expect(entries.find((entry) => entry.id === 'driver-earnings')).toMatchObject({
+      label: 'Driver Earnings',
       group: 'Finance',
-      path: '/payments/settlements',
+      path: '/payments/earnings',
     })
   })
 
@@ -27,7 +27,7 @@ describe('command search', () => {
     expect(rankCommandEntries(entries, 'kyc').map((entry) => entry.id)).toContain(
       'driver-applications',
     )
-    expect(rankCommandEntries(entries, 'top settlements')).toHaveLength(0)
+    expect(rankCommandEntries(entries, 'top earnings')).toHaveLength(0)
     expect(rankCommandEntries(entries, 'zzzz')).toHaveLength(0)
   })
 

@@ -61,7 +61,7 @@ type ManagedDriver struct {
 	Rating         float64
 	RatingCount    int64
 	Online         bool
-	WalletBalance  int64
+	CreditBalance  int64
 	CompletedTrips int64
 }
 

@@ -28,7 +28,7 @@ export function toDriverRecord(payload: ManagedDriverPayload): DriverRecord {
     trips: payload.completed_trips,
     rating: payload.rating,
     ratingCount: payload.rating_count,
-    walletBalanceCentavos: payload.wallet_balance,
+    creditBalance: payload.credit_balance,
     online: payload.online,
     verified: payload.verified,
     status: driverStatus(payload),

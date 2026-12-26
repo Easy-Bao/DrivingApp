@@ -140,10 +140,8 @@ type Querier interface {
 	ListAdminReviews(ctx context.Context, arg ListAdminReviewsParams) ([]ListAdminReviewsRow, error)
 	ListAdminRiders(ctx context.Context, arg ListAdminRidersParams) ([]ListAdminRidersRow, error)
 	ListAdminSafetyReports(ctx context.Context, arg ListAdminSafetyReportsParams) ([]ListAdminSafetyReportsRow, error)
-	ListAdminSettlements(ctx context.Context, arg ListAdminSettlementsParams) ([]ListAdminSettlementsRow, error)
 	ListAdminTripEvents(ctx context.Context, rideID int32) ([]ListAdminTripEventsRow, error)
 	ListAdminTrips(ctx context.Context, arg ListAdminTripsParams) ([]ListAdminTripsRow, error)
-	ListAdminWalletLedger(ctx context.Context, arg ListAdminWalletLedgerParams) ([]ListAdminWalletLedgerRow, error)
 	ListAnnouncements(ctx context.Context, limit int32) ([]ListAnnouncementsRow, error)
 	ListBidOffersBySession(ctx context.Context, sessionID int32) ([]BidOffer, error)
 	ListChatMessagesBefore(ctx context.Context, arg ListChatMessagesBeforeParams) ([]ChatMessage, error)
@@ -230,7 +228,6 @@ type Querier interface {
 	ReportTripsByDay(ctx context.Context, arg ReportTripsByDayParams) ([]ReportTripsByDayRow, error)
 	RequireDriverVehicleReview(ctx context.Context, driverID int32) error
 	ResolveEmergencyStop(ctx context.Context, arg ResolveEmergencyStopParams) (int64, error)
-	ResolveSettlement(ctx context.Context, arg ResolveSettlementParams) (int32, error)
 	RespondLostItemReport(ctx context.Context, arg RespondLostItemReportParams) (LostItemReport, error)
 	RestoreReviewComment(ctx context.Context, reviewID int32) (int64, error)
 	ReviewCancelledRide(ctx context.Context, arg ReviewCancelledRideParams) (int32, error)
@@ -252,7 +249,6 @@ type Querier interface {
 	SetDriverOfflineByUserID(ctx context.Context, userID int32) error
 	SetPrivateObjectExternalStorageKey(ctx context.Context, arg SetPrivateObjectExternalStorageKeyParams) (int64, error)
 	SetPrivateObjectExternalStorageVerifiedAt(ctx context.Context, arg SetPrivateObjectExternalStorageVerifiedAtParams) (int64, error)
-	SettlementExists(ctx context.Context, settlementID int32) (bool, error)
 	StartRide(ctx context.Context, arg StartRideParams) (Ride, error)
 	SuspendManagedUser(ctx context.Context, arg SuspendManagedUserParams) (int32, error)
 	TakeDriversWithoutDocumentsOffline(ctx context.Context, arg TakeDriversWithoutDocumentsOfflineParams) ([]int32, error)

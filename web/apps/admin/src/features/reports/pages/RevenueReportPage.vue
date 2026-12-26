@@ -28,35 +28,25 @@ const { rows, loaded, loading, error, refresh } = useReport<RevenueDayRow>('reve
 const totals = computed(() =>
   rows.value.reduce(
     (sum, row) => ({
-      gross: sum.gross + row.gross_paid,
-      commission: sum.commission + row.commission,
-      payout: sum.payout + row.driver_payout,
-      unconfirmed: sum.unconfirmed + row.unconfirmed,
+      topUps: sum.topUps + row.top_ups,
+      credits: sum.credits + row.credits,
+      paid: sum.paid + row.paid_amount,
+      commission: sum.commission + row.commission_amount,
     }),
-    { gross: 0, commission: 0, payout: 0, unconfirmed: 0 },
+    { topUps: 0, credits: 0, paid: 0, commission: 0 },
   ),
 )
 
 function exportRows() {
   exportToCsv(
     `easyride-revenue-${range.value}`,
-    [
-      'Day',
-      'Completed Trips',
-      'Paid Trips',
-      'Fares Paid PHP',
-      'Commission PHP',
-      'Driver Payout PHP',
-      'Unconfirmed PHP',
-    ],
+    ['Day', 'Top-ups', 'Credits Sold', 'Paid PHP', 'Commission PHP'],
     rows.value.map((row) => [
       row.day,
-      row.completed,
-      row.paid,
-      (row.gross_paid / 100).toFixed(2),
-      (row.commission / 100).toFixed(2),
-      (row.driver_payout / 100).toFixed(2),
-      (row.unconfirmed / 100).toFixed(2),
+      row.top_ups,
+      row.credits,
+      (row.paid_amount / 100).toFixed(2),
+      (row.commission_amount / 100).toFixed(2),
     ]),
   )
 }
@@ -70,13 +60,10 @@ function exportRows() {
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="stat-grid" :aria-busy="loading && !loaded">
-      <StatTile label="Fares Paid" :value="loaded ? formatCentavos(totals.gross) : '—'" />
       <StatTile label="Commission" :value="loaded ? formatCentavos(totals.commission) : '—'" />
-      <StatTile label="Driver Payout" :value="loaded ? formatCentavos(totals.payout) : '—'" />
-      <StatTile
-        label="Unconfirmed Cash"
-        :value="loaded ? formatCentavos(totals.unconfirmed) : '—'"
-      />
+      <StatTile label="Paid by Drivers" :value="loaded ? formatCentavos(totals.paid) : '—'" />
+      <StatTile label="Credits Sold" :value="loaded ? totals.credits.toLocaleString() : '—'" />
+      <StatTile label="Top-ups" :value="loaded ? totals.topUps.toLocaleString() : '—'" />
     </div>
 
     <div class="surface-card overflow-hidden">
@@ -84,11 +71,10 @@ function exportRows() {
         <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
             <th class="py-2.5 px-4">Day</th>
-            <th class="py-2.5 px-4 text-end">Paid Trips</th>
-            <th class="py-2.5 px-4 text-end">Fares Paid</th>
+            <th class="py-2.5 px-4 text-end">Top-ups</th>
+            <th class="py-2.5 px-4 text-end">Credits Sold</th>
+            <th class="py-2.5 px-4 text-end">Paid by Drivers</th>
             <th class="py-2.5 px-4 text-end">Commission</th>
-            <th class="py-2.5 px-4 text-end">Driver Payout</th>
-            <th class="py-2.5 px-4 text-end">Unconfirmed</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100">
@@ -96,35 +82,28 @@ function exportRows() {
             <td class="py-3 px-4 font-semibold text-neutral-900">
               {{ formatReportDay(row.day) }}
             </td>
-            <td data-label="Paid Trips" class="py-3 px-4 text-end tabular-nums">
-              {{ row.paid }} / {{ row.completed }}
+            <td data-label="Top-ups" class="py-3 px-4 text-end tabular-nums">
+              {{ row.top_ups.toLocaleString() }}
+            </td>
+            <td data-label="Credits Sold" class="py-3 px-4 text-end tabular-nums">
+              {{ row.credits.toLocaleString() }}
+            </td>
+            <td data-label="Paid by Drivers" class="py-3 px-4 text-end tabular-nums">
+              {{ formatCentavos(row.paid_amount) }}
             </td>
             <td
-              data-label="Fares Paid"
+              data-label="Commission"
               class="py-3 px-4 text-end font-semibold tabular-nums text-neutral-900"
             >
-              {{ formatCentavos(row.gross_paid) }}
-            </td>
-            <td data-label="Commission" class="py-3 px-4 text-end tabular-nums">
-              {{ formatCentavos(row.commission) }}
-            </td>
-            <td data-label="Driver Payout" class="py-3 px-4 text-end tabular-nums">
-              {{ formatCentavos(row.driver_payout) }}
-            </td>
-            <td data-label="Unconfirmed" class="py-3 px-4 text-end tabular-nums text-neutral-600">
-              {{ formatCentavos(row.unconfirmed) }}
+              {{ formatCentavos(row.commission_amount) }}
             </td>
           </tr>
           <EmptyTableRow
             v-if="rows.length === 0"
-            :colspan="6"
+            :colspan="5"
             :loading="loading && !loaded"
-            :title="loading && !loaded ? 'Loading report…' : 'No completed trips in this period'"
-            :description="
-              loading && !loaded
-                ? undefined
-                : `Nothing was completed in ${REPORT_RANGE_LABELS[range]}.`
-            "
+            :title="loading && !loaded ? 'Loading report…' : 'No approved top-ups in this period'"
+            :description="loading && !loaded ? undefined : 'Approved credit top-ups appear here.'"
           />
         </tbody>
       </DataTable>

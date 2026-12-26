@@ -128,6 +128,7 @@ function openTripRow(event: Event, trip: TripRecord) {
         <TripVolumeChart
           :series="activeDataset.series"
           :total-trips="totalTrips"
+          :completed-trips="activeDataset.completedTrips"
           :total-revenue-php="totalRevenuePhp"
         />
         <FleetDistributionCard

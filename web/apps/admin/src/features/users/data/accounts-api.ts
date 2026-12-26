@@ -19,7 +19,7 @@ export interface ManagedDriverPayload extends StandingPayload {
   rating: number
   rating_count: number
   online: boolean
-  wallet_balance: number
+  credit_balance: number
   completed_trips: number
 }
 

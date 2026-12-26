@@ -86,13 +86,11 @@ type TripDayRow struct {
 }
 
 type RevenueDayRow struct {
-	Day          time.Time
-	Completed    int64
-	Paid         int64
-	GrossPaid    int64
-	Commission   int64
-	DriverPayout int64
-	Unconfirmed  int64
+	Day              time.Time
+	TopUps           int64
+	Credits          int64
+	PaidAmount       int64
+	CommissionAmount int64
 }
 
 type DriverPerformanceRow struct {

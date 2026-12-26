@@ -9,6 +9,7 @@ export const OVERVIEW_REFRESH_MS = 30_000
 const EMPTY_DATASET: DashboardDataset = {
   comparisonLabel: '',
   totalTrips: 0,
+  completedTrips: 0,
   tripsDelta: '',
   activeRides: 0,
   onlineDrivers: 0,
@@ -56,7 +57,7 @@ export function useOverviewMetrics(timeframe: Ref<DashboardTimeframe>) {
       },
       {
         key: 'revenue',
-        label: 'Trip Revenue',
+        label: 'Trip Fares',
         value: formatCentavos(data.revenueCentavos),
         change: data.revenueDelta,
         comparisonLabel: data.comparisonLabel,

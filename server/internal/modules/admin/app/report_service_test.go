@@ -33,7 +33,7 @@ func (stub *stubReportStore) RevenueByDay(_ context.Context, window domain.Repor
 	if stub.err != nil {
 		return nil, stub.err
 	}
-	return []domain.RevenueDayRow{{GrossPaid: 1000}}, nil
+	return []domain.RevenueDayRow{{PaidAmount: 8_400}}, nil
 }
 
 func (stub *stubReportStore) DriverPerformance(_ context.Context, window domain.ReportWindow, limit int) ([]domain.DriverPerformanceRow, error) {

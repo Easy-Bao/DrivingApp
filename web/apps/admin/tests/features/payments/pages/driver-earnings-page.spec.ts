@@ -15,12 +15,7 @@ describe('payments/earnings page', () => {
           driver_id: 32,
           name: 'Nora Santos',
           completed_trips: 0,
-          paid_trips: 0,
-          gross_paid: 0,
-          commission_paid: 0,
-          payout_paid: 0,
-          unconfirmed_trips: 0,
-          unconfirmed_amount: 0,
+          fares_amount: 0,
           last_trip_at: null,
         }),
       ],
@@ -30,10 +25,9 @@ describe('payments/earnings page', () => {
 
     expect(wrapper.text()).toContain('Brandon Lee')
     expect(wrapper.text()).not.toContain('Nora Santos')
-    expect(wrapper.text()).toContain('6 / 17')
-    expect(wrapper.text()).toContain('₱171.68')
-    expect(wrapper.text()).toContain('₱145.96')
-    expect(wrapper.text()).toContain('11 (₱323.32)')
+    expect(wrapper.text()).toContain('17')
+    expect(wrapper.text()).toContain('₱495.00')
+    expect(wrapper.text()).not.toContain('Commission')
 
     await wrapper.find('button[aria-label="Filter drivers by trip activity"]').trigger('click')
     await wrapper

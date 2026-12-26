@@ -29,6 +29,10 @@ describe('router security guards', () => {
 
   it('redirects legacy configuration and governance routes to their new independent namespaces', async () => {
     const legacyPairs = [
+      ['/payments', '/payments/top-ups'],
+      ['/payments/settlements', '/payments/top-ups'],
+      ['/payments/transactions', '/payments/top-up-history'],
+      ['/payments/wallet', '/users/drivers'],
       ['/payments/fare-pricing', '/config/fare-pricing'],
       ['/payments/commission-settings', '/config/fare-pricing'],
       ['/config/commissions', '/config/fare-pricing'],
@@ -48,7 +52,7 @@ describe('router security guards', () => {
   })
 
   it('marks detail routes with detail transition metadata and sends unknown paths to not-found', () => {
-    const detailPaths = ['/users/driver-applications/APP-901', '/payments/settlements/16']
+    const detailPaths = ['/users/driver-applications/APP-901']
 
     for (const path of detailPaths) {
       const resolved = router.resolve(path)
@@ -67,9 +71,9 @@ describe('router security guards', () => {
 
   it('blocks protected routes when the session is locked or has no refresh token', async () => {
     lockAuthSession()
-    await router.push('/payments/settlements')
+    await router.push('/payments/top-ups')
     expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.login)
-    expect(router.currentRoute.value.query.redirect).toBe('/payments/settlements')
+    expect(router.currentRoute.value.query.redirect).toBe('/payments/top-ups')
 
     startSessionForTesting()
     setAuthSessionForTesting({ refreshToken: null })
@@ -90,7 +94,7 @@ describe('router security guards', () => {
     await router.push('/auth/login?redirect=//evil.com')
     expect(router.currentRoute.value.path).toBe('/dashboard/overview')
 
-    await router.push('/payments/settlements/bad..id')
+    await router.push('/users/driver-applications/bad..id')
     expect(router.currentRoute.value.name).toBe(ROUTE_NAMES.notFound)
 
     await router.push('/users/driver-applications/<script>')

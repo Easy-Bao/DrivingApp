@@ -15,7 +15,6 @@ import {
   StatusBadge,
   TablePagination,
   ToastBanner,
-  formatCentavos,
   formatTimestamp,
   isInteractiveTarget,
   useDataTable,
@@ -23,7 +22,7 @@ import {
   useUrlQuery,
   type BadgeTone,
 } from '@/shared'
-import { DriverCreditHistory, topUpHistoryPathForDriver } from '@/features/credits'
+import { DriverCreditHistory, formatCredits, topUpHistoryPathForDriver } from '@/features/credits'
 import { useDrivers, type DriverRecord, type DriverStatus } from '@/features/users'
 
 const VALID_STATUSES: readonly ('ALL' | DriverStatus)[] = [
@@ -77,7 +76,7 @@ const { currentPage, itemsPerPage, paginatedItems, toggleSort, getSortDirection 
       name: (driver) => driver.name,
       trips: (driver) => driver.trips,
       rating: (driver) => driver.rating,
-      wallet: (driver) => driver.walletBalanceCentavos,
+      credits: (driver) => driver.creditBalance,
     },
   },
 )
@@ -189,10 +188,10 @@ async function confirmStatusUpdate() {
               @sort="toggleSort('rating')"
             />
             <SortableHeader
-              label="Wallet"
+              label="Credits"
               align="end"
-              :direction="getSortDirection('wallet')"
-              @sort="toggleSort('wallet')"
+              :direction="getSortDirection('credits')"
+              @sort="toggleSort('credits')"
             />
             <th class="py-2.5 px-4">Status</th>
             <th class="py-2.5 px-4 text-end"><span class="sr-only">Action</span></th>
@@ -232,11 +231,11 @@ async function confirmStatusUpdate() {
               <span v-else class="font-normal text-neutral-500">No ratings</span>
             </td>
             <td
-              data-label="Wallet"
+              data-label="Credits"
               class="py-3 px-4 text-end font-semibold tabular-nums"
-              :class="driver.walletBalanceCentavos < 0 ? 'text-rose-700' : 'text-neutral-900'"
+              :class="driver.creditBalance < 0 ? 'text-rose-700' : 'text-neutral-900'"
             >
-              {{ formatCentavos(driver.walletBalanceCentavos) }}
+              {{ driver.creditBalance.toLocaleString('en-PH') }}
             </td>
             <td data-label="Status" class="py-3 px-4">
               <StatusBadge
@@ -339,14 +338,12 @@ async function confirmStatusUpdate() {
             </div>
           </div>
           <div>
-            <div class="text-[11px] text-neutral-500">Wallet Balance</div>
+            <div class="text-[11px] text-neutral-500">Credit Balance</div>
             <div
               class="font-semibold tabular-nums"
-              :class="
-                inspectedDriver.walletBalanceCentavos < 0 ? 'text-rose-700' : 'text-neutral-900'
-              "
+              :class="inspectedDriver.creditBalance < 0 ? 'text-rose-700' : 'text-neutral-900'"
             >
-              {{ formatCentavos(inspectedDriver.walletBalanceCentavos) }}
+              {{ formatCredits(inspectedDriver.creditBalance) }}
             </div>
           </div>
           <div>

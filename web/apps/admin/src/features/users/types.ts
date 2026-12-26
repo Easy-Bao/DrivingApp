@@ -49,7 +49,7 @@ export interface DriverRecord {
   trips: number
   rating: number
   ratingCount: number
-  walletBalanceCentavos: number
+  creditBalance: number
   online: boolean
   verified: boolean
   status: DriverStatus

@@ -8,7 +8,6 @@ import {
   LoadMoreFooter,
   PageHeader,
   SearchField,
-  StatusBadge,
   TablePagination,
   exportToCsv,
   formatCentavos,
@@ -32,17 +31,12 @@ const {
   refresh,
 } = useDriverEarnings({ search: searchQuery })
 
-const activityFilter = useUrlQuery<'all' | 'active' | 'unconfirmed'>('activity', 'active', (raw) =>
-  raw === 'all' || raw === 'active' || raw === 'unconfirmed' ? raw : 'active',
+const activityFilter = useUrlQuery<'all' | 'active'>('activity', 'active', (raw) =>
+  raw === 'all' ? raw : 'active',
 )
 
 const filteredEarnings = computed(() =>
-  earnings.value.filter(
-    (row) =>
-      activityFilter.value === 'all' ||
-      (activityFilter.value === 'active' && row.completedTrips > 0) ||
-      (activityFilter.value === 'unconfirmed' && row.unconfirmedTrips > 0),
-  ),
+  earnings.value.filter((row) => activityFilter.value === 'all' || row.completedTrips > 0),
 )
 
 const hasActiveFilters = computed(
@@ -62,29 +56,14 @@ function resetFilters() {
 function exportCsv() {
   exportToCsv(
     'easyride-driver-earnings',
-    [
-      'Driver ID',
-      'Driver',
-      'Plate',
-      'Completed Trips',
-      'Paid Trips',
-      'Fares Paid PHP',
-      'Commission PHP',
-      'Driver Earnings PHP',
-      'Unconfirmed Trips',
-      'Unconfirmed PHP',
-    ],
+    ['Driver ID', 'Driver', 'Plate', 'Completed Trips', 'Fares Collected PHP', 'Last Trip'],
     filteredEarnings.value.map((row) => [
       row.id,
       row.name,
       row.plateNumber,
       row.completedTrips,
-      row.paidTrips,
-      (row.grossPaidCentavos / 100).toFixed(2),
-      (row.commissionPaidCentavos / 100).toFixed(2),
-      (row.payoutPaidCentavos / 100).toFixed(2),
-      row.unconfirmedTrips,
-      (row.unconfirmedCentavos / 100).toFixed(2),
+      (row.faresCentavos / 100).toFixed(2),
+      row.lastTripAt,
     ]),
   )
 }
@@ -111,7 +90,6 @@ function exportCsv() {
             :options="[
               { label: 'All Drivers', value: 'all' },
               { label: 'With Trips', value: 'active' },
-              { label: 'Unconfirmed Cash', value: 'unconfirmed' },
             ]"
           />
           <button
@@ -138,10 +116,7 @@ function exportCsv() {
           <tr>
             <th class="py-2.5 px-4">Driver</th>
             <th class="py-2.5 px-4 text-end">Trips</th>
-            <th class="py-2.5 px-4 text-end">Fares Paid</th>
-            <th class="py-2.5 px-4 text-end">Commission</th>
-            <th class="py-2.5 px-4 text-end">Take-Home</th>
-            <th class="py-2.5 px-4">Unconfirmed</th>
+            <th class="py-2.5 px-4 text-end">Fares Collected</th>
             <th class="py-2.5 px-4">Last Trip</th>
           </tr>
         </thead>
@@ -161,30 +136,13 @@ function exportCsv() {
               </div>
             </td>
             <td data-label="Trips" class="py-3 px-4 text-end tabular-nums text-neutral-700">
-              {{ row.paidTrips }} / {{ row.completedTrips }}
+              {{ row.completedTrips.toLocaleString() }}
             </td>
             <td
-              data-label="Fares Paid"
+              data-label="Fares Collected"
               class="py-3 px-4 text-end font-semibold tabular-nums text-neutral-900"
             >
-              {{ formatCentavos(row.grossPaidCentavos) }}
-            </td>
-            <td data-label="Commission" class="py-3 px-4 text-end tabular-nums text-neutral-700">
-              {{ formatCentavos(row.commissionPaidCentavos) }}
-            </td>
-            <td
-              data-label="Take-Home"
-              class="py-3 px-4 text-end font-semibold tabular-nums text-neutral-900"
-            >
-              {{ formatCentavos(row.payoutPaidCentavos) }}
-            </td>
-            <td data-label="Unconfirmed" class="py-3 px-4">
-              <StatusBadge
-                v-if="row.unconfirmedTrips > 0"
-                :label="`${row.unconfirmedTrips} (${formatCentavos(row.unconfirmedCentavos)})`"
-                tone="warning"
-              />
-              <span v-else class="text-neutral-400">None</span>
+              {{ formatCentavos(row.faresCentavos) }}
             </td>
             <td data-label="Last Trip" class="py-3 px-4 text-neutral-600">
               {{ formatTimestamp(row.lastTripAt) || 'No trips yet' }}
@@ -192,7 +150,7 @@ function exportCsv() {
           </tr>
           <EmptyTableRow
             v-if="paginatedItems.length === 0"
-            :colspan="7"
+            :colspan="4"
             :loading="loading && !loaded"
             :title="
               loading && !loaded
@@ -206,7 +164,7 @@ function exportCsv() {
                 ? undefined
                 : hasActiveFilters
                   ? undefined
-                  : 'Confirmed cash trip earnings appear here.'
+                  : 'Fares from completed trips appear here.'
             "
             :show-reset="hasActiveFilters"
             @reset="resetFilters"

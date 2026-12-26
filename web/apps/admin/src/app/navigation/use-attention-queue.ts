@@ -1,7 +1,6 @@
 import { computed } from 'vue'
 import { formatCredits, topUpHistoryPathForDriver, usePendingTopUps } from '@/features/credits'
 import { useExpiringDocuments, useVerificationDocuments } from '@/features/documents'
-import { CASH_OUTCOME_LABELS, useSettlements } from '@/features/payments'
 import {
   formatSafetyStatusLabel,
   SAFETY_CATEGORY_LABELS,
@@ -55,7 +54,6 @@ export function useAttentionQueue() {
   const verificationDocs = useVerificationDocuments()
   const expiringDocs = useExpiringDocuments()
   const topUps = usePendingTopUps()
-  const settlements = useSettlements()
   const sos = useSosAlerts()
   const safety = useSafetyReports()
 
@@ -239,33 +237,6 @@ export function useAttentionQueue() {
     })),
   )
 
-  const pendingSettlementEntries = computed<AttentionEntry[]>(() =>
-    settlements.pendingSettlements.value.slice(0, MAX_QUEUE_ENTRIES).map((record) => ({
-      id: record.id,
-      title: record.driverName,
-      subtitle: `${formatCentavos(record.shortfallCentavos)} unpaid`,
-      badge: CASH_OUTCOME_LABELS[record.cashOutcome],
-      badgeTone:
-        record.cashOutcome === 'refused' || record.cashOutcome === 'disputed'
-          ? 'danger'
-          : 'warning',
-      timestamp: formatTimestamp(record.completedAt || record.recordedAt),
-      details: [
-        { label: 'Settlement', value: record.id, mono: true },
-        { label: 'Trip', value: record.tripId, mono: true },
-        { label: 'Rider', value: record.passengerName || '—' },
-        { label: 'Gross fare', value: formatCentavos(record.grossFareCentavos) },
-        { label: 'Unpaid', value: formatCentavos(record.shortfallCentavos) },
-      ],
-      note: record.routeSummary || undefined,
-      primaryAction: {
-        label: 'Review settlement',
-        to: `/payments/settlements/${record.settlementId}`,
-      },
-      secondaryAction: { label: 'All settlements', to: '/payments/settlements' },
-    })),
-  )
-
   const queue = computed<AttentionItem[]>(() => [
     {
       navId: 'sos-alerts',
@@ -327,16 +298,6 @@ export function useAttentionQueue() {
       tone: 'neutral',
       entries: pendingTopUpEntries.value,
     },
-    {
-      navId: 'settlements',
-      label: 'Unconfirmed cash to review',
-      shortLabel: 'Settlements',
-      icon: 'lucide:coins',
-      path: '/payments/settlements',
-      count: settlements.pendingSettlements.value.length,
-      tone: 'neutral',
-      entries: pendingSettlementEntries.value,
-    },
   ])
 
   const loading = computed(
@@ -346,8 +307,7 @@ export function useAttentionQueue() {
       driverApplications.loading.value ||
       verificationDocs.loading.value ||
       expiringDocs.loading.value ||
-      topUps.loading.value ||
-      settlements.loading.value,
+      topUps.loading.value,
   )
 
   async function refreshAll(): Promise<void> {
@@ -358,7 +318,6 @@ export function useAttentionQueue() {
       verificationDocs.refresh(),
       expiringDocs.refresh(),
       topUps.refresh(),
-      settlements.refresh(),
     ])
   }
 

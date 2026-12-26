@@ -3,37 +3,14 @@ import { defineRouteModule } from '@/shared/routing'
 export const paymentsRoutes = defineRouteModule({
   id: 'payments',
   redirects: {
-    '/payments': '/payments/settlements',
-    '/payment': '/payments/settlements',
-    '/payments/refunds': '/payments/settlements',
+    '/payments': '/payments/top-ups',
+    '/payment': '/payments/top-ups',
+    '/payments/refunds': '/payments/top-ups',
+    '/payments/settlements': '/payments/top-ups',
+    '/payments/transactions': '/payments/top-up-history',
+    '/payments/wallet': '/users/drivers',
   },
   routes: [
-    {
-      path: '/payments/settlements',
-      name: 'settlements',
-      component: () => import('@/features/payments/pages/SettlementsPage.vue'),
-      meta: {
-        nav: {
-          placement: 'payments',
-          label: 'Settlements',
-          icon: 'lucide:coins',
-          keywords: ['cash', 'unpaid', 'reconcile', 'waive'],
-        },
-      },
-    },
-    {
-      path: '/payments/transactions',
-      name: 'transactions',
-      component: () => import('@/features/payments/pages/TransactionsPage.vue'),
-      meta: {
-        nav: {
-          placement: 'payments',
-          label: 'Wallet Ledger',
-          icon: 'lucide:receipt',
-          keywords: ['transactions', 'credits', 'commission'],
-        },
-      },
-    },
     {
       path: '/payments/earnings',
       name: 'driver-earnings',
@@ -41,30 +18,11 @@ export const paymentsRoutes = defineRouteModule({
       meta: {
         nav: {
           placement: 'payments',
-          label: 'Earnings',
+          label: 'Driver Earnings',
           icon: 'lucide:banknote',
-          keywords: ['take-home', 'gross', 'payout'],
+          keywords: ['fares', 'cash', 'take-home', 'gross'],
         },
       },
-    },
-    {
-      path: '/payments/wallet',
-      name: 'wallet',
-      component: () => import('@/features/payments/pages/WalletPage.vue'),
-      meta: {
-        nav: {
-          placement: 'payments',
-          label: 'Wallets',
-          icon: 'lucide:wallet-cards',
-          keywords: ['balances', 'credit'],
-        },
-      },
-    },
-    {
-      path: '/payments/settlements/:id',
-      name: 'settlement',
-      component: () => import('@/features/payments/pages/SettlementPage.vue'),
-      meta: { isDetail: true },
     },
   ],
 })

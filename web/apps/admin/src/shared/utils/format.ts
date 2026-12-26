@@ -30,12 +30,6 @@ export function formatCentavos(centavos: number): string {
   return formatPhp(centavos / 100)
 }
 
-export function formatBpsAsPercent(bps: number): string {
-  if (!Number.isFinite(bps)) return '0%'
-  const percent = bps / 100
-  return Number.isInteger(percent) ? `${percent}%` : `${percent.toFixed(2)}%`
-}
-
 export function escapeCsvCell(value: string | number | boolean | null | undefined): string {
   const raw = value === null || value === undefined ? '' : String(value)
   const neutralized = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw

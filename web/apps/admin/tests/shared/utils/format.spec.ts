@@ -4,7 +4,6 @@ import {
   escapeCsvCell,
   exportToCsv,
   formatBookingReference,
-  formatBpsAsPercent,
   formatCentavos,
   formatPhp,
 } from '@/shared/utils/format'
@@ -15,10 +14,6 @@ describe('format utilities', () => {
     expect(formatCentavos(2500)).toBe('₱25.00')
     expect(formatCentavos(0)).toBe('₱0.00')
     expect(formatCentavos(Number.NaN)).toBe('₱0.00')
-    expect(formatBpsAsPercent(1500)).toBe('15%')
-    expect(formatBpsAsPercent(1250)).toBe('12.50%')
-    expect(formatBpsAsPercent(Number.NaN)).toBe('0%')
-    expect(formatBpsAsPercent(Number.POSITIVE_INFINITY)).toBe('0%')
     expect(formatBookingReference('701629644618921')).toBe('7016…18921')
     expect(formatBookingReference('TRP-18921')).toBe('TRP-18921')
   })

@@ -63,12 +63,17 @@ describe('reports pages', () => {
       revenue: [
         {
           day: '2026-12-14',
-          completed: 4,
-          paid: 3,
-          gross_paid: 12000,
-          commission: 1800,
-          driver_payout: 10200,
-          unconfirmed: 3000,
+          top_ups: 2,
+          credits: 300,
+          paid_amount: 25200,
+          commission_amount: 4200,
+        },
+        {
+          day: '2026-12-13',
+          top_ups: 1,
+          credits: 50,
+          paid_amount: 4200,
+          commission_amount: 700,
         },
       ],
       cancellations: [
@@ -90,9 +95,10 @@ describe('reports pages', () => {
     })
     const revenue = mount(RevenueReportPage)
     await flushPromises()
-    expect(revenue.text()).toContain('₱120.00')
-    expect(revenue.text()).toContain('₱18.00')
-    expect(revenue.text()).toContain('3 / 4')
+    expect(revenue.text()).toContain('₱294.00')
+    expect(revenue.text()).toContain('₱49.00')
+    expect(revenue.text()).toContain('350')
+    expect(revenue.text()).not.toContain('Driver Payout')
 
     const cancellations = mount(CancellationsReportPage)
     await flushPromises()

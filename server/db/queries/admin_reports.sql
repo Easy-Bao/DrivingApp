@@ -14,18 +14,15 @@ ORDER BY 1 DESC;
 
 -- name: ReportRevenueByDay :many
 SELECT
-    (ride.completed_at AT TIME ZONE sqlc.arg(tz)::text)::date AS day,
-    count(*)::bigint AS completed,
-    count(*) FILTER (WHERE settlement.cash_outcome = 'paid')::bigint AS paid,
-    COALESCE(sum(settlement.gross_fare) FILTER (WHERE settlement.cash_outcome = 'paid'), 0)::bigint AS gross_paid,
-    COALESCE(sum(settlement.commission_amount) FILTER (WHERE settlement.cash_outcome = 'paid'), 0)::bigint AS commission,
-    COALESCE(sum(settlement.driver_payout_amount) FILTER (WHERE settlement.cash_outcome = 'paid'), 0)::bigint AS driver_payout,
-    COALESCE(sum(settlement.gross_fare) FILTER (WHERE settlement.cash_outcome <> 'paid'), 0)::bigint AS unconfirmed
-FROM rides AS ride
-JOIN ride_settlements AS settlement ON settlement.ride_id = ride.id
-WHERE ride.status = 'completed'
-  AND ride.completed_at >= sqlc.arg(range_start)::timestamptz
-  AND ride.completed_at < sqlc.arg(range_end)::timestamptz
+    (top_up.reviewed_at AT TIME ZONE sqlc.arg(tz)::text)::date AS day,
+    count(*)::bigint AS top_ups,
+    sum(top_up.amount)::bigint AS credits,
+    sum(top_up.price_amount)::bigint AS paid_amount,
+    sum(top_up.commission_amount)::bigint AS commission_amount
+FROM credit_top_ups AS top_up
+WHERE top_up.status = 'approved'
+  AND top_up.reviewed_at >= sqlc.arg(range_start)::timestamptz
+  AND top_up.reviewed_at < sqlc.arg(range_end)::timestamptz
 GROUP BY 1
 ORDER BY 1 DESC;
 
