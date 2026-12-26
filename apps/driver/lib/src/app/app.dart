@@ -11,7 +11,6 @@ import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/notifications/notifications_routes.dart';
 import 'package:driver/src/features/profile/presentation/bloc/photo/driver_photo_cubit.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
-import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:driver/src/features/welcome/presentation/bloc/welcome_cubit.dart';
 import 'package:driver/src/features/welcome/presentation/bloc/welcome_state.dart';
 import 'package:driver/src/features/welcome/presentation/widgets/welcome_overlay.dart';
@@ -267,7 +266,6 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 
 bool driverRouteRequiresLocationAccess(String path) {
   return path.startsWith(AppRoutes.driverModulePath) &&
-      !path.contains('/${SettingsRoutes.pathPrefix}') &&
       path != ProfileRoutes.fullVerificationPath &&
       path != ProfileRoutes.fullDocumentsPath;
 }

@@ -58,7 +58,6 @@ type pushRuntimeStore interface {
 type authRuntimeStore interface {
 	authapp.VerifiedUserStore
 	authapp.EmailChangeStore
-	authapp.AccountDeletionStore
 }
 
 type profileRuntimeStore interface {

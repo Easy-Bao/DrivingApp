@@ -80,11 +80,8 @@ void main() {
     expect(find.text('Settings'), findsNothing);
     expect(find.text('Location, support, and app details'), findsNothing);
     expect(find.text('About RideCo'), findsNothing);
-    expect(
-      find.text('Alerts and security', skipOffstage: false),
-      findsOneWidget,
-    );
-    expect(find.text('Change password', skipOffstage: false), findsOneWidget);
+    expect(find.text('Alerts', skipOffstage: false), findsOneWidget);
+    expect(find.text('Change password', skipOffstage: false), findsNothing);
     expect(find.text('Delete account', skipOffstage: false), findsNothing);
     expect(find.text('Help and legal', skipOffstage: false), findsOneWidget);
     expect(find.text('Help and support', skipOffstage: false), findsOneWidget);

@@ -32,12 +32,13 @@ describe('Legal pages', () => {
     expect(page.find('a[href="mailto:help@example.test"]').exists()).toBe(true)
   })
 
-  it('explains location and deletion in the privacy policy', async () => {
+  it('explains location and data retention in the privacy policy', async () => {
     const page = await renderPage(() => import('@/pages/privacy.vue'))
 
     expect(page.find('h1').text()).toBe('RideCo Privacy Policy')
     expect(page.text()).toContain('Location')
-    expect(page.text()).toContain('When you delete your account')
+    expect(page.text()).toContain('Accounts cannot be deleted.')
+    expect(page.text().toLowerCase()).not.toContain('delete your account')
   })
 
   it('links the pages from the footer', async () => {

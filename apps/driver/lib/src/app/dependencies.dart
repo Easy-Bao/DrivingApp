@@ -26,7 +26,6 @@ import 'package:driver/src/features/notifications/notifications_dependencies.dar
 import 'package:driver/src/features/performance/performance_dependencies.dart';
 import 'package:driver/src/features/profile/profile_dependencies.dart';
 import 'package:driver/src/features/ride_history/ride_history_dependencies.dart';
-import 'package:driver/src/features/settings/settings_dependencies.dart';
 import 'package:driver/src/features/welcome/welcome_dependencies.dart';
 import 'package:flutter/foundation.dart';
 import 'package:foundation/foundation.dart';
@@ -215,11 +214,6 @@ final class AppDependencies {
 
   late final NotificationsDependencies notifications =
       NotificationsDependencies(dio: () => dio);
-
-  late final SettingsDependencies settings = SettingsDependencies(
-    dio: () => dio,
-    sessionStore: sessionStore,
-  );
 
   late final RideCompletionHandler rideCompletionHandler =
       _DashboardRideCompletionHandler(dashboardCubit: dashboard.dashboardCubit);

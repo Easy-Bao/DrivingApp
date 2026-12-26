@@ -126,7 +126,6 @@ func buildApplicationModules(dependencies httpRouterDependencies) applicationMod
 		),
 		authapp.WithAccessRevoker(verifier),
 		authapp.WithRequestLimiter(authredis.NewOTPRequestLimiter(redisClient)),
-		authapp.WithAccountDeletion(authStore, privateObjectStore),
 	).WithLogger(applicationLogger)
 	googleSignInService := authapp.NewGoogleSignInService(authapp.GoogleSignInDependencies{
 		Verifier: authgoogle.NewVerifier(config.GoogleClientIDs),

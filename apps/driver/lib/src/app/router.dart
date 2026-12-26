@@ -7,7 +7,6 @@ import 'package:driver/src/features/notifications/notifications_routes.dart';
 import 'package:driver/src/features/performance/performance_routes.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:driver/src/features/ride_history/ride_history_routes.dart';
-import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,7 +19,6 @@ List<RouteBase> get driverAppRoutes => <RouteBase>[
   ...performanceRoutes,
   ...rideHistoryRoutes,
   ...profileRoutes,
-  ...settingsRoutes,
   ...notificationsRoutes,
   ...driverShellRoutes,
 ];

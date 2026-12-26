@@ -9,7 +9,6 @@ import 'package:passenger/src/features/profile/presentation/profile_display.dart
 import 'package:passenger/src/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:passenger/src/features/profile/profile_routes.dart';
 import 'package:passenger/src/features/saved_places/saved_places_routes.dart';
-import 'package:passenger/src/features/settings/settings_routes.dart';
 import 'package:passenger/src/features/settings/website_pages.dart';
 import 'package:shared_pages/shared_pages.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -119,30 +118,6 @@ class AccountPage extends StatelessWidget {
                           ),
                         ],
                       ),
-                      if (isAuthenticated) ...[
-                        const SizedBox(height: AppSpacing.xxl),
-                        AppSettingsSection(
-                          label: 'Security',
-                          children: [
-                            AppSettingsNavigationTile(
-                              icon: AppIcons.lock,
-                              title: 'Change password',
-                              subtitle: 'Other devices will be signed out',
-                              onTap: () => unawaited(
-                                const ChangePasswordRoute().push<void>(context),
-                              ),
-                            ),
-                            AppSettingsNavigationTile(
-                              icon: AppIcons.accountOff,
-                              title: 'Delete account',
-                              subtitle: 'Remove your account and details',
-                              onTap: () => unawaited(
-                                const DeleteAccountRoute().push<void>(context),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
                       const SizedBox(height: AppSpacing.xxl),
                       AppSettingsSection(
                         label: 'Help and legal',

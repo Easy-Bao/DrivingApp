@@ -35,14 +35,14 @@ func (revoker *recordingRevoker) RevokeSubject(_ context.Context, subject string
 	return nil
 }
 
-func newPasswordChangeService(t *testing.T, status string) (*authapp.OTPService, *passwordChangeRepository, *recordingRevoker) {
+func newPasswordChangeService(t *testing.T, role domain.Role, status string) (*authapp.OTPService, *passwordChangeRepository, *recordingRevoker) {
 	t.Helper()
 	hash, err := security.HashPassword("current-password")
 	if err != nil {
 		t.Fatal(err)
 	}
 	repository := &passwordChangeRepository{account: domain.User{
-		ID: 5, Email: "rider@example.test", Role: domain.Passenger, PasswordHash: hash,
+		ID: 5, Email: "admin@example.test", Role: role, PasswordHash: hash,
 		IsVerified: true, AccountStatus: status,
 	}}
 	revoker := &recordingRevoker{}
@@ -60,7 +60,7 @@ func newPasswordChangeService(t *testing.T, status string) (*authapp.OTPService,
 }
 
 func TestChangePasswordSignsOutEverySessionAndKeepsTheCallerSignedIn(t *testing.T) {
-	service, repository, revoker := newPasswordChangeService(t, "active")
+	service, repository, revoker := newPasswordChangeService(t, domain.Admin, "active")
 
 	account, tokens, err := service.ChangePassword(context.Background(), 5, "current-password", "a-new-password")
 
@@ -80,20 +80,23 @@ func TestChangePasswordSignsOutEverySessionAndKeepsTheCallerSignedIn(t *testing.
 
 func TestChangePasswordRefusesBadRequests(t *testing.T) {
 	cases := map[string]struct {
+		role    domain.Role
 		status  string
 		current string
 		next    string
 		want    error
 	}{
-		"wrong current password": {status: "active", current: "not-it", next: "a-new-password", want: domain.ErrCurrentPasswordIncorrect},
-		"missing current":        {status: "active", current: "", next: "a-new-password", want: domain.ErrCurrentPasswordIncorrect},
-		"too short":              {status: "active", current: "current-password", next: "short", want: domain.ErrWeakPassword},
-		"unchanged":              {status: "active", current: "current-password", next: "current-password", want: domain.ErrPasswordUnchanged},
-		"suspended":              {status: "suspended", current: "current-password", next: "a-new-password", want: domain.ErrAccountSuspended},
+		"wrong current password": {role: domain.Admin, status: "active", current: "not-it", next: "a-new-password", want: domain.ErrCurrentPasswordIncorrect},
+		"missing current":        {role: domain.Admin, status: "active", current: "", next: "a-new-password", want: domain.ErrCurrentPasswordIncorrect},
+		"too short":              {role: domain.Admin, status: "active", current: "current-password", next: "short", want: domain.ErrWeakPassword},
+		"unchanged":              {role: domain.Admin, status: "active", current: "current-password", next: "current-password", want: domain.ErrPasswordUnchanged},
+		"suspended":              {role: domain.Admin, status: "suspended", current: "current-password", next: "a-new-password", want: domain.ErrAccountSuspended},
+		"passenger forbidden":    {role: domain.Passenger, status: "active", current: "current-password", next: "a-new-password", want: domain.ErrPasswordChangeForbidden},
+		"driver forbidden":       {role: domain.Driver, status: "active", current: "current-password", next: "a-new-password", want: domain.ErrPasswordChangeForbidden},
 	}
 	for name, testCase := range cases {
 		t.Run(name, func(t *testing.T) {
-			service, repository, revoker := newPasswordChangeService(t, testCase.status)
+			service, repository, revoker := newPasswordChangeService(t, testCase.role, testCase.status)
 
 			_, _, err := service.ChangePassword(context.Background(), 5, testCase.current, testCase.next)
 
@@ -108,7 +111,7 @@ func TestChangePasswordRefusesBadRequests(t *testing.T) {
 }
 
 func TestChangePasswordTreatsAConcurrentChangeAsAWrongPassword(t *testing.T) {
-	service, repository, _ := newPasswordChangeService(t, "active")
+	service, repository, _ := newPasswordChangeService(t, domain.Admin, "active")
 	repository.updateErr = domain.ErrPasswordResetStale
 
 	_, _, err := service.ChangePassword(context.Background(), 5, "current-password", "a-new-password")

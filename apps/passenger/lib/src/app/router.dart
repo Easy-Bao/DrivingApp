@@ -10,7 +10,6 @@ import 'package:passenger/src/features/home/home_routes.dart';
 import 'package:passenger/src/features/profile/profile_routes.dart';
 import 'package:passenger/src/features/ride_history/ride_history_routes.dart';
 import 'package:passenger/src/features/saved_places/saved_places_routes.dart';
-import 'package:passenger/src/features/settings/settings_routes.dart';
 
 List<RouteBase> get passengerAppRoutes => <RouteBase>[
   ...authRoutes,
@@ -20,7 +19,6 @@ List<RouteBase> get passengerAppRoutes => <RouteBase>[
   ...savedPlacesRoutes,
   ...chatRoutes,
   ...profileRoutes,
-  ...settingsRoutes,
   ...passengerShellRoutes,
 ];
 

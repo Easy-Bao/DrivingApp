@@ -91,22 +91,6 @@ const PASSENGER_GROUPS: HelpGroup[] = [
       },
     ],
   },
-  {
-    title: 'Your account',
-    topics: [
-      {
-        question: 'How do I change my password?',
-        answer: 'Open Account and tap Change password.',
-        keywords: 'security sign in login',
-      },
-      {
-        question: 'How do I delete my account?',
-        answer:
-          'Open Account and tap Delete account. Your personal details are removed, and trip records are kept without them.',
-        keywords: 'remove close data',
-      },
-    ],
-  },
 ]
 
 const DRIVER_GROUPS: HelpGroup[] = [
@@ -183,21 +167,6 @@ const DRIVER_GROUPS: HelpGroup[] = [
         question: 'How do I report a problem with a passenger?',
         answer: 'In an emergency, call 911 first. Then open the trip and tap Report an issue.',
         keywords: 'safety accident harassment complaint unsafe',
-      },
-    ],
-  },
-  {
-    title: 'Your account',
-    topics: [
-      {
-        question: 'How do I change my password?',
-        answer: 'Open Account and tap Change password.',
-        keywords: 'security sign in login',
-      },
-      {
-        question: 'How do I delete my account?',
-        answer: 'Finish any trip in progress, then email support.',
-        keywords: 'remove close data',
       },
     ],
   },

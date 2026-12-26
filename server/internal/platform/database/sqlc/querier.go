@@ -14,13 +14,9 @@ type Querier interface {
 	AcceptRideFromRequest(ctx context.Context, arg AcceptRideFromRequestParams) (Ride, error)
 	AccountContactsTaken(ctx context.Context, arg AccountContactsTakenParams) (AccountContactsTakenRow, error)
 	AdminAccountExists(ctx context.Context) (bool, error)
-	AnonymizeDriverProfile(ctx context.Context, userID int32) error
-	AnonymizePassengerProfile(ctx context.Context, userID int32) error
-	AnonymizeUser(ctx context.Context, id int32) (int64, error)
 	CancelBidSession(ctx context.Context, arg CancelBidSessionParams) (CancelBidSessionRow, error)
 	CancelPendingBidOffer(ctx context.Context, arg CancelPendingBidOfferParams) (BidOffer, error)
 	ClaimUnpushedNotifications(ctx context.Context, limit int32) ([]ClaimUnpushedNotificationsRow, error)
-	ClearReviewerName(ctx context.Context, passengerID int32) error
 	ClearUserSuspension(ctx context.Context, userID int32) error
 	CompleteRide(ctx context.Context, arg CompleteRideParams) (Ride, error)
 	CountActiveRidesForDriver(ctx context.Context, driverID pgtype.Int4) (int64, error)
@@ -62,7 +58,6 @@ type Querier interface {
 	DeletePrivateObjectByStorageKey(ctx context.Context, storageKey string) error
 	DeletePushDevice(ctx context.Context, token string) error
 	DeleteUnverifiedDriver(ctx context.Context, id int32) (int64, error)
-	DeleteUserNotifications(ctx context.Context, userID int32) error
 	DeleteUserPushDevice(ctx context.Context, arg DeleteUserPushDeviceParams) error
 	DriverDocumentReusedAcrossTypes(ctx context.Context, arg DriverDocumentReusedAcrossTypesParams) (bool, error)
 	DriverHasUploadedDocuments(ctx context.Context, driverID int32) (bool, error)
@@ -204,7 +199,6 @@ type Querier interface {
 	NotifyDriverCreditTopUpReviewed(ctx context.Context, arg NotifyDriverCreditTopUpReviewedParams) error
 	NotifyDriverDocumentReviewed(ctx context.Context, arg NotifyDriverDocumentReviewedParams) error
 	NotifyLostItemReport(ctx context.Context, arg NotifyLostItemReportParams) error
-	PassengerAvatarStorageKey(ctx context.Context, userID int32) (string, error)
 	PhoneTakenByAnotherUser(ctx context.Context, arg PhoneTakenByAnotherUserParams) (bool, error)
 	PruneUserPushDevices(ctx context.Context, arg PruneUserPushDevicesParams) error
 	QueueAnnouncementNotifications(ctx context.Context, arg QueueAnnouncementNotificationsParams) (int64, error)
@@ -269,7 +263,6 @@ type Querier interface {
 	UpsertAndCreditDriverWalletAccount(ctx context.Context, arg UpsertAndCreditDriverWalletAccountParams) (DriverWalletAccount, error)
 	UpsertChatRoom(ctx context.Context, arg UpsertChatRoomParams) error
 	UpsertPushDevice(ctx context.Context, arg UpsertPushDeviceParams) error
-	UserHasOpenCommitments(ctx context.Context, userID int32) (bool, error)
 }
 
 var _ Querier = (*Queries)(nil)

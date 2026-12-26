@@ -6,7 +6,6 @@ import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
-import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,10 +38,6 @@ void main() {
       driverRouteRequiresLocationAccess(ProfileRoutes.fullDocumentsPath),
       isFalse,
     );
-    expect(
-      driverRouteRequiresLocationAccess(SettingsRoutes.fullChangePasswordPath),
-      isFalse,
-    );
   });
 
   testWidgets('the location overlay follows navigation', (tester) async {
@@ -60,10 +55,6 @@ void main() {
       routes: [
         GoRoute(
           path: AuthRoutes.signinPath,
-          builder: (context, state) => const SizedBox.shrink(),
-        ),
-        GoRoute(
-          path: SettingsRoutes.fullChangePasswordPath,
           builder: (context, state) => const SizedBox.shrink(),
         ),
         GoRoute(
@@ -85,11 +76,6 @@ void main() {
         .enabled;
 
     await tester.pumpWidget(App(dependencies: dependencies, router: router));
-    await tester.pump();
-    expect(overlayEnabled(), isFalse);
-
-    router.go(const DriverChangePasswordRoute().location);
-    await tester.pump();
     await tester.pump();
     expect(overlayEnabled(), isFalse);
 

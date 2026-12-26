@@ -10,7 +10,6 @@ import 'package:passenger/src/features/inbox/inbox_routes.dart';
 import 'package:passenger/src/features/profile/profile_routes.dart';
 import 'package:passenger/src/features/ride_history/ride_history_routes.dart';
 import 'package:passenger/src/features/saved_places/saved_places_routes.dart';
-import 'package:passenger/src/features/settings/settings_routes.dart';
 
 void main() {
   testWidgets('ignores the first page requested by another app', (
@@ -156,14 +155,6 @@ void main() {
     expect(
       router.namedLocation(RideHistoryRoutes.tripCompletion),
       const TripCompletionRoute().location,
-    );
-    expect(
-      router.namedLocation(SettingsRoutes.changePassword),
-      const ChangePasswordRoute().location,
-    );
-    expect(
-      router.namedLocation(SettingsRoutes.deleteAccount),
-      const DeleteAccountRoute().location,
     );
   });
 }

@@ -4,13 +4,11 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:passenger/src/features/auth/presentation/bloc/session/session_bloc.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
 import 'package:passenger/src/features/profile/presentation/pages/account_page.dart';
-import 'package:passenger/src/features/settings/settings_routes.dart';
 
 class MockProfileCubit extends MockCubit<ProfileState>
     implements ProfileCubit {}
@@ -291,51 +289,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('reaches the security pages', (tester) async {
-    final opened = <String>[];
-    final routes = [
-      (
-        title: 'Change password',
-        location: const ChangePasswordRoute().location,
-      ),
-      (title: 'Delete account', location: const DeleteAccountRoute().location),
-    ];
-    final router = GoRouter(
-      routes: [
-        GoRoute(
-          path: '/',
-          builder: (context, state) => MultiBlocProvider(
-            providers: [
-              BlocProvider<ProfileCubit>.value(value: profileCubit),
-              BlocProvider<SessionBloc>.value(value: sessionBloc),
-            ],
-            child: const AccountPage(),
-          ),
-        ),
-        for (final entry in routes)
-          GoRoute(
-            path: entry.location,
-            builder: (context, state) {
-              opened.add(entry.location);
-              return Text('page ${entry.location}');
-            },
-          ),
-      ],
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.main, routerConfig: router),
-    );
+  testWidgets('hides account deletion and password change options', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildSubject());
 
-    for (final entry in routes) {
-      await tester.scrollUntilVisible(find.text(entry.title), 200);
-      await tester.tap(find.text(entry.title));
-      await tester.pumpAndSettle();
-      expect(find.text('page ${entry.location}'), findsOneWidget);
-      router.pop();
-      await tester.pumpAndSettle();
-    }
-    expect(opened, [for (final entry in routes) entry.location]);
+    expect(find.text('Security', skipOffstage: false), findsNothing);
+    expect(find.text('Change password', skipOffstage: false), findsNothing);
+    expect(find.text('Delete account', skipOffstage: false), findsNothing);
+    await tester.scrollUntilVisible(find.text('Privacy Policy'), 200);
+    expect(find.text('Terms of Service'), findsOneWidget);
   });
 
   testWidgets('hides security actions from guests', (tester) async {

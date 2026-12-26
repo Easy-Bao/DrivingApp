@@ -11,14 +11,6 @@ type EmailChangeNotifier interface {
 	NotifyEmailChanged(ctx context.Context, previousEmail, newEmail string) error
 }
 
-type AccountDeletionStore interface {
-	DeleteAccount(ctx context.Context, expected domain.User) (removedFiles []string, err error)
-}
-
-type FileRemover interface {
-	Delete(ctx context.Context, key string) error
-}
-
 type EmailChangeStore interface {
 	UpdateEmailAndRevokeSessions(ctx context.Context, expected domain.User, newEmail string) error
 }

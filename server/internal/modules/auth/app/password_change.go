@@ -41,6 +41,9 @@ func (service *OTPService) ChangePassword(
 	if !account.IsActive() {
 		return domain.User{}, SessionTokens{}, domain.ErrAccountSuspended
 	}
+	if account.Role != domain.Admin {
+		return domain.User{}, SessionTokens{}, domain.ErrPasswordChangeForbidden
+	}
 	if isGuessablePassword(newPassword, account.Email, account.Name, account.Phone) {
 		return domain.User{}, SessionTokens{}, domain.ErrWeakPassword
 	}

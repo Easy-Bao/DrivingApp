@@ -11,7 +11,6 @@ import 'package:driver/src/features/profile/presentation/bloc/account/account_cu
 import 'package:driver/src/features/profile/presentation/bloc/account/account_state.dart';
 import 'package:driver/src/features/profile/presentation/widgets/account_profile_header.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
-import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:driver/src/features/settings/website_pages.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -162,7 +161,7 @@ class _AccountPageState extends State<AccountPage> {
                             ),
                             const SizedBox(height: AppSpacing.xxl),
                             AppSettingsSection(
-                              label: 'Alerts and security',
+                              label: 'Alerts',
                               children: [
                                 AppSettingsNavigationTile(
                                   icon: AppIcons.bell,
@@ -171,14 +170,6 @@ class _AccountPageState extends State<AccountPage> {
                                     const DriverNotificationsRoute().push<void>(
                                       context,
                                     ),
-                                  ),
-                                ),
-                                AppSettingsNavigationTile(
-                                  icon: AppIcons.lock,
-                                  title: 'Change password',
-                                  onTap: () => unawaited(
-                                    const DriverChangePasswordRoute()
-                                        .push<void>(context),
                                   ),
                                 ),
                               ],

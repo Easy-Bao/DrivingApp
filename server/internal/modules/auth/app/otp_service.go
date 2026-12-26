@@ -30,8 +30,6 @@ type OTPService struct {
 	registrations *RegisterService
 	accessRevoker AccessRevoker
 	requests      OTPRequestLimiter
-	deletions     AccountDeletionStore
-	accountFiles  FileRemover
 	logger        *slog.Logger
 	hashPassword  func(string) (string, error)
 	generateCode  func() (string, error)
@@ -67,13 +65,6 @@ func (service *OTPService) revokeAccess(ctx context.Context, accountID int) {
 	}
 	if err := service.accessRevoker.RevokeSubject(ctx, strconv.Itoa(accountID)); err != nil {
 		service.log().WarnContext(ctx, "revoke access tokens failed", "error", err)
-	}
-}
-
-func WithAccountDeletion(store AccountDeletionStore, files FileRemover) OTPServiceOption {
-	return func(service *OTPService) {
-		service.deletions = store
-		service.accountFiles = files
 	}
 }
 

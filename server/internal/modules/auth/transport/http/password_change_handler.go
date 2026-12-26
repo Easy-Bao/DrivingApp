@@ -56,6 +56,8 @@ func writeChangePasswordError(writer http.ResponseWriter, request *http.Request,
 		response.Error(writer, http.StatusBadRequest, "Use a password of at least 8 characters that is hard to guess.")
 	case errors.Is(err, domain.ErrPasswordUnchanged):
 		response.Error(writer, http.StatusBadRequest, "Choose a password different from your current one.")
+	case errors.Is(err, domain.ErrPasswordChangeForbidden):
+		response.Error(writer, http.StatusForbidden, "You do not have permission to change your password.")
 	case errors.Is(err, domain.ErrAccountSuspended):
 		response.Error(writer, http.StatusForbidden, "Your account has been suspended.")
 	case errors.Is(err, domain.ErrRefreshSessionUnavailable):

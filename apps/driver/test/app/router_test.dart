@@ -8,7 +8,6 @@ import 'package:driver/src/features/notifications/notifications_routes.dart';
 import 'package:driver/src/features/performance/performance_routes.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:driver/src/features/ride_history/ride_history_routes.dart';
-import 'package:driver/src/features/settings/settings_routes.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -141,10 +140,6 @@ void main() {
     expect(
       router.namedLocation(PerformanceRoutes.performance),
       const DriverPerformanceRoute().location,
-    );
-    expect(
-      router.namedLocation(SettingsRoutes.changePassword),
-      const DriverChangePasswordRoute().location,
     );
   });
 }

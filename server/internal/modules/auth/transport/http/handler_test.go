@@ -197,6 +197,7 @@ func TestWrongCurrentPasswordDoesNotLookLikeAnExpiredSession(t *testing.T) {
 		domain.ErrCurrentPasswordIncorrect: http.StatusUnprocessableEntity,
 		domain.ErrWeakPassword:             http.StatusBadRequest,
 		domain.ErrPasswordUnchanged:        http.StatusBadRequest,
+		domain.ErrPasswordChangeForbidden:  http.StatusForbidden,
 		domain.ErrAccountSuspended:         http.StatusForbidden,
 	}
 	for err, want := range cases {
@@ -204,6 +205,29 @@ func TestWrongCurrentPasswordDoesNotLookLikeAnExpiredSession(t *testing.T) {
 		writeChangePasswordError(recorder, httptest.NewRequest(http.MethodPatch, "/", nil), err)
 		if recorder.Code != want {
 			t.Fatalf("%v status = %d, want %d", err, recorder.Code, want)
+		}
+	}
+}
+
+func TestChangePasswordRouteRestrictsNonAdmins(t *testing.T) {
+	verifier := security.NewTokenManager("a-test-secret-that-is-long-enough-for-hmac-signing")
+	router := chi.NewRouter()
+	NewRouter(RouterDependencies{Verifier: verifier}).RegisterRoutes(router)
+	for _, role := range []string{security.RolePassenger, security.RoleDriver} {
+		token, err := verifier.IssueWithRole("42", role)
+		if err != nil {
+			t.Fatalf("issue token for %s: %v", role, err)
+		}
+		request := httptest.NewRequest(
+			http.MethodPatch,
+			"/api/v1/users/me/password",
+			strings.NewReader(`{"current_password":"a","new_password":"b"}`),
+		)
+		request.Header.Set("Authorization", "Bearer "+token)
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, request)
+		if recorder.Code != http.StatusForbidden {
+			t.Fatalf("role %s status = %d, want 403", role, recorder.Code)
 		}
 	}
 }
@@ -224,37 +248,24 @@ func TestChangePasswordRouteRequiresSignIn(t *testing.T) {
 	}
 }
 
-func TestDeleteAccountErrorsKeepTheUserSignedInAndExplainTheBlock(t *testing.T) {
-	cases := map[error]struct {
-		status int
-		code   string
-	}{
-		domain.ErrCurrentPasswordIncorrect: {http.StatusUnprocessableEntity, "validation_error"},
-		domain.ErrAccountBusy:              {http.StatusConflict, "account_busy"},
-		domain.ErrAccountSuspended:         {http.StatusForbidden, "forbidden"},
-	}
-	for err, want := range cases {
-		recorder := httptest.NewRecorder()
-		writeDeleteAccountError(recorder, httptest.NewRequest(http.MethodDelete, "/", nil), err)
-		if recorder.Code != want.status || !strings.Contains(recorder.Body.String(), `"code":"`+want.code+`"`) {
-			t.Fatalf("%v = %d %s, want %+v", err, recorder.Code, recorder.Body.String(), want)
-		}
-	}
-}
-
-func TestDeleteAccountRouteRequiresSignIn(t *testing.T) {
+func TestDeleteAccountRouteIsNotRegistered(t *testing.T) {
+	verifier := security.NewTokenManager("a-test-secret-that-is-long-enough-for-hmac-signing")
 	router := chi.NewRouter()
-	NewRouter(RouterDependencies{
-		Verifier: security.NewTokenManager("a-test-secret-that-is-long-enough-for-hmac-signing"),
-	}).RegisterRoutes(router)
-	recorder := httptest.NewRecorder()
-	router.ServeHTTP(recorder, httptest.NewRequest(
+	NewRouter(RouterDependencies{Verifier: verifier}).RegisterRoutes(router)
+	token, err := verifier.IssueWithRole("42", "passenger")
+	if err != nil {
+		t.Fatalf("issue token: %v", err)
+	}
+	request := httptest.NewRequest(
 		http.MethodDelete,
 		"/api/v1/users/me",
 		strings.NewReader(`{"current_password":"a"}`),
-	))
-	if recorder.Code != http.StatusUnauthorized {
-		t.Fatalf("status = %d, want 401", recorder.Code)
+	)
+	request.Header.Set("Authorization", "Bearer "+token)
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", recorder.Code)
 	}
 }
 

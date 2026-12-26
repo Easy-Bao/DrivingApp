@@ -35,8 +35,8 @@ export const TERMS_SECTIONS: LegalSection[] = [
     body: 'Rate and review only the trip you took, honestly and without personal attacks. Reviews that are abusive or unrelated to the trip may be removed.',
   },
   {
-    title: 'Suspension and account deletion',
-    body: 'Accounts that break these terms or put others at risk may be suspended. Passengers can delete their account at any time under Account, Security. Drivers can ask support to delete theirs. Trip and payment records are then kept without your personal details, as the Privacy Policy explains.',
+    title: 'Suspension',
+    body: 'Accounts that break these terms or put others at risk may be suspended. Accounts cannot be deleted.',
   },
   {
     title: 'Limits of responsibility',
@@ -75,10 +75,10 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   },
   {
     title: 'How long it is kept',
-    body: 'Data is kept while your account is open. When you delete your account, your name, email, phone number, password, profile details, photo and notifications are removed, and your name is taken off the reviews you wrote. Trip, payment and review records are kept without those details for accounting, safety and legal reasons, and driver documents are kept as verification records.',
+    body: 'Account, trip, payment, review and driver verification records are kept for as long as needed for accounting, safety, dispute handling and legal reasons. Accounts cannot be deleted.',
   },
   {
     title: 'Your choices',
-    body: 'Update your profile from Account. Change your email or password under Account, Security. Passengers can delete their account there, and drivers can ask support to delete theirs. You can also ask support for a copy of your data or for a correction.',
+    body: 'Update your profile from Account. You can also ask support for a copy of your data or for a correction.',
   },
 ]
