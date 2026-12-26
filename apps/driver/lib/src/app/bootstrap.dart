@@ -74,6 +74,7 @@ Future<void> bootstrapApp() async {
             options.dsn = EnvConfig.sentryDsn;
             options.tracesSampleRate = 0.1;
             options.environment = EnvConfig.appEnvironment;
+            hideRequestDetails(options);
           },
           appRunner: () async {
             currentStage = 'configuring dependencies and router';

@@ -35,6 +35,7 @@ export 'src/push/push_open_handler.dart';
 export 'src/realtime/event.dart';
 export 'src/realtime/websocket_client.dart';
 export 'src/telemetry/correlation_id.dart';
+export 'src/telemetry/crash_report_privacy.dart';
 export 'src/telemetry/timeline_stage.dart';
 export 'src/utils/async_ttl_cache.dart';
 export 'src/utils/currency_formatter.dart';

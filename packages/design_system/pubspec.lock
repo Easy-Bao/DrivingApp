@@ -644,6 +644,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.28.0"
+  sentry:
+    dependency: transitive
+    description:
+      name: sentry
+      sha256: a3d9e4442958e24c03630b2d8123cd7ad42212c5fde09ebe127936428c57432a
+      url: "https://pub.dev"
+    source: hosted
+    version: "10.1.0"
   sky_engine:
     dependency: transitive
     description: flutter
