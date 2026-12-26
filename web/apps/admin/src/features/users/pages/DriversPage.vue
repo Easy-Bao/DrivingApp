@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { Icon } from '@iconify/vue'
 import {
   BaseSelect,
   ConfirmDialog,
@@ -16,17 +17,25 @@ import {
   ToastBanner,
   formatCentavos,
   formatTimestamp,
+  isInteractiveTarget,
   useDataTable,
   useToast,
+  useUrlQuery,
   type BadgeTone,
 } from '@/shared'
 import { DriverCreditHistory, topUpHistoryPathForDriver } from '@/features/credits'
 import { useDrivers, type DriverRecord, type DriverStatus } from '@/features/users'
 
-const searchQuery = ref('')
+const VALID_STATUSES: readonly ('ALL' | DriverStatus)[] = [
+  'ALL',
+  'Active',
+  'Unverified',
+  'Suspended',
+]
+
+const searchQuery = useUrlQuery('q', '')
 const {
   drivers,
-  hasMore,
   canLoadMore,
   loadingMore,
   loadMoreError,
@@ -41,7 +50,9 @@ const {
 } = useDrivers({ search: searchQuery })
 const submitting = ref(false)
 
-const statusFilter = ref<'ALL' | DriverStatus>('ALL')
+const statusFilter = useUrlQuery<'ALL' | DriverStatus>('status', 'ALL', (raw) =>
+  VALID_STATUSES.includes(raw as 'ALL' | DriverStatus) ? (raw as 'ALL' | DriverStatus) : 'ALL',
+)
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('info')
 const inspectedDriver = ref<DriverRecord | null>(null)
 const pendingStatusDriver = ref<DriverRecord | null>(null)
@@ -82,6 +93,11 @@ function statusTone(status: DriverStatus): BadgeTone {
   return 'danger'
 }
 
+function openDriverRow(event: Event, driver: DriverRecord) {
+  if (isInteractiveTarget(event)) return
+  inspectedDriver.value = driver
+}
+
 function openStatusDialog(driver: DriverRecord) {
   statusReason.value = ''
   pendingStatusDriver.value = driver
@@ -113,16 +129,13 @@ async function confirmStatusUpdate() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="Drivers"
-      description="Every driver account with vehicle, trips, rating and wallet balance."
-    />
+  <div class="space-y-5">
+    <PageHeader title="Drivers" />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <div class="table-toolbar">
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div class="w-full sm:w-64">
@@ -151,27 +164,22 @@ async function confirmStatusUpdate() {
             Reset
           </button>
         </div>
-
-        <span
-          class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
-        >
-          Drivers: {{ filteredDrivers.length }}{{ hasMore ? '+' : '' }}
-        </span>
       </div>
 
       <DataTable :aria-busy="searching || (loading && !loaded)">
-        <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">ID</th>
+            <th class="py-2.5 px-4">ID</th>
             <SortableHeader
               label="Driver"
               :direction="getSortDirection('name')"
               @sort="toggleSort('name')"
             />
-            <th class="py-3 px-4">Vehicle &amp; Plate</th>
-            <th class="py-3 px-4">Online</th>
+            <th class="py-2.5 px-4">Vehicle &amp; Plate</th>
+            <th class="py-2.5 px-4">Online</th>
             <SortableHeader
               label="Trips"
+              align="end"
               :direction="getSortDirection('trips')"
               @sort="toggleSort('trips')"
             />
@@ -182,65 +190,91 @@ async function confirmStatusUpdate() {
             />
             <SortableHeader
               label="Wallet"
+              align="end"
               :direction="getSortDirection('wallet')"
               @sort="toggleSort('wallet')"
             />
-            <th class="py-3 px-4">Status</th>
-            <th class="py-3 px-4 text-end">Action</th>
+            <th class="py-2.5 px-4">Status</th>
+            <th class="py-2.5 px-4 text-end"><span class="sr-only">Action</span></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100 text-neutral-700">
-          <tr v-for="driver in paginatedItems" :key="driver.id" class="hover:bg-neutral-50/50">
-            <td class="py-3 px-4 font-mono font-bold text-neutral-900 whitespace-nowrap">
+          <tr
+            v-for="driver in paginatedItems"
+            :key="driver.id"
+            class="hover:bg-neutral-50/70 transition-colors cursor-pointer"
+            @click="openDriverRow($event, driver)"
+          >
+            <td class="py-3 px-4 font-mono font-semibold text-neutral-900 whitespace-nowrap">
               {{ driver.id }}
             </td>
             <td data-label="Driver" class="py-3 px-4">
               <div class="font-semibold text-neutral-900">{{ driver.name }}</div>
-              <div class="text-[11px] font-mono text-neutral-500">{{ driver.phone }}</div>
+              <div class="text-[11px] text-neutral-500 tabular-nums">{{ driver.phone }}</div>
             </td>
-            <td data-label="Vehicle &amp; Plate" class="py-3 px-4 font-medium text-neutral-800">
-              {{ driver.vehicle || '—' }}
-              <span v-if="driver.plate" class="font-mono text-neutral-500"
-                >· {{ driver.plate }}</span
-              >
+            <td data-label="Vehicle &amp; Plate" class="py-3 px-4">
+              <div class="flex flex-wrap items-center gap-x-2">
+                <span class="font-medium text-neutral-800">{{ driver.vehicle || '—' }}</span>
+                <span v-if="driver.plate" class="font-mono text-neutral-500">{{
+                  driver.plate
+                }}</span>
+              </div>
             </td>
             <td data-label="Online" class="py-3 px-4 text-neutral-600">
               {{ driver.online ? 'Online' : 'Offline' }}
             </td>
-            <td data-label="Trips" class="py-3 px-4 font-mono tabular-nums">{{ driver.trips }}</td>
-            <td data-label="Rating" class="py-3 px-4 font-bold text-neutral-900 tabular-nums">
-              <template v-if="driver.ratingCount > 0">★ {{ driver.rating.toFixed(2) }}</template>
+            <td data-label="Trips" class="py-3 px-4 text-end tabular-nums">{{ driver.trips }}</td>
+            <td data-label="Rating" class="py-3 px-4 font-semibold text-neutral-900 tabular-nums">
+              <span v-if="driver.ratingCount > 0" class="inline-flex items-center gap-1">
+                <Icon icon="lucide:star" class="text-xs text-neutral-500" aria-hidden="true" />
+                <span>{{ driver.rating.toFixed(2) }}</span>
+              </span>
               <span v-else class="font-normal text-neutral-500">No ratings</span>
             </td>
             <td
               data-label="Wallet"
-              class="py-3 px-4 font-mono font-semibold tabular-nums"
+              class="py-3 px-4 text-end font-semibold tabular-nums"
               :class="driver.walletBalanceCentavos < 0 ? 'text-rose-700' : 'text-neutral-900'"
             >
               {{ formatCentavos(driver.walletBalanceCentavos) }}
             </td>
             <td data-label="Status" class="py-3 px-4">
-              <StatusBadge :label="driver.status" :tone="statusTone(driver.status)" />
+              <StatusBadge
+                v-if="driver.status !== 'Active'"
+                :label="driver.status"
+                :tone="statusTone(driver.status)"
+              />
+              <span v-else class="text-neutral-600">Active</span>
             </td>
-            <td class="py-3 px-4 text-end space-x-2 whitespace-nowrap">
-              <button type="button" class="row-action press" @click="inspectedDriver = driver">
-                Inspect
-              </button>
-              <button
-                type="button"
-                class="row-action press"
-                :class="driver.status === 'Suspended' ? 'text-emerald-700!' : 'text-rose-700!'"
-                @click="openStatusDialog(driver)"
-              >
-                {{ driver.status === 'Suspended' ? 'Reactivate' : 'Suspend' }}
-              </button>
+            <td class="py-3 px-4 text-end whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  class="row-action press"
+                  :class="driver.status === 'Suspended' ? 'text-emerald-700!' : 'text-rose-700!'"
+                  @click="openStatusDialog(driver)"
+                >
+                  {{ driver.status === 'Suspended' ? 'Reactivate' : 'Suspend' }}
+                </button>
+                <button
+                  type="button"
+                  class="row-action press gap-1"
+                  @click="inspectedDriver = driver"
+                >
+                  <span>Inspect</span>
+                  <Icon
+                    icon="lucide:chevron-right"
+                    class="text-xs text-neutral-400"
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
             </td>
           </tr>
           <EmptyTableRow
             v-if="paginatedItems.length === 0"
             :colspan="9"
             :loading="!loaded || searching"
-            :illustration="hasActiveFilters ? 'search' : 'tricycle'"
             :title="
               !loaded || searching
                 ? 'Loading drivers…'
@@ -249,11 +283,9 @@ async function confirmStatusUpdate() {
                   : 'No drivers yet'
             "
             :description="
-              !loaded || searching
+              !loaded || searching || hasActiveFilters
                 ? undefined
-                : hasActiveFilters
-                  ? 'Try adjusting your search query or filters.'
-                  : 'Registered driver accounts will appear here automatically.'
+                : 'Registered driver accounts appear here.'
             "
             :show-reset="hasActiveFilters"
             @reset="resetFilters"
@@ -278,26 +310,38 @@ async function confirmStatusUpdate() {
 
     <ModalDialog
       :open="Boolean(inspectedDriver)"
-      :title="inspectedDriver ? `Driver Profile · ${inspectedDriver.id}` : ''"
-      :subtitle="inspectedDriver ? `${inspectedDriver.name} · ${inspectedDriver.email}` : undefined"
+      :title="inspectedDriver ? inspectedDriver.name : ''"
       size="2xl"
       close-label="Close"
       @update:open="!$event && (inspectedDriver = null)"
     >
       <template v-if="inspectedDriver" #header-meta>
-        <StatusBadge :label="inspectedDriver.status" :tone="statusTone(inspectedDriver.status)" />
+        <StatusBadge
+          v-if="inspectedDriver.status !== 'Active'"
+          :label="inspectedDriver.status"
+          :tone="statusTone(inspectedDriver.status)"
+        />
+      </template>
+
+      <template v-if="inspectedDriver" #subtitle>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-neutral-500">
+          <span class="font-mono text-neutral-700">{{ inspectedDriver.id }}</span>
+          <span>{{ inspectedDriver.email }}</span>
+        </div>
       </template>
 
       <div v-if="inspectedDriver" class="grid items-start gap-5 sm:grid-cols-2">
         <div class="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
           <div>
             <div class="text-[11px] text-neutral-500">Phone</div>
-            <div class="font-mono font-semibold text-neutral-900">{{ inspectedDriver.phone }}</div>
+            <div class="font-semibold text-neutral-900 tabular-nums">
+              {{ inspectedDriver.phone }}
+            </div>
           </div>
           <div>
             <div class="text-[11px] text-neutral-500">Wallet Balance</div>
             <div
-              class="font-mono font-bold tabular-nums"
+              class="font-semibold tabular-nums"
               :class="
                 inspectedDriver.walletBalanceCentavos < 0 ? 'text-rose-700' : 'text-neutral-900'
               "
@@ -307,10 +351,10 @@ async function confirmStatusUpdate() {
           </div>
           <div>
             <div class="text-[11px] text-neutral-500">Vehicle</div>
-            <div class="font-semibold text-neutral-900">
-              {{ inspectedDriver.vehicle || '—' }}
-              <span v-if="inspectedDriver.plate" class="font-mono text-neutral-500">
-                · {{ inspectedDriver.plate }}
+            <div class="flex flex-wrap items-center gap-x-2 font-semibold text-neutral-900">
+              <span>{{ inspectedDriver.vehicle || '—' }}</span>
+              <span v-if="inspectedDriver.plate" class="font-mono font-normal text-neutral-500">
+                {{ inspectedDriver.plate }}
               </span>
             </div>
           </div>
@@ -329,11 +373,13 @@ async function confirmStatusUpdate() {
           <div>
             <div class="text-[11px] text-neutral-500">Rating</div>
             <div class="font-semibold text-neutral-900 tabular-nums">
-              {{
-                inspectedDriver.ratingCount > 0
-                  ? `★ ${inspectedDriver.rating.toFixed(2)} (${inspectedDriver.ratingCount})`
-                  : 'No ratings yet'
-              }}
+              <span v-if="inspectedDriver.ratingCount > 0" class="inline-flex items-center gap-1">
+                <Icon icon="lucide:star" class="text-xs text-neutral-500" aria-hidden="true" />
+                <span
+                  >{{ inspectedDriver.rating.toFixed(2) }} ({{ inspectedDriver.ratingCount }})</span
+                >
+              </span>
+              <span v-else class="font-normal text-neutral-500">No ratings yet</span>
             </div>
           </div>
           <div class="col-span-2">
@@ -342,11 +388,11 @@ async function confirmStatusUpdate() {
           </div>
           <div
             v-if="inspectedDriver.suspensionReason"
-            class="col-span-2 p-2.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg"
+            class="col-span-2 p-2.5 bg-rose-50 text-rose-800 rounded-lg"
           >
-            <span class="font-semibold"
-              >Suspended {{ formatTimestamp(inspectedDriver.suspendedAt) }}:</span
-            >
+            <span class="font-semibold">
+              Suspended {{ formatTimestamp(inspectedDriver.suspendedAt) }}:
+            </span>
             {{ inspectedDriver.suspensionReason }}
           </div>
         </div>
@@ -366,14 +412,14 @@ async function confirmStatusUpdate() {
           <div class="flex flex-wrap items-center gap-2">
             <RouterLink
               :to="topUpHistoryPathForDriver(inspectedDriver)"
-              class="px-3 py-2 border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg press"
+              class="h-8 px-3 inline-flex items-center border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-medium rounded-lg press"
               @click="inspectedDriver = null"
             >
               Top-up History
             </RouterLink>
             <RouterLink
               :to="`/users/driver-applications/${inspectedDriver.driverId}`"
-              class="px-3 py-2 border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg press"
+              class="h-8 px-3 inline-flex items-center border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-medium rounded-lg press"
               @click="inspectedDriver = null"
             >
               View Application
@@ -381,7 +427,7 @@ async function confirmStatusUpdate() {
           </div>
           <button
             type="button"
-            class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
+            class="h-8 px-4 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
             @click="inspectedDriver = null"
           >
             Done

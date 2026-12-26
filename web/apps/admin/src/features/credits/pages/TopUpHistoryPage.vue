@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, inject, ref, watch } from 'vue'
-import { routeLocationKey } from 'vue-router'
+import { computed, ref } from 'vue'
+import { Icon } from '@iconify/vue'
 import {
   BookingIdCell,
   DataTable,
@@ -11,13 +11,14 @@ import {
   PageHeader,
   SearchField,
   SegmentedToggle,
-  StatTile,
   StatusBadge,
   TablePagination,
   exportToCsv,
   formatPhp,
   formatTimestamp,
+  isInteractiveTarget,
   useDataTable,
+  useUrlQuery,
 } from '@/shared'
 import { DocumentPreviewPane } from '@/features/documents'
 import {
@@ -31,37 +32,18 @@ import {
   type TopUpRecord,
 } from '@/features/credits'
 
-const route = inject(routeLocationKey, null)
-
-function readQueryValue(value: unknown): string {
-  if (Array.isArray(value)) return typeof value[0] === 'string' ? value[0] : ''
-  return typeof value === 'string' ? value : ''
-}
-
-function parseHistoryFilter(value: unknown): TopUpHistoryFilter {
-  const normalized = readQueryValue(value).trim().toLowerCase()
+function parseHistoryFilter(value: string): TopUpHistoryFilter {
+  const normalized = value.trim().toLowerCase()
   if (normalized === 'approved' || normalized === 'rejected') return normalized
   return 'reviewed'
 }
 
-const searchQuery = ref(readQueryValue(route?.query.q))
-const statusFilter = ref<TopUpHistoryFilter>(parseHistoryFilter(route?.query.status))
-
-if (route) {
-  watch(
-    () => [route.query.q, route.query.status] as const,
-    ([nextQuery, nextStatus]) => {
-      const parsedQuery = readQueryValue(nextQuery)
-      if (parsedQuery !== searchQuery.value) searchQuery.value = parsedQuery
-      if (nextStatus !== undefined) statusFilter.value = parseHistoryFilter(nextStatus)
-    },
-  )
-}
+const searchQuery = useUrlQuery('q', '')
+const statusFilter = useUrlQuery<TopUpHistoryFilter>('status', 'reviewed', parseHistoryFilter)
 
 const { pendingTopUps } = usePendingTopUps()
 const {
   topUps,
-  hasMore,
   canLoadMore,
   loadingMore,
   loadMoreError,
@@ -80,22 +62,6 @@ const hasActiveFilters = computed(
   () => searchQuery.value.trim().length > 0 || statusFilter.value !== 'reviewed',
 )
 
-const approvedRecords = computed(() =>
-  topUps.value.filter((record) => record.status === 'approved'),
-)
-const rejectedRecords = computed(() =>
-  topUps.value.filter((record) => record.status === 'rejected'),
-)
-const approvedCredits = computed(() =>
-  approvedRecords.value.reduce((sum, record) => sum + record.amount, 0),
-)
-const rejectedAmount = computed(() =>
-  rejectedRecords.value.reduce((sum, record) => sum + record.amount, 0),
-)
-const uniqueDriversCount = computed(
-  () => new Set(topUps.value.map((record) => record.driverId)).size,
-)
-
 const { currentPage, itemsPerPage, paginatedItems } = useDataTable(topUps, {
   initialPageSize: 10,
   resetDeps: [searchQuery, statusFilter],
@@ -111,14 +77,10 @@ const emptyTitle = computed(() => {
 
 const emptyDescription = computed(() => {
   if (searching.value || (loading.value && !loaded.value)) return ''
-  if (searchQuery.value.trim()) return 'Try clearing the search or switching the decision filter.'
-  if (statusFilter.value === 'approved') {
-    return 'Approved driver credit top-ups will appear here once confirmed.'
-  }
-  if (statusFilter.value === 'rejected') {
-    return 'Rejected driver top-up requests and their reasons will appear here.'
-  }
-  return 'Approved and rejected driver top-ups will appear here once reviewed.'
+  if (searchQuery.value.trim()) return ''
+  if (statusFilter.value === 'approved') return 'Approved driver top-ups appear here.'
+  if (statusFilter.value === 'rejected') return 'Rejected top-up requests appear here.'
+  return 'Reviewed driver top-ups appear here.'
 })
 
 function resetFilters() {
@@ -129,6 +91,11 @@ function resetFilters() {
 function openDetails(topUp: TopUpRecord) {
   inspected.value = topUp
   void proof.open(topUp.id)
+}
+
+function openRow(event: Event, topUp: TopUpRecord) {
+  if (isInteractiveTarget(event)) return
+  openDetails(topUp)
 }
 
 function closeDetails() {
@@ -175,22 +142,19 @@ function exportHistoryCsv() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="Top-up History"
-      description="Completed credit top-up decisions across drivers, including approved credits and rejected requests."
-    >
+  <div class="space-y-5">
+    <PageHeader title="Top-up History">
       <template #actions>
         <div class="flex flex-wrap items-center gap-2">
           <RouterLink
             to="/payments/top-ups"
-            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg press"
+            class="h-8 px-3 inline-flex items-center border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-medium rounded-lg press"
           >
             Pending queue{{ pendingTopUps.length > 0 ? ` (${pendingTopUps.length})` : '' }}
           </RouterLink>
           <RouterLink
             to="/config/top-up-payment"
-            class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg press"
+            class="h-8 px-3 inline-flex items-center border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-medium rounded-lg press"
           >
             Payment QR settings
           </RouterLink>
@@ -200,67 +164,13 @@ function exportHistoryCsv() {
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="stat-grid" :aria-busy="loading && !loaded">
-      <template v-if="statusFilter === 'reviewed'">
-        <StatTile
-          label="Approved Top-ups"
-          :value="loaded ? `${approvedRecords.length}${hasMore ? '+' : ''}` : '—'"
-          ><template v-if="loaded" #default
-            ><span class="text-emerald-700">+{{ formatCredits(approvedCredits) }}</span></template
-          ></StatTile
-        >
-        <StatTile
-          label="Rejected Top-ups"
-          :value="loaded ? `${rejectedRecords.length}${hasMore ? '+' : ''}` : '—'"
-          ><template v-if="loaded" #default
-            ><span :class="rejectedRecords.length > 0 ? 'text-rose-700' : 'text-neutral-500'"
-              >{{ formatPhp(rejectedAmount) }} declined</span
-            ></template
-          ></StatTile
-        >
-        <StatTile
-          label="Reviewed Shown"
-          :value="loaded ? `${topUps.length}${hasMore ? '+' : ''}` : '—'"
-          ><template v-if="loaded" #default>
-            {{ uniqueDriversCount }} {{ uniqueDriversCount === 1 ? 'driver' : 'drivers' }}
-          </template></StatTile
-        >
-      </template>
-
-      <template v-else-if="statusFilter === 'approved'">
-        <StatTile
-          label="Approved Shown"
-          :value="loaded ? `${approvedRecords.length}${hasMore ? '+' : ''}` : '—'"
-        />
-        <StatTile
-          label="Credits Added"
-          :value="loaded ? `+${formatCredits(approvedCredits)}` : '—'"
-          tone="success"
-        />
-        <StatTile label="Drivers Credited" :value="loaded ? uniqueDriversCount : '—'" />
-      </template>
-
-      <template v-else>
-        <StatTile
-          label="Rejected Shown"
-          :value="loaded ? `${rejectedRecords.length}${hasMore ? '+' : ''}` : '—'"
-        />
-        <StatTile
-          label="Declined Amount"
-          :value="loaded ? formatPhp(rejectedAmount) : '—'"
-          tone="danger"
-        />
-        <StatTile label="Affected Drivers" :value="loaded ? uniqueDriversCount : '—'" />
-      </template>
-    </div>
-
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <div class="table-toolbar">
         <SearchField
           v-model="searchQuery"
           placeholder="Search top-up ID, driver, phone, bank reference..."
           aria-label="Search top-up history"
-          class="lg:w-96"
+          class="lg:w-80"
         />
         <div class="flex flex-wrap items-center gap-2">
           <SegmentedToggle
@@ -283,7 +193,7 @@ function exportHistoryCsv() {
           <button
             type="button"
             :disabled="topUps.length === 0"
-            class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
+            class="h-8 px-3 rounded-lg border border-neutral-200 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
             @click="exportHistoryCsv"
           >
             Export CSV
@@ -292,24 +202,23 @@ function exportHistoryCsv() {
       </div>
 
       <DataTable :aria-busy="searching || (loading && !loaded)">
-        <thead
-          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
-        >
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">Top-up ID</th>
-            <th class="py-3 px-4">Driver</th>
-            <th class="py-3 px-4">Amount</th>
-            <th class="py-3 px-4">Bank Reference</th>
-            <th class="py-3 px-4">Status</th>
-            <th class="py-3 px-4">Decision &amp; Reviewer</th>
-            <th class="py-3 px-4 text-end">Action</th>
+            <th class="py-2.5 px-4">Top-up ID</th>
+            <th class="py-2.5 px-4">Driver</th>
+            <th class="py-2.5 px-4 text-end">Amount</th>
+            <th class="py-2.5 px-4">Bank Reference</th>
+            <th class="py-2.5 px-4">Status</th>
+            <th class="py-2.5 px-4">Decision &amp; Reviewer</th>
+            <th class="py-2.5 px-4 text-end"><span class="sr-only">Action</span></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100">
           <tr
             v-for="topUp in paginatedItems"
             :key="topUp.id"
-            class="hover:bg-neutral-50/70 transition-colors"
+            class="hover:bg-neutral-50/70 transition-colors cursor-pointer"
+            @click="openRow($event, topUp)"
           >
             <td class="py-3 px-4">
               <BookingIdCell :booking-id="topUp.reference" label="Top-up ID" />
@@ -326,19 +235,21 @@ function exportHistoryCsv() {
               >
                 {{ topUp.driverName }}
               </button>
-              <div class="text-[11px] font-mono text-neutral-500">
-                {{ topUp.driverPhone || '—' }} ·
-                <span :class="topUp.driverBalance < 0 ? 'text-rose-700 font-semibold' : ''">
+              <div
+                class="flex flex-wrap items-center gap-x-2 text-[11px] text-neutral-500 tabular-nums"
+              >
+                <span v-if="topUp.driverPhone">{{ topUp.driverPhone }}</span>
+                <span :class="topUp.driverBalance < 0 ? 'text-rose-700 font-medium' : ''">
                   {{ formatCredits(topUp.driverBalance) }}
                 </span>
               </div>
             </td>
-            <td data-label="Amount" class="py-3 px-4">
-              <div class="font-mono font-bold tabular-nums text-neutral-900">
+            <td data-label="Amount" class="py-3 px-4 text-end tabular-nums">
+              <div class="font-semibold text-neutral-900">
                 {{ formatPhp(topUp.amount) }}
               </div>
               <div
-                class="text-[11px] font-mono"
+                class="text-[11px]"
                 :class="topUp.status === 'approved' ? 'text-emerald-700' : 'text-neutral-500'"
               >
                 {{
@@ -354,9 +265,11 @@ function exportHistoryCsv() {
             </td>
             <td data-label="Status" class="py-3 px-4">
               <StatusBadge
+                v-if="topUp.status === 'rejected'"
                 :label="TOP_UP_STATUS_LABELS[topUp.status]"
                 :tone="topUpStatusTone(topUp.status)"
               />
+              <span v-else class="text-neutral-600">{{ TOP_UP_STATUS_LABELS[topUp.status] }}</span>
             </td>
             <td data-label="Decision &amp; Reviewer" class="py-3 px-4 max-w-xs">
               <div
@@ -366,19 +279,20 @@ function exportHistoryCsv() {
               >
                 {{ topUp.rejectionReason || 'No reason recorded' }}
               </div>
-              <div v-else class="text-emerald-800 font-medium">Credits added to driver</div>
-              <div class="text-[11px] text-neutral-500 mt-0.5">
-                {{ topUp.reviewerName || 'An admin'
-                }}{{ topUp.reviewedAt ? ` · ${formatTimestamp(topUp.reviewedAt)}` : '' }}
+              <div v-else class="text-neutral-800">Credits added</div>
+              <div class="flex flex-wrap items-center gap-x-2 text-[11px] text-neutral-500 mt-0.5">
+                <span>{{ topUp.reviewerName || 'An admin' }}</span>
+                <span v-if="topUp.reviewedAt">{{ formatTimestamp(topUp.reviewedAt) }}</span>
               </div>
             </td>
             <td class="py-3 px-4 text-end whitespace-nowrap">
-              <button
-                type="button"
-                class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 font-semibold text-xs cursor-pointer press"
-                @click="openDetails(topUp)"
-              >
-                View
+              <button type="button" class="row-action press gap-1" @click="openDetails(topUp)">
+                <span>View</span>
+                <Icon
+                  icon="lucide:chevron-right"
+                  class="text-xs text-neutral-400"
+                  aria-hidden="true"
+                />
               </button>
             </td>
           </tr>
@@ -386,7 +300,6 @@ function exportHistoryCsv() {
             v-if="paginatedItems.length === 0"
             :colspan="7"
             :loading="searching || (loading && !loaded)"
-            :illustration="searchQuery.trim() ? 'search' : 'wallet'"
             :title="emptyTitle"
             :description="searching || (loading && !loaded) ? undefined : emptyDescription"
             :show-reset="hasActiveFilters"
@@ -413,15 +326,20 @@ function exportHistoryCsv() {
     <ModalDialog
       :open="Boolean(inspected)"
       :title="inspected ? `Top-up ${inspected.reference}` : ''"
-      :subtitle="
-        inspected
-          ? `${inspected.driverName}${inspected.driverPhone ? ` (${inspected.driverPhone})` : ''} · ${formatPhp(inspected.amount)}`
-          : undefined
-      "
       size="2xl"
       close-label="Close"
       @update:open="!$event && closeDetails()"
     >
+      <template v-if="inspected" #subtitle>
+        <div
+          class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-neutral-500 tabular-nums"
+        >
+          <span class="font-medium text-neutral-800">{{ inspected.driverName }}</span>
+          <span v-if="inspected.driverPhone">{{ inspected.driverPhone }}</span>
+          <span class="font-semibold text-neutral-900">{{ formatPhp(inspected.amount) }}</span>
+        </div>
+      </template>
+
       <div v-if="inspected" class="grid items-start gap-4 sm:grid-cols-2 text-xs">
         <DocumentPreviewPane
           :url="proof.url.value"
@@ -434,22 +352,20 @@ function exportHistoryCsv() {
 
         <div class="min-w-0 space-y-4">
           <div
-            class="p-3 border rounded-lg space-y-1.5"
-            :class="
-              inspected.status === 'approved'
-                ? 'bg-emerald-50/70 border-emerald-200'
-                : 'bg-rose-50/80 border-rose-200'
-            "
+            class="p-3 rounded-lg space-y-1.5"
+            :class="inspected.status === 'approved' ? 'bg-emerald-50/70' : 'bg-rose-50/80'"
           >
             <div class="flex flex-wrap items-center justify-between gap-2">
               <StatusBadge
+                v-if="inspected.status === 'rejected'"
                 :label="TOP_UP_STATUS_LABELS[inspected.status]"
                 :tone="topUpStatusTone(inspected.status)"
               />
-              <span class="text-[11px] text-neutral-600">
-                {{ inspected.reviewerName || 'An admin'
-                }}{{ inspected.reviewedAt ? ` · ${formatTimestamp(inspected.reviewedAt)}` : '' }}
-              </span>
+              <span v-else class="font-semibold text-emerald-900">Approved</span>
+              <div class="flex flex-wrap items-center gap-x-2 text-[11px] text-neutral-600">
+                <span>{{ inspected.reviewerName || 'An admin' }}</span>
+                <span v-if="inspected.reviewedAt">{{ formatTimestamp(inspected.reviewedAt) }}</span>
+              </div>
             </div>
             <p v-if="inspected.status === 'approved'" class="text-emerald-900 font-medium">
               Added {{ formatCredits(inspected.amount) }} to {{ inspected.driverName }}.
@@ -462,7 +378,7 @@ function exportHistoryCsv() {
           <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
             <div>
               <dt class="text-[11px] text-neutral-500">Credits</dt>
-              <dd class="font-mono font-bold text-neutral-900">
+              <dd class="font-semibold tabular-nums text-neutral-900">
                 {{ formatCredits(inspected.amount) }}
               </dd>
             </div>
@@ -475,7 +391,7 @@ function exportHistoryCsv() {
             <div>
               <dt class="text-[11px] text-neutral-500">Current driver balance</dt>
               <dd
-                class="font-mono"
+                class="tabular-nums"
                 :class="
                   inspected.driverBalance < 0 ? 'text-rose-700 font-semibold' : 'text-neutral-900'
                 "
@@ -495,14 +411,14 @@ function exportHistoryCsv() {
         <div v-if="inspected" class="w-full flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
-            class="px-3 py-2 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold cursor-pointer press"
+            class="h-8 px-3 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-medium cursor-pointer press"
             @click="filterByDriver(inspected)"
           >
             Filter driver history
           </button>
           <button
             type="button"
-            class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
+            class="h-8 px-4 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
             @click="closeDetails"
           >
             Close

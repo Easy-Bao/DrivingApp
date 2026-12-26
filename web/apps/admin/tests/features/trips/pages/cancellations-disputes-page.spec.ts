@@ -38,7 +38,7 @@ describe('CancellationsDisputesPage', () => {
     expect(wrapper.text()).not.toContain('7016…00002')
     expect(wrapper.text()).toContain('Rider (Althea Villanueva)')
     expect(wrapper.text()).toContain('Driver no show')
-    expect(wrapper.text()).toContain('Needs review: 1')
+    expect(wrapper.text()).toContain('Needs Review')
     expect(wrapper.text()).not.toContain('Waive')
 
     await wrapper

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import {
   BaseSelect,
   DataTable,
@@ -8,17 +8,17 @@ import {
   LoadMoreFooter,
   PageHeader,
   SearchField,
-  StatTile,
   StatusBadge,
   TablePagination,
   exportToCsv,
   formatCentavos,
   formatTimestamp,
   useDataTable,
+  useUrlQuery,
 } from '@/shared'
 import { useDriverEarnings } from '@/features/payments'
 
-const searchQuery = ref('')
+const searchQuery = useUrlQuery('q', '')
 
 const {
   earnings,
@@ -32,7 +32,9 @@ const {
   refresh,
 } = useDriverEarnings({ search: searchQuery })
 
-const activityFilter = ref<'all' | 'active' | 'unconfirmed'>('active')
+const activityFilter = useUrlQuery<'all' | 'active' | 'unconfirmed'>('activity', 'active', (raw) =>
+  raw === 'all' || raw === 'active' || raw === 'unconfirmed' ? raw : 'active',
+)
 
 const filteredEarnings = computed(() =>
   earnings.value.filter(
@@ -51,16 +53,6 @@ const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredEarni
   initialPageSize: 10,
   resetDeps: [searchQuery, activityFilter],
 })
-
-const totalGrossCentavos = computed(() =>
-  filteredEarnings.value.reduce((sum, row) => sum + row.grossPaidCentavos, 0),
-)
-const totalCommissionCentavos = computed(() =>
-  filteredEarnings.value.reduce((sum, row) => sum + row.commissionPaidCentavos, 0),
-)
-const totalPayoutCentavos = computed(() =>
-  filteredEarnings.value.reduce((sum, row) => sum + row.payoutPaidCentavos, 0),
-)
 
 function resetFilters() {
   searchQuery.value = ''
@@ -99,27 +91,12 @@ function exportCsv() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="Driver Earnings"
-      description="Fares, commission and take-home for each driver, from trips with confirmed cash."
-    />
+  <div class="space-y-5">
+    <PageHeader title="Driver Earnings" />
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="stat-grid" :aria-busy="loading && !loaded">
-      <StatTile label="Fares Paid" :value="loaded ? formatCentavos(totalGrossCentavos) : '—'" />
-      <StatTile
-        label="Commission"
-        :value="loaded ? formatCentavos(totalCommissionCentavos) : '—'"
-      />
-      <StatTile
-        label="Driver Take-Home"
-        :value="loaded ? formatCentavos(totalPayoutCentavos) : '—'"
-      />
-    </div>
-
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <div class="table-toolbar">
         <SearchField
           v-model="searchQuery"
@@ -148,7 +125,7 @@ function exportCsv() {
           <button
             type="button"
             :disabled="filteredEarnings.length === 0"
-            class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
+            class="h-8 px-3 rounded-lg border border-neutral-200 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
             @click="exportCsv"
           >
             Export CSV
@@ -157,17 +134,15 @@ function exportCsv() {
       </div>
 
       <DataTable :aria-busy="loading && !loaded">
-        <thead
-          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
-        >
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">Driver</th>
-            <th class="py-3 px-4 text-end">Trips</th>
-            <th class="py-3 px-4 text-end">Fares Paid</th>
-            <th class="py-3 px-4 text-end">Commission</th>
-            <th class="py-3 px-4 text-end">Take-Home</th>
-            <th class="py-3 px-4">Unconfirmed</th>
-            <th class="py-3 px-4">Last Trip</th>
+            <th class="py-2.5 px-4">Driver</th>
+            <th class="py-2.5 px-4 text-end">Trips</th>
+            <th class="py-2.5 px-4 text-end">Fares Paid</th>
+            <th class="py-2.5 px-4 text-end">Commission</th>
+            <th class="py-2.5 px-4 text-end">Take-Home</th>
+            <th class="py-2.5 px-4">Unconfirmed</th>
+            <th class="py-2.5 px-4">Last Trip</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100">
@@ -178,38 +153,35 @@ function exportCsv() {
           >
             <td class="py-3 px-4">
               <div class="font-semibold text-neutral-900">{{ row.name }}</div>
-              <div class="text-[11px] font-mono text-neutral-500">
-                {{ [row.id, row.plateNumber].filter(Boolean).join(' · ') }}
+              <div
+                class="flex flex-wrap items-center gap-x-2 text-[11px] font-mono text-neutral-500"
+              >
+                <span>{{ row.id }}</span>
+                <span v-if="row.plateNumber">{{ row.plateNumber }}</span>
               </div>
             </td>
-            <td
-              data-label="Trips"
-              class="py-3 px-4 text-end font-mono tabular-nums text-neutral-700"
-            >
+            <td data-label="Trips" class="py-3 px-4 text-end tabular-nums text-neutral-700">
               {{ row.paidTrips }} / {{ row.completedTrips }}
             </td>
             <td
               data-label="Fares Paid"
-              class="py-3 px-4 text-end font-mono font-bold tabular-nums text-neutral-900"
+              class="py-3 px-4 text-end font-semibold tabular-nums text-neutral-900"
             >
               {{ formatCentavos(row.grossPaidCentavos) }}
             </td>
-            <td
-              data-label="Commission"
-              class="py-3 px-4 text-end font-mono tabular-nums text-neutral-700"
-            >
+            <td data-label="Commission" class="py-3 px-4 text-end tabular-nums text-neutral-700">
               {{ formatCentavos(row.commissionPaidCentavos) }}
             </td>
             <td
               data-label="Take-Home"
-              class="py-3 px-4 text-end font-mono font-bold tabular-nums text-neutral-900"
+              class="py-3 px-4 text-end font-semibold tabular-nums text-neutral-900"
             >
               {{ formatCentavos(row.payoutPaidCentavos) }}
             </td>
             <td data-label="Unconfirmed" class="py-3 px-4">
               <StatusBadge
                 v-if="row.unconfirmedTrips > 0"
-                :label="`${row.unconfirmedTrips} · ${formatCentavos(row.unconfirmedCentavos)}`"
+                :label="`${row.unconfirmedTrips} (${formatCentavos(row.unconfirmedCentavos)})`"
                 tone="warning"
               />
               <span v-else class="text-neutral-400">None</span>
@@ -222,7 +194,6 @@ function exportCsv() {
             v-if="paginatedItems.length === 0"
             :colspan="7"
             :loading="loading && !loaded"
-            :illustration="hasActiveFilters ? 'search' : 'wallet'"
             :title="
               loading && !loaded
                 ? 'Loading driver earnings…'
@@ -234,8 +205,8 @@ function exportCsv() {
               loading && !loaded
                 ? undefined
                 : hasActiveFilters
-                  ? 'Change the filters to see other drivers.'
-                  : 'Confirmed cash trip earnings will appear here automatically.'
+                  ? undefined
+                  : 'Confirmed cash trip earnings appear here.'
             "
             :show-reset="hasActiveFilters"
             @reset="resetFilters"

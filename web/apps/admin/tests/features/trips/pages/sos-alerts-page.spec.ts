@@ -85,7 +85,7 @@ describe('SosAlertsPage', () => {
       .findAll('button')
       .find((b) => b.text() === 'Location')!
       .trigger('click')
-    expect(wrapper.text()).toContain('Trip Location · SOS-6')
+    expect(wrapper.text()).toContain('Trip Location SOS-6')
     expect(wrapper.text()).toContain('7.8257, 123.4370')
     const mapLink = wrapper.findAll('a').find((link) => link.text() === 'Open in Maps')
     expect(mapLink?.attributes('href')).toContain('query=7.82571,123.43702')

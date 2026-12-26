@@ -78,16 +78,13 @@ function exportRows() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="Document Expiry"
-      description="Approved driver documents by the month they expire, for the next six months."
-    />
+  <div class="space-y-5">
+    <PageHeader title="Document Expiry" />
 
     <ReportFilterBar :show-range="false" :can-export="rows.length > 0" @export="exportRows">
       <RouterLink
         to="/documents/expiring"
-        class="inline-flex min-h-8 items-center text-xs font-semibold text-neutral-700 underline underline-offset-2 hover:text-neutral-900"
+        class="inline-flex h-8 items-center text-xs font-medium text-neutral-700 underline underline-offset-2 hover:text-neutral-900"
       >
         Review expiring documents
       </RouterLink>
@@ -103,17 +100,15 @@ function exportRows() {
       <StatTile label="Expiring This Month or Later" :value="loaded ? upcomingTotal : '—'" />
     </div>
 
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <DataTable fold="compact" :aria-busy="loading && !loaded">
-        <thead
-          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
-        >
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">Month</th>
-            <th v-for="type in documentTypes" :key="type" class="py-3 px-4 text-end">
+            <th class="py-2.5 px-4">Month</th>
+            <th v-for="type in documentTypes" :key="type" class="py-2.5 px-4 text-end">
               {{ typeLabel(type) }}
             </th>
-            <th class="py-3 px-4 text-end">Total</th>
+            <th class="py-2.5 px-4 text-end">Total</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100">
@@ -124,9 +119,9 @@ function exportRows() {
           >
             <td class="py-3 px-4">
               <div class="flex items-center gap-2">
-                <span class="font-semibold text-neutral-900">{{
-                  formatReportMonth(item.month)
-                }}</span>
+                <span class="font-semibold text-neutral-900">
+                  {{ formatReportMonth(item.month) }}
+                </span>
                 <StatusBadge v-if="item.past" label="Expired" tone="danger" />
               </div>
             </td>
@@ -134,13 +129,13 @@ function exportRows() {
               v-for="type in documentTypes"
               :key="type"
               :data-label="typeLabel(type)"
-              class="py-3 px-4 text-end font-mono tabular-nums"
+              class="py-3 px-4 text-end tabular-nums"
             >
               {{ item.counts[type] ?? 0 }}
             </td>
             <td
               data-label="Total"
-              class="py-3 px-4 text-end font-mono font-bold tabular-nums text-neutral-900"
+              class="py-3 px-4 text-end font-semibold tabular-nums text-neutral-900"
             >
               {{ item.total }}
             </td>
@@ -149,7 +144,6 @@ function exportRows() {
             v-if="months.length === 0"
             :colspan="documentTypes.length + 2"
             :loading="loading && !loaded"
-            :illustration="null"
             :title="loading && !loaded ? 'Loading report…' : 'No documents expiring soon'"
             :description="
               loading && !loaded

@@ -20,7 +20,6 @@ describe('NotFoundPage', () => {
   it('renders 404 recovery actions and falls back to overview when no in-app history exists', async () => {
     const wrapper = mount(NotFoundPage)
 
-    expect(wrapper.text()).toContain('Error 404')
     expect(wrapper.text()).toContain('Page Not Found')
     expect(wrapper.find('a[href="/dashboard/overview"]').text()).toContain('Return to Overview')
 

@@ -32,10 +32,10 @@ const indicatorIcon = computed(() => {
 </script>
 
 <template>
-  <th class="py-3 px-4" :class="align === 'end' ? 'text-end' : ''" :aria-sort="ariaSort">
+  <th class="py-2.5 px-4" :class="align === 'end' ? 'text-end' : ''" :aria-sort="ariaSort">
     <button
       type="button"
-      class="group -mx-1 inline-flex min-h-6 items-center gap-1 rounded-md px-1 uppercase font-semibold transition-colors cursor-pointer hover:text-neutral-900"
+      class="group -mx-1 inline-flex min-h-6 items-center gap-1 rounded-md px-1 font-medium transition-colors cursor-pointer hover:text-neutral-900"
       :class="[direction ? 'text-neutral-900' : '', align === 'end' ? 'flex-row-reverse' : '']"
       @click="emit('sort')"
     >

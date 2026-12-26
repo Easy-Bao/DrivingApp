@@ -27,7 +27,7 @@ describe('EmptyTableRow', () => {
     wrapper.unmount()
   })
 
-  it('renders a spinner and hides filter guidance while loading', () => {
+  it('renders a layout skeleton and hides filter guidance while loading', () => {
     const wrapper = mount(EmptyTableRow, {
       props: {
         colspan: 5,
@@ -43,15 +43,6 @@ describe('EmptyTableRow', () => {
     expect(wrapper.find('button').exists()).toBe(false)
     expect(wrapper.find('[role="status"]').exists()).toBe(true)
 
-    wrapper.unmount()
-  })
-
-  it('shows no picture when the list has none that fits', () => {
-    const wrapper = mount(EmptyTableRow, {
-      props: { colspan: 5, title: 'No riders yet', illustration: null },
-      attachTo: document.createElement('tbody'),
-    })
-    expect(wrapper.find('[data-illustration]').exists()).toBe(false)
     wrapper.unmount()
   })
 })

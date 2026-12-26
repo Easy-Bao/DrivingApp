@@ -116,10 +116,21 @@ const sampleCommission = computed(() =>
 const lastChange = computed(() => {
   if (!current.value) return ''
   if (!current.value.customized) return 'Using the default prices.'
-  const parts = [formatTimestamp(current.value.updatedAt)]
-  if (current.value.updatedByName) parts.unshift(current.value.updatedByName)
-  return `Last changed by ${parts.join(' · ')}`
+  const timestamp = formatTimestamp(current.value.updatedAt)
+  if (current.value.updatedByName) {
+    return timestamp
+      ? `Last changed by ${current.value.updatedByName} on ${timestamp}`
+      : `Last changed by ${current.value.updatedByName}`
+  }
+  return timestamp ? `Last changed on ${timestamp}` : ''
 })
+
+function fieldTooltip(field: FareField): string {
+  if (field.key === 'airportSurchargePhp' && current.value) {
+    return `${field.hint} Pickup zone: ${Math.round(current.value.airportZone.radiusMeters)} m around ${current.value.airportZone.latitude.toFixed(4)}, ${current.value.airportZone.longitude.toFixed(4)}.`
+  }
+  return field.hint
+}
 
 watch(
   current,
@@ -158,11 +169,8 @@ async function confirmSave() {
 </script>
 
 <template>
-  <div class="space-y-6 max-w-5xl">
-    <PageHeader
-      title="Pricing"
-      description="Fares and commission for new trips. Saved changes apply right away; trips already accepted keep their price."
-    />
+  <div class="space-y-5 max-w-4xl">
+    <PageHeader title="Pricing" />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
@@ -170,36 +178,41 @@ async function confirmSave() {
     <div
       v-if="!current && loading"
       role="status"
-      class="bg-white border border-neutral-200 p-8 text-center text-xs text-neutral-500 rounded-xl shadow-card"
+      class="surface-card p-5 space-y-4"
       aria-busy="true"
     >
-      Loading pricing…
+      <span class="sr-only">Loading pricing…</span>
+      <div class="h-4 w-40 rounded bg-neutral-100" aria-hidden="true" />
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" aria-hidden="true">
+        <div v-for="item in 6" :key="item" class="space-y-2">
+          <div class="h-3 w-24 rounded bg-neutral-100" />
+          <div class="h-9 w-full rounded-lg bg-neutral-100" />
+        </div>
+      </div>
     </div>
 
     <template v-if="current && form">
-      <form
-        class="bg-white border border-neutral-200 rounded-xl shadow-card"
-        aria-labelledby="fare-heading"
-        @submit.prevent="requestSave"
-      >
+      <form class="surface-card" aria-labelledby="fare-heading" @submit.prevent="requestSave">
         <div
-          class="p-5 border-b border-neutral-100 flex flex-wrap items-start justify-between gap-2"
+          class="px-5 py-4 border-b border-neutral-100 flex flex-wrap items-baseline justify-between gap-2"
         >
-          <div>
-            <h2 id="fare-heading" class="text-sm font-semibold text-neutral-900">
-              Fares &amp; Commission
-            </h2>
-            <p class="text-xs text-neutral-500 mt-0.5">{{ lastChange }}</p>
-          </div>
+          <h2 id="fare-heading" class="text-sm font-semibold text-neutral-900">
+            Fares &amp; Commission
+          </h2>
+          <p v-if="lastChange" class="text-xs text-neutral-500">{{ lastChange }}</p>
         </div>
 
         <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-xs">
           <div v-for="field in FARE_FIELDS" :key="field.key">
-            <label :for="`pricing-${field.key}`" class="block text-neutral-700 font-medium mb-1">
+            <label
+              :for="`pricing-${field.key}`"
+              :title="fieldTooltip(field)"
+              class="block text-neutral-700 font-medium mb-1.5"
+            >
               {{ field.label }}
             </label>
             <div class="flex items-center gap-2">
-              <span v-if="field.unit === '₱'" class="text-neutral-500 font-mono">₱</span>
+              <span v-if="field.unit === '₱'" class="text-neutral-500">₱</span>
               <input
                 :id="`pricing-${field.key}`"
                 v-model.number="form[field.key]"
@@ -208,35 +221,27 @@ async function confirmSave() {
                 :step="field.step"
                 :disabled="saving"
                 inputmode="decimal"
-                :aria-describedby="`pricing-${field.key}-hint`"
-                class="w-full px-3 py-1.5 bg-white border border-neutral-300 rounded-lg font-mono text-neutral-900 tabular-nums focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:cursor-not-allowed"
+                :title="fieldTooltip(field)"
+                class="w-full h-9 px-3 bg-white border border-neutral-300 rounded-lg text-neutral-900 tabular-nums focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:cursor-not-allowed"
               />
-              <span v-if="field.unit !== '₱'" class="text-neutral-500 font-mono">
+              <span v-if="field.unit !== '₱'" class="text-neutral-500">
                 {{ field.unit }}
               </span>
             </div>
-            <p :id="`pricing-${field.key}-hint`" class="text-[11px] text-neutral-500 mt-1">
-              {{ field.hint }}
-              <template v-if="field.key === 'airportSurchargePhp'">
-                Pickup zone: {{ Math.round(current.airportZone.radiusMeters) }} m around
-                {{ current.airportZone.latitude.toFixed(4) }},
-                {{ current.airportZone.longitude.toFixed(4) }}.
-              </template>
-            </p>
           </div>
         </div>
 
         <div class="px-5 pb-5">
           <div
-            class="p-3 bg-neutral-50 border border-neutral-200 rounded-lg text-xs text-neutral-700"
+            class="px-3.5 py-2.5 bg-neutral-50 rounded-lg text-xs text-neutral-700"
             aria-live="polite"
           >
             A {{ SAMPLE_TRIP.distanceKm }} km, {{ SAMPLE_TRIP.durationMinutes }} minute trip costs
-            <span class="font-mono font-bold text-neutral-900">{{
+            <span class="font-semibold tabular-nums text-neutral-950">{{
               formatCentavos(sampleFare)
             }}</span
             >, of which
-            <span class="font-mono font-semibold text-neutral-900">{{
+            <span class="font-semibold tabular-nums text-neutral-950">{{
               formatCentavos(sampleCommission)
             }}</span>
             is commission.
@@ -244,7 +249,7 @@ async function confirmSave() {
         </div>
 
         <div
-          class="px-5 py-4 border-t border-neutral-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+          class="px-5 py-3.5 border-t border-neutral-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
         >
           <p
             class="text-xs"
@@ -256,7 +261,7 @@ async function confirmSave() {
           <div class="flex items-center gap-2">
             <button
               type="button"
-              class="px-3.5 py-1.5 border border-neutral-300 bg-white text-xs font-semibold text-neutral-700 hover:bg-neutral-50 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
+              class="h-8 px-3 border border-neutral-200 bg-white text-xs font-medium text-neutral-700 hover:bg-neutral-50 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
               :disabled="!dirty || saving"
               @click="resetForm"
             >
@@ -264,7 +269,7 @@ async function confirmSave() {
             </button>
             <button
               type="submit"
-              class="px-3.5 py-1.5 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
+              class="h-8 px-4 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
               :disabled="!canSave"
             >
               {{ saving ? 'Saving…' : 'Save Prices' }}
@@ -275,32 +280,32 @@ async function confirmSave() {
 
       <section
         v-if="timings"
-        class="bg-white border border-neutral-200 p-5 space-y-3 rounded-xl shadow-card text-xs"
+        class="surface-card p-5 space-y-3 text-xs"
         aria-labelledby="timings-heading"
       >
         <h2 id="timings-heading" class="text-sm font-semibold text-neutral-900">Ride Timings</h2>
         <dl class="detail-grid">
           <div>
             <dt class="text-neutral-500">Bidding Window</dt>
-            <dd class="font-mono font-semibold text-neutral-900 mt-0.5">
+            <dd class="font-semibold text-neutral-900 tabular-nums mt-0.5">
               {{ formatDurationSeconds(timings.bidSessionSeconds) }}
             </dd>
           </div>
           <div>
             <dt class="text-neutral-500">Rider Wait at Pickup</dt>
-            <dd class="font-mono font-semibold text-neutral-900 mt-0.5">
+            <dd class="font-semibold text-neutral-900 tabular-nums mt-0.5">
               {{ formatDurationSeconds(timings.passengerWaitSeconds) }}
             </dd>
           </div>
           <div>
             <dt class="text-neutral-500">Driver Location Expires After</dt>
-            <dd class="font-mono font-semibold text-neutral-900 mt-0.5">
+            <dd class="font-semibold text-neutral-900 tabular-nums mt-0.5">
               {{ formatDurationSeconds(timings.driverLocationMaxAgeSeconds) }}
             </dd>
           </div>
           <div>
             <dt class="text-neutral-500">Arrival Radius</dt>
-            <dd class="font-mono font-semibold text-neutral-900 mt-0.5">
+            <dd class="font-semibold text-neutral-900 tabular-nums mt-0.5">
               {{ Math.round(timings.arrivalRadiusMeters) }} m
             </dd>
           </div>
@@ -309,9 +314,6 @@ async function confirmSave() {
             <dd class="font-mono text-neutral-800 mt-0.5">{{ timings.reportingTimezone }}</dd>
           </div>
         </dl>
-        <p class="text-[11px] text-neutral-500">
-          These values are fixed and cannot be changed here.
-        </p>
       </section>
     </template>
 

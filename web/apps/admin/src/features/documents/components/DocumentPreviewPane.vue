@@ -109,7 +109,7 @@ function resetView() {
           >
             <Icon icon="lucide:zoom-out" class="text-sm" aria-hidden="true" />
           </button>
-          <span class="w-10 text-center font-mono text-[11px] text-neutral-600 tabular-nums">
+          <span class="w-10 text-center text-[11px] text-neutral-600 tabular-nums">
             {{ Math.round(zoom * 100) }}%
           </span>
           <button

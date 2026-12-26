@@ -66,20 +66,21 @@ export function useAttentionQueue() {
       .map((alert) => ({
         id: alert.id,
         title: alert.triggeredBy,
-        subtitle: `${alert.tripId}${alert.corridor ? ` · ${alert.corridor}` : ''}`,
-        note: [alert.reason, alert.details].filter(Boolean).join(' — ') || undefined,
+        subtitle: alert.corridor || alert.tripId,
+        note: [alert.reason, alert.details].filter(Boolean).join(': ') || undefined,
         badge: alert.severity,
         badgeTone: alert.severity === 'Critical' ? 'danger' : 'warning',
         timestamp: formatTimestamp(alert.timeTriggered),
         details: [
+          { label: 'Trip', value: alert.tripId, mono: true },
           {
             label: 'Driver',
-            value: [alert.driverName, alert.driverPlate].filter(Boolean).join(' · ') || '—',
+            value: alert.driverPlate
+              ? `${alert.driverName} (${alert.driverPlate})`
+              : alert.driverName || '—',
           },
           { label: 'Rider', value: alert.riderName || '—' },
-          ...(alert.driverPhone
-            ? [{ label: 'Driver phone', value: alert.driverPhone, mono: true }]
-            : []),
+          ...(alert.driverPhone ? [{ label: 'Driver phone', value: alert.driverPhone }] : []),
           ...(alert.coords ? [{ label: 'Coordinates', value: alert.coords, mono: true }] : []),
         ],
         primaryAction: { label: 'Open SOS alerts', to: '/trips/sos-alerts' },
@@ -93,7 +94,7 @@ export function useAttentionQueue() {
       .map((report) => ({
         id: report.id,
         title: SAFETY_CATEGORY_LABELS[report.category],
-        subtitle: `${report.reportedParty} · ${report.tripId}`,
+        subtitle: report.reportedParty,
         note: report.narrative || undefined,
         badge:
           report.severity === 'critical'
@@ -109,14 +110,15 @@ export function useAttentionQueue() {
               : 'neutral',
         timestamp: formatTimestamp(report.submittedAt),
         details: [
+          { label: 'Trip', value: report.tripId, mono: true },
           {
             label: 'Reported by',
-            value: `${report.reporterRole === 'driver' ? 'Driver' : 'Rider'} · ${report.reporterName}`,
+            value: `${report.reporterName} (${report.reporterRole === 'driver' ? 'Driver' : 'Rider'})`,
           },
           { label: 'Status', value: formatSafetyStatusLabel(report.status) },
           ...(report.corridor ? [{ label: 'Route', value: report.corridor }] : []),
           ...(report.reportedPhone
-            ? [{ label: 'Reported phone', value: report.reportedPhone, mono: true }]
+            ? [{ label: 'Reported phone', value: report.reportedPhone }]
             : []),
         ],
         primaryAction: { label: 'Open safety reports', to: '/trips/safety-reports' },
@@ -137,18 +139,20 @@ export function useAttentionQueue() {
       return {
         id: application.id,
         title: application.applicant,
-        subtitle: [application.ref, application.vehicleType, application.plate]
-          .filter(Boolean)
-          .join(' · '),
+        subtitle: application.plate
+          ? `${application.vehicleType} (${application.plate})`.trim()
+          : application.vehicleType || application.ref,
         badge: `${pendingDocCount} pending`,
         badgeTone: 'neutral',
         timestamp: formatTimestamp(application.appliedAt),
         details: [
           { label: 'Driver ID', value: application.ref, mono: true },
-          { label: 'Phone', value: application.phone || '—', mono: true },
+          { label: 'Phone', value: application.phone || '—' },
           {
             label: 'Vehicle',
-            value: [application.vehicleType, application.plate].filter(Boolean).join(' · ') || '—',
+            value: application.plate
+              ? `${application.vehicleType} (${application.plate})`.trim()
+              : application.vehicleType || '—',
           },
           {
             label: 'Progress',
@@ -167,15 +171,15 @@ export function useAttentionQueue() {
   const pendingDocumentEntries = computed<AttentionEntry[]>(() =>
     verificationDocs.pendingDocuments.value.slice(0, MAX_QUEUE_ENTRIES).map((doc) => ({
       id: `doc-${doc.id}`,
-      title: `${doc.driver} · ${doc.docType}`,
-      subtitle: `${doc.ref}${doc.vehicle ? ` · ${doc.vehicle}` : ''}`,
+      title: doc.driver,
+      subtitle: doc.docType,
       badge: doc.needsExpiry ? 'Expiry req.' : 'Pending',
       badgeTone: 'neutral',
       timestamp: formatTimestamp(doc.submittedAt),
       details: [
         { label: 'Document ID', value: doc.ref, mono: true },
         { label: 'Document type', value: doc.docType },
-        { label: 'Phone', value: doc.driverPhone || '—', mono: true },
+        { label: 'Phone', value: doc.driverPhone || '—' },
         { label: 'Vehicle', value: doc.vehicle || '—' },
       ],
       primaryAction: { label: 'Open verification', to: '/documents/verification' },
@@ -189,14 +193,14 @@ export function useAttentionQueue() {
   const expiringDocumentEntries = computed<AttentionEntry[]>(() =>
     expiringDocs.expiringDocuments.value.slice(0, MAX_QUEUE_ENTRIES).map((doc) => ({
       id: `exp-${doc.id}`,
-      title: `${doc.driver} · ${doc.docType}`,
-      subtitle: `${doc.ref} · Expires ${doc.expiresOn}`,
+      title: doc.driver,
+      subtitle: `${doc.docType}, expires ${doc.expiresOn}`,
       badge: doc.daysLeft < 0 ? 'Expired' : doc.daysLeft === 0 ? 'Today' : `${doc.daysLeft}d left`,
       badgeTone: doc.daysLeft < 0 ? 'danger' : 'warning',
       details: [
         { label: 'Status', value: doc.status },
-        { label: 'Expiry date', value: doc.expiresOn, mono: true },
-        { label: 'Phone', value: doc.driverPhone || '—', mono: true },
+        { label: 'Expiry date', value: doc.expiresOn },
+        { label: 'Phone', value: doc.driverPhone || '—' },
         { label: 'Vehicle', value: doc.vehicle || '—' },
       ],
       primaryAction: { label: 'Open expiring queue', to: '/documents/expiring' },
@@ -210,19 +214,18 @@ export function useAttentionQueue() {
   const pendingTopUpEntries = computed<AttentionEntry[]>(() =>
     topUps.pendingTopUps.value.slice(0, MAX_QUEUE_ENTRIES).map((topUp) => ({
       id: `topup-${topUp.id}`,
-      title: `${topUp.driverName} · ${formatPhp(topUp.amount)}`,
-      subtitle: `${topUp.reference}${topUp.payerReference ? ` · ${topUp.payerReference}` : ''}`,
+      title: topUp.driverName,
+      subtitle: formatPhp(topUp.amount),
       badge: formatCredits(topUp.amount),
       badgeTone: 'neutral',
       timestamp: formatTimestamp(topUp.createdAt),
       details: [
         { label: 'Top-up ID', value: topUp.reference, mono: true },
         { label: 'Bank ref', value: topUp.payerReference || '—', mono: true },
-        { label: 'Driver phone', value: topUp.driverPhone || '—', mono: true },
+        { label: 'Driver phone', value: topUp.driverPhone || '—' },
         {
           label: 'After approval',
           value: formatCredits(topUp.driverBalance + topUp.amount),
-          mono: true,
         },
       ],
       primaryAction: {
@@ -239,8 +242,8 @@ export function useAttentionQueue() {
   const pendingSettlementEntries = computed<AttentionEntry[]>(() =>
     settlements.pendingSettlements.value.slice(0, MAX_QUEUE_ENTRIES).map((record) => ({
       id: record.id,
-      title: `${record.driverName} · ${formatCentavos(record.shortfallCentavos)} unpaid`,
-      subtitle: `${record.tripId} · ${CASH_OUTCOME_LABELS[record.cashOutcome]}`,
+      title: record.driverName,
+      subtitle: `${formatCentavos(record.shortfallCentavos)} unpaid`,
       badge: CASH_OUTCOME_LABELS[record.cashOutcome],
       badgeTone:
         record.cashOutcome === 'refused' || record.cashOutcome === 'disputed'
@@ -249,9 +252,10 @@ export function useAttentionQueue() {
       timestamp: formatTimestamp(record.completedAt || record.recordedAt),
       details: [
         { label: 'Settlement', value: record.id, mono: true },
+        { label: 'Trip', value: record.tripId, mono: true },
         { label: 'Rider', value: record.passengerName || '—' },
-        { label: 'Gross fare', value: formatCentavos(record.grossFareCentavos), mono: true },
-        { label: 'Unpaid', value: formatCentavos(record.shortfallCentavos), mono: true },
+        { label: 'Gross fare', value: formatCentavos(record.grossFareCentavos) },
+        { label: 'Unpaid', value: formatCentavos(record.shortfallCentavos) },
       ],
       note: record.routeSummary || undefined,
       primaryAction: {

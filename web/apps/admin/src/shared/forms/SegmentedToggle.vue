@@ -24,14 +24,14 @@ const indicatorId = `segmented-${useId()}`
   <div
     role="group"
     :aria-label="ariaLabel"
-    class="inline-flex max-w-full flex-wrap items-center gap-0.5 p-0.5 rounded-lg bg-neutral-100 ring-1 ring-inset ring-neutral-200/70"
+    class="inline-flex h-8 max-w-full flex-wrap items-center gap-0.5 p-0.5 rounded-lg bg-neutral-100"
   >
     <button
       v-for="option in options"
       :key="option.value"
       type="button"
       :aria-pressed="modelValue === option.value"
-      class="relative px-2.5 h-7 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+      class="relative px-2.5 h-7 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
       :class="
         modelValue === option.value ? 'text-neutral-900' : 'text-neutral-500 hover:text-neutral-900'
       "
@@ -40,7 +40,7 @@ const indicatorId = `segmented-${useId()}`
       <motion.span
         v-if="modelValue === option.value"
         :layout-id="indicatorId"
-        class="absolute inset-0 rounded-md bg-white shadow-sm ring-1 ring-neutral-950/5"
+        class="absolute inset-0 rounded-md bg-white shadow-xs"
         :transition="{ type: 'spring', duration: 0.35, bounce: 0.15 }"
       />
       <span class="relative">{{ option.label }}</span>

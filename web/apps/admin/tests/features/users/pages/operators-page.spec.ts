@@ -19,7 +19,6 @@ describe('admin/operators page', () => {
 
     expect(wrapper.text()).toContain('Ops Admin')
     expect(wrapper.text()).toContain('(you)')
-    expect(wrapper.text()).toContain('Active: 2 of 2')
     const suspendButtons = wrapper.findAll('button').filter((item) => item.text() === 'Suspend')
     expect(suspendButtons).toHaveLength(1)
 
@@ -34,7 +33,7 @@ describe('admin/operators page', () => {
     expect(server.accounts.operators.get(12)?.account_status).toBe('suspended')
     expect(wrapper.text()).toContain('Second Admin is suspended and signed out.')
     expect(wrapper.text()).toContain('Left the team')
-    expect(wrapper.text()).toContain('Active: 1 of 2')
+    expect(wrapper.text()).toContain('Suspended')
 
     const reactivate = wrapper.findAll('button').find((item) => item.text() === 'Reactivate')
     await reactivate!.trigger('click')

@@ -71,10 +71,10 @@ async function submitResolution() {
 </script>
 
 <template>
-  <div class="space-y-6 max-w-6xl">
+  <div class="space-y-5 max-w-5xl">
     <button
       type="button"
-      class="inline-flex min-h-8 items-center gap-1.5 text-xs font-semibold text-neutral-700 hover:text-neutral-900 cursor-pointer"
+      class="inline-flex h-8 items-center gap-1.5 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
       @click="goBack"
     >
       <Icon icon="lucide:arrow-left" class="text-sm" aria-hidden="true" />
@@ -84,21 +84,23 @@ async function submitResolution() {
     <div
       v-if="loading && !loaded"
       role="status"
-      class="bg-white border border-neutral-200 p-8 text-center text-xs text-neutral-500 rounded-xl shadow-card"
+      class="surface-card p-6 space-y-4"
       aria-busy="true"
     >
-      Loading settlement…
+      <span class="sr-only">Loading settlement…</span>
+      <div class="h-6 w-48 rounded bg-neutral-100" aria-hidden="true" />
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" aria-hidden="true">
+        <div class="h-28 rounded-lg bg-neutral-50" />
+        <div class="h-28 rounded-lg bg-neutral-50" />
+      </div>
     </div>
 
-    <div
-      v-else-if="notFound"
-      class="bg-white border border-neutral-200 p-8 text-center space-y-3 rounded-xl shadow-card"
-    >
-      <h1 class="text-lg font-bold text-neutral-900">Settlement Not Found</h1>
+    <div v-else-if="notFound" class="surface-card p-8 text-center space-y-3">
+      <h1 class="text-lg font-semibold text-neutral-950">Settlement Not Found</h1>
       <p class="text-xs text-neutral-500">This settlement does not exist.</p>
       <button
         type="button"
-        class="px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
+        class="h-8 px-4 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
         @click="goBack"
       >
         Back to Settlements
@@ -110,29 +112,28 @@ async function submitResolution() {
     <template v-else>
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div class="flex flex-wrap items-center gap-3">
-            <h1 class="text-2xl font-bold tracking-tight text-neutral-900">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="text-2xl font-semibold tracking-tight text-neutral-950">
               Settlement {{ record.id }}
             </h1>
             <StatusBadge
+              v-if="record.state !== 'settled'"
               :label="SETTLEMENT_STATE_LABELS[record.state]"
               :tone="settlementStateTone(record.state)"
             />
           </div>
-          <p class="text-sm text-neutral-500 mt-1">
-            Trip {{ record.tripId }}
-            <template v-if="record.routeSummary"> · {{ record.routeSummary }}</template>
-            <template v-if="record.completedAt">
-              · Completed {{ formatTimestamp(record.completedAt) }}
-            </template>
-          </p>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-neutral-500 mt-1">
+            <span class="font-mono text-neutral-700">{{ record.tripId }}</span>
+            <span v-if="record.routeSummary">{{ record.routeSummary }}</span>
+            <span v-if="record.completedAt"
+              >Completed {{ formatTimestamp(record.completedAt) }}</span
+            >
+          </div>
         </div>
 
         <div class="text-start sm:text-end">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-            Trip Fare
-          </div>
-          <div class="text-2xl font-bold font-mono tabular-nums text-neutral-900">
+          <div class="text-xs text-neutral-500">Trip Fare</div>
+          <div class="text-2xl font-semibold tabular-nums text-neutral-950">
             {{ formatCentavos(record.grossFareCentavos) }}
           </div>
         </div>
@@ -142,47 +143,45 @@ async function submitResolution() {
       <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-white border border-neutral-200 p-5 space-y-3 rounded-xl shadow-card">
+        <div class="surface-card p-5 space-y-3">
           <h2 class="text-sm font-semibold text-neutral-900">Driver &amp; Rider</h2>
           <div class="text-xs space-y-1.5">
-            <div class="font-bold text-neutral-900 text-sm">{{ record.driverName }}</div>
-            <div class="text-neutral-500 font-mono">
-              {{
-                [
-                  record.driverId,
-                  record.driverPhone,
-                  record.plateNumber && `Plate ${record.plateNumber}`,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')
-              }}
+            <div class="font-semibold text-neutral-900 text-sm">{{ record.driverName }}</div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-neutral-500">
+              <span class="font-mono">{{ record.driverId }}</span>
+              <span v-if="record.driverPhone" class="tabular-nums">{{ record.driverPhone }}</span>
+              <span v-if="record.plateNumber" class="font-mono"
+                >Plate {{ record.plateNumber }}</span
+              >
             </div>
-            <div class="pt-2 border-t border-neutral-100 text-neutral-600">
-              <span class="font-semibold text-neutral-800">Rider:</span>
+            <div class="pt-2.5 border-t border-neutral-100 text-neutral-600">
+              <span class="font-medium text-neutral-800">Rider:</span>
               {{ record.passengerName }}
-              <template v-if="record.passengerPhone">({{ record.passengerPhone }})</template>
+              <template v-if="record.passengerPhone"> ({{ record.passengerPhone }})</template>
             </div>
           </div>
         </div>
 
-        <div class="bg-white border border-neutral-200 p-5 space-y-3 rounded-xl shadow-card">
+        <div class="surface-card p-5 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-semibold text-neutral-900">Cash &amp; Commission</h2>
             <StatusBadge
+              v-if="record.cashOutcome !== 'paid'"
               :label="CASH_OUTCOME_LABELS[record.cashOutcome]"
               :tone="cashOutcomeTone(record.cashOutcome)"
             />
+            <span v-else class="text-xs text-neutral-500">Paid</span>
           </div>
           <div class="detail-grid text-xs">
             <div>
               <div class="text-neutral-500">Cash Received</div>
-              <div class="font-mono font-bold tabular-nums text-neutral-900 mt-0.5">
+              <div class="font-semibold tabular-nums text-neutral-900 mt-0.5">
                 {{ formatCentavos(record.cashReceivedCentavos) }}
               </div>
             </div>
             <div>
               <div class="text-neutral-500">Change Given</div>
-              <div class="font-mono font-semibold tabular-nums text-neutral-700 mt-0.5">
+              <div class="font-medium tabular-nums text-neutral-700 mt-0.5">
                 {{ formatCentavos(record.cashChangeCentavos) }}
               </div>
             </div>
@@ -190,25 +189,25 @@ async function submitResolution() {
               <div class="text-neutral-500">
                 Commission ({{ formatBpsAsPercent(record.commissionBps) }})
               </div>
-              <div class="font-mono font-semibold tabular-nums text-neutral-900 mt-0.5">
+              <div class="font-medium tabular-nums text-neutral-900 mt-0.5">
                 {{ formatCentavos(record.commissionCentavos) }}
               </div>
             </div>
             <div>
               <div class="text-neutral-500">Driver Payout</div>
-              <div class="font-mono font-semibold tabular-nums text-neutral-900 mt-0.5">
+              <div class="font-medium tabular-nums text-neutral-900 mt-0.5">
                 {{ formatCentavos(record.driverPayoutCentavos) }}
               </div>
             </div>
             <div>
               <div class="text-neutral-500">Unpaid</div>
-              <div class="font-mono font-bold tabular-nums text-neutral-900 mt-0.5">
+              <div class="font-semibold tabular-nums text-neutral-900 mt-0.5">
                 {{ formatCentavos(record.shortfallCentavos) }}
               </div>
             </div>
             <div v-if="record.settledAt">
               <div class="text-neutral-500">Paid At</div>
-              <div class="font-semibold text-neutral-700 mt-0.5">
+              <div class="font-medium text-neutral-700 mt-0.5">
                 {{ formatTimestamp(record.settledAt) }}
               </div>
             </div>
@@ -216,23 +215,23 @@ async function submitResolution() {
         </div>
       </div>
 
-      <div class="bg-white border border-neutral-200 p-5 space-y-4 text-xs rounded-xl shadow-card">
+      <div class="surface-card p-5 space-y-4 text-xs">
         <h2 class="text-sm font-semibold text-neutral-900">Decision</h2>
 
         <p v-if="record.state === 'settled'" class="text-neutral-600">
-          The driver confirmed full cash payment. Nothing to review.
+          The driver confirmed full cash payment.
         </p>
         <p v-else-if="record.state === 'cancelled'" class="text-neutral-600">
           This trip was cancelled, so no fare was due.
         </p>
         <p v-else-if="record.state === 'needs_review'" class="text-neutral-600">
-          Payment was not confirmed for this completed trip. Mark it paid once the cash is
-          confirmed, or waive the unpaid fare.
+          Payment was not confirmed for this completed trip. Mark it paid once cash is confirmed, or
+          waive the unpaid fare.
         </p>
 
         <div
           v-if="record.resolutionNote"
-          class="p-3 bg-neutral-50 border border-neutral-200 text-neutral-700 rounded-lg space-y-1"
+          class="p-3 bg-neutral-50 text-neutral-700 rounded-lg space-y-1"
         >
           <div>
             <span class="font-semibold text-neutral-900">
@@ -240,10 +239,9 @@ async function submitResolution() {
             </span>
             {{ record.resolutionNote }}
           </div>
-          <div class="text-[11px] text-neutral-500">
-            {{
-              [record.reviewerName, formatTimestamp(record.reviewedAt)].filter(Boolean).join(' · ')
-            }}
+          <div class="flex flex-wrap items-center gap-x-2 text-[11px] text-neutral-500">
+            <span v-if="record.reviewerName">{{ record.reviewerName }}</span>
+            <span v-if="record.reviewedAt">{{ formatTimestamp(record.reviewedAt) }}</span>
           </div>
         </div>
 
@@ -258,7 +256,7 @@ async function submitResolution() {
           <button
             v-if="record.state !== 'waived'"
             type="button"
-            class="px-4 py-2 rounded-lg border border-neutral-300 bg-white text-neutral-800 font-semibold hover:bg-neutral-50 cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
+            class="h-8 px-3.5 rounded-lg border border-neutral-200 bg-white text-neutral-700 font-medium hover:bg-neutral-50 cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="submitting"
             @click="openResolution('waived')"
           >
@@ -267,7 +265,7 @@ async function submitResolution() {
           <button
             v-if="record.state !== 'reconciled'"
             type="button"
-            class="px-4 py-2 rounded-lg bg-neutral-900 text-white font-semibold hover:bg-neutral-800 cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
+            class="h-8 px-4 rounded-lg bg-neutral-900 text-white font-semibold hover:bg-neutral-800 cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="submitting"
             @click="openResolution('reconciled')"
           >
@@ -294,8 +292,8 @@ async function submitResolution() {
         reason-label="Note"
         :reason-placeholder="
           pendingResolution === 'waived'
-            ? 'e.g., Rider paid less after a route change.'
-            : 'e.g., Driver showed the cash at the office.'
+            ? 'Rider paid less after a route change.'
+            : 'Driver showed the cash at the office.'
         "
         @confirm="submitResolution"
       />

@@ -59,8 +59,8 @@ describe('admin/announcements page', () => {
 
     await wrapper.find('input[value="everyone"]').setValue(true)
     await fill(wrapper, '  Pilot starts Monday ', 'Please update the app before 8 AM.')
-    expect(wrapper.text()).toContain('every active driver and rider')
     await wrapper.find('#announcement-form').trigger('submit')
+    expect(document.body.textContent).toContain('every active driver and rider')
     expect(server.posted).toHaveLength(0)
 
     dialogButton('Send Now')!.click()

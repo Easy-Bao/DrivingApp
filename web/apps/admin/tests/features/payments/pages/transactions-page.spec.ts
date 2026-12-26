@@ -27,8 +27,10 @@ describe('payments/transactions page', () => {
 
     expect(wrapper.text()).toContain('LED-6')
     expect(wrapper.text()).toContain('Cash Trip')
-    expect(wrapper.text()).toContain('₱33.44')
-    expect(wrapper.text()).toContain('₱6.13')
+    expect(wrapper.text()).toContain('+₱23.44')
+    expect(wrapper.text()).toContain('₱4.13')
+    expect(wrapper.text()).toContain('+₱10.00')
+    expect(wrapper.text()).toContain('₱2.00')
 
     await wrapper.find('input[aria-label="Search wallet ledger"]').setValue('ramon')
     await waitForSearch()

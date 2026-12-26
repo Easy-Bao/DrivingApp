@@ -134,7 +134,8 @@ describe('reports pages', () => {
     const drivers = mount(DriverPerformancePage)
     await flushPromises()
     expect(drivers.text()).toContain('15 / 20')
-    expect(drivers.text()).toContain('4.67 ★ (3)')
+    expect(drivers.text()).toContain('4.67')
+    expect(drivers.text()).toContain('(3)')
 
     const expiry = mount(DocumentExpiryReportPage, { global: { stubs: { RouterLink: true } } })
     await flushPromises()

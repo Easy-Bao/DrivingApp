@@ -24,7 +24,7 @@ describe('features/documents', () => {
     expect(record.ref).toBe('DOC-12')
     expect(record.docType).toBe('Vehicle papers (OR/CR)')
     expect(record.driver).toBe('rodelio@example.test')
-    expect(record.vehicle).toBe('Tricycle · ABC 123')
+    expect(record.vehicle).toBe('Tricycle (ABC 123)')
     expect(record.needsExpiry).toBe(true)
     expect(toDocumentRecord(documentPayload({ document_type: 'face_photo' })).needsExpiry).toBe(
       false,

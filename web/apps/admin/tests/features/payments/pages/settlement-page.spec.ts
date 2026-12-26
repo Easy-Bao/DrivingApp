@@ -56,7 +56,7 @@ describe('payments/settlements/[id] page', () => {
     })
     const wrapper = mount(SettlementDetailPage)
     await flushPromises()
-    expect(wrapper.text()).toContain('Nothing to review')
+    expect(wrapper.text()).toContain('The driver confirmed full cash payment.')
     expect(findButton(wrapper, 'Mark as Paid')).toBeUndefined()
   })
 

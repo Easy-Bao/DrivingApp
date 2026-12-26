@@ -93,6 +93,34 @@
   :where(table) {
     font-variant-numeric: tabular-nums;
   }
+
+  :where(.overflow-y-auto, .overflow-x-auto, .overflow-auto, .data-table) {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(148 163 184 / 0.45) transparent;
+  }
+
+  :where(.overflow-y-auto, .overflow-x-auto, .overflow-auto, .data-table)::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  :where(.overflow-y-auto, .overflow-x-auto, .overflow-auto, .data-table)::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  :where(.overflow-y-auto, .overflow-x-auto, .overflow-auto, .data-table)::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: rgb(148 163 184 / 0.45);
+  }
+
+  :where(
+      .overflow-y-auto,
+      .overflow-x-auto,
+      .overflow-auto,
+      .data-table
+    )::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(100 116 139 / 0.65);
+  }
 }
 
 @utility press {
@@ -105,18 +133,10 @@
   }
 }
 
-@utility surface-hero {
-  border-radius: var(--radius-xl);
-  background-color: var(--color-obsidian);
-  color: #ffffff;
-  box-shadow: var(--shadow-raised);
-}
-
 @utility surface-card {
   border: 1px solid var(--color-neutral-200);
   border-radius: var(--radius-xl);
   background-color: #ffffff;
-  box-shadow: var(--shadow-card);
 }
 
 @utility page-gutter {
@@ -136,7 +156,11 @@
 @utility stat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
-  gap: 0.75rem;
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-neutral-200);
 }
 
 @utility table-toolbar {
@@ -145,7 +169,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 1rem;
+  padding: 0.75rem 1rem;
   border-block-end: 1px solid var(--color-neutral-100);
 
   & > * {
@@ -164,18 +188,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2rem;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid var(--color-neutral-300);
+  height: 2rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--color-neutral-200);
   border-radius: var(--radius-md);
   background-color: #ffffff;
   font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--color-neutral-800);
+  font-weight: 500;
+  color: var(--color-neutral-700);
   cursor: pointer;
 
   &:hover {
     background-color: var(--color-neutral-50);
+    color: var(--color-neutral-900);
   }
 
   &:disabled {

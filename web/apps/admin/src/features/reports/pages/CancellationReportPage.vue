@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import {
   CANCELLED_BY_LABELS,
   DEFAULT_REPORT_RANGE,
@@ -20,9 +20,12 @@ import {
   StatTile,
   exportToCsv,
   formatCentavos,
+  useUrlQuery,
 } from '@/shared'
 
-const range = ref<ReportRange>(DEFAULT_REPORT_RANGE)
+const range = useUrlQuery<ReportRange>('range', DEFAULT_REPORT_RANGE, (raw) =>
+  raw in REPORT_RANGE_LABELS ? (raw as ReportRange) : DEFAULT_REPORT_RANGE,
+)
 const { rows, loaded, loading, error, refresh } = useReport<CancellationRow>('cancellations', range)
 
 const total = computed(() => rows.value.reduce((sum, row) => sum + row.cancellations, 0))
@@ -55,11 +58,8 @@ function exportRows() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="Cancellations"
-      description="Why trips were cancelled, who cancelled them and who was responsible."
-    />
+  <div class="space-y-5">
+    <PageHeader title="Cancellations" />
 
     <ReportFilterBar v-model:range="range" :can-export="rows.length > 0" @export="exportRows" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
@@ -71,22 +71,21 @@ function exportRows() {
         :key="party"
         :label="`By ${CANCELLED_BY_LABELS[party] ?? party}`"
         :value="count"
-        >{{ percent(count, total) }}</StatTile
       >
+        {{ percent(count, total) }}
+      </StatTile>
     </div>
 
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <DataTable fold="compact" :aria-busy="loading && !loaded">
-        <thead
-          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
-        >
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">Reason</th>
-            <th class="py-3 px-4">Cancelled By</th>
-            <th class="py-3 px-4">Responsibility</th>
-            <th class="py-3 px-4 text-end">Trips</th>
-            <th class="py-3 px-4 text-end">Share</th>
-            <th class="py-3 px-4 text-end">Fares Lost</th>
+            <th class="py-2.5 px-4">Reason</th>
+            <th class="py-2.5 px-4">Cancelled By</th>
+            <th class="py-2.5 px-4">Responsibility</th>
+            <th class="py-2.5 px-4 text-end">Trips</th>
+            <th class="py-2.5 px-4 text-end">Share</th>
+            <th class="py-2.5 px-4 text-end">Fares Lost</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100">
@@ -104,16 +103,13 @@ function exportRows() {
             <td data-label="Responsibility" class="py-3 px-4 text-neutral-700">
               {{ responsibilityLabel(row.responsibility) }}
             </td>
-            <td data-label="Trips" class="py-3 px-4 text-end font-mono tabular-nums">
+            <td data-label="Trips" class="py-3 px-4 text-end tabular-nums">
               {{ row.cancellations }}
             </td>
-            <td
-              data-label="Share"
-              class="py-3 px-4 text-end font-mono tabular-nums text-neutral-600"
-            >
+            <td data-label="Share" class="py-3 px-4 text-end tabular-nums text-neutral-600">
               {{ percent(row.cancellations, total) }}
             </td>
-            <td data-label="Fares Lost" class="py-3 px-4 text-end font-mono tabular-nums">
+            <td data-label="Fares Lost" class="py-3 px-4 text-end tabular-nums">
               {{ formatCentavos(row.lost_fares) }}
             </td>
           </tr>
@@ -121,12 +117,11 @@ function exportRows() {
             v-if="rows.length === 0"
             :colspan="6"
             :loading="loading && !loaded"
-            illustration="mapRoute"
             :title="loading && !loaded ? 'Loading report…' : 'No cancellations in this period'"
             :description="
               loading && !loaded
                 ? undefined
-                : `No trips were cancelled in: ${REPORT_RANGE_LABELS[range]}.`
+                : `No trips were cancelled in ${REPORT_RANGE_LABELS[range]}.`
             "
           />
         </tbody>

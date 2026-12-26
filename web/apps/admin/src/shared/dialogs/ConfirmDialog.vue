@@ -105,7 +105,7 @@ function handleConfirm() {
             {{ reasonLabel }}
             <span class="font-normal text-neutral-500">(required)</span>
           </label>
-          <span class="text-[11px] font-mono tabular-nums text-neutral-400">
+          <span class="text-[11px] tabular-nums text-neutral-400">
             {{ reason.length }}/{{ reasonMaxLength }}
           </span>
         </div>

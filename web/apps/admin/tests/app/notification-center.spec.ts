@@ -81,7 +81,7 @@ describe('NotificationCenter', () => {
     const topUpCategory = wrapper.find('[data-nav-id="credit-top-ups"]')
     const topUpCategoryTrigger = topUpCategory.find('[data-test="notification-category-trigger"]')
     expect(topUpCategoryTrigger.attributes('aria-expanded')).toBe('false')
-    expect(topUpCategory.text()).toContain('Rodelio Cruz · ₱200.00')
+    expect(topUpCategory.text()).toContain('Rodelio Cruz')
 
     await topUpCategoryTrigger.trigger('click')
     expect(topUpCategoryTrigger.attributes('aria-expanded')).toBe('true')

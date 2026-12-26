@@ -61,7 +61,7 @@ describe('support/lost-found page', () => {
     const wrapper = mount(LostFoundPage)
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Waiting on driver: 1')
+    expect(wrapper.text()).toContain('Waiting on driver')
     expect(wrapper.text()).toContain('Black umbrella')
     expect(wrapper.text()).toContain('Plaza → Port')
     expect(wrapper.text()).toContain('+639170000012')
@@ -90,7 +90,7 @@ describe('support/lost-found page', () => {
     const wrapper = mount(LostFoundPage)
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Waiting on driver in loaded reports: 1')
+    expect(wrapper.text()).toContain('Waiting on driver')
     expect(wrapper.text()).not.toContain('Blue wallet')
 
     await wrapper
@@ -99,7 +99,7 @@ describe('support/lost-found page', () => {
       .trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('Blue wallet')
-    expect(wrapper.text()).toContain('Waiting on driver: 2')
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
 
     await wrapper.get('input[aria-label="Search lost item reports"]').setValue('wallet')
     await vi.waitFor(() => expect(wrapper.text()).not.toContain('Black umbrella'))

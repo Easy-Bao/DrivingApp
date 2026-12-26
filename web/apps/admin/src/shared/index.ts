@@ -29,7 +29,9 @@ export {
 export { useEscapeKey } from '@/shared/composables/use-escape-key'
 export { useSafeBack } from '@/shared/composables/use-safe-back'
 export { useSafeRouteParam } from '@/shared/composables/use-safe-route-param'
+export { useUrlQuery } from '@/shared/composables/use-url-query'
 export { useClipboardCopy } from '@/shared/composables/use-clipboard-copy'
+export { isInteractiveTarget } from '@/shared/utils/dom'
 export { useToast } from '@/shared/composables/use-toast'
 export {
   LOAD_MORE_ERROR,

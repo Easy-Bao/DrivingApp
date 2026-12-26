@@ -6,7 +6,6 @@ import {
   EmptyTableRow,
   LoadErrorBanner,
   PageHeader,
-  StatusBadge,
   ToastBanner,
   formatTimestamp,
   useToast,
@@ -68,27 +67,24 @@ async function confirmSend() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="Announcements"
-      description="Send a short notice to the app inboxes of drivers, riders, or everyone."
-    />
+  <div class="space-y-5">
+    <PageHeader title="Announcements" />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <form
       id="announcement-form"
-      class="bg-white border border-neutral-200 rounded-xl shadow-card p-4 sm:p-5 space-y-4 text-xs"
+      class="surface-card p-5 space-y-4 text-xs"
       @submit.prevent="reviewBeforeSending"
     >
       <fieldset>
-        <legend class="font-semibold text-neutral-700 mb-2">Send to</legend>
+        <legend class="font-medium text-neutral-700 mb-2">Send to</legend>
         <div class="flex flex-wrap gap-2">
           <label
             v-for="option in ANNOUNCEMENT_AUDIENCES"
             :key="option.value"
-            class="inline-flex items-center gap-2 px-3 py-2 border rounded-lg cursor-pointer has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-neutral-900"
+            class="h-8 inline-flex items-center px-3 border rounded-lg font-medium cursor-pointer has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-neutral-900"
             :class="
               draft.audience === option.value
                 ? 'border-neutral-900 bg-neutral-900 text-white'
@@ -111,14 +107,15 @@ async function confirmSend() {
 
       <div>
         <div class="flex items-center justify-between mb-1">
-          <label for="announcement-title" class="font-semibold text-neutral-700">Title</label>
+          <label for="announcement-title" class="font-medium text-neutral-700">Title</label>
           <span
             class="text-[11px] tabular-nums"
             :class="
               titleLength > MAX_ANNOUNCEMENT_TITLE_LENGTH ? 'text-rose-600' : 'text-neutral-500'
             "
-            >{{ titleLength }} / {{ MAX_ANNOUNCEMENT_TITLE_LENGTH }}</span
           >
+            {{ titleLength }} / {{ MAX_ANNOUNCEMENT_TITLE_LENGTH }}
+          </span>
         </div>
         <input
           id="announcement-title"
@@ -126,58 +123,57 @@ async function confirmSend() {
           type="text"
           :disabled="sending"
           placeholder="Pilot starts Monday"
-          class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+          class="w-full h-9 px-3 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
           @input="formError = ''"
         />
       </div>
 
       <div>
         <div class="flex items-center justify-between mb-1">
-          <label for="announcement-body" class="font-semibold text-neutral-700">Message</label>
+          <label for="announcement-body" class="font-medium text-neutral-700">Message</label>
           <span
             class="text-[11px] tabular-nums"
             :class="
               bodyLength > MAX_ANNOUNCEMENT_BODY_LENGTH ? 'text-rose-600' : 'text-neutral-500'
             "
-            >{{ bodyLength }} / {{ MAX_ANNOUNCEMENT_BODY_LENGTH }}</span
           >
+            {{ bodyLength }} / {{ MAX_ANNOUNCEMENT_BODY_LENGTH }}
+          </span>
         </div>
         <textarea
           id="announcement-body"
           v-model="draft.body"
           rows="4"
           :disabled="sending"
-          class="w-full px-3 py-2 border border-neutral-200 rounded-lg resize-y focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+          class="w-full px-3 py-2 border border-neutral-300 rounded-lg resize-y focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
           @input="formError = ''"
         />
       </div>
 
       <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
         <p v-if="formError" role="alert" class="text-rose-600 font-medium">{{ formError }}</p>
-        <p v-else class="text-neutral-500">
-          Goes to {{ audienceRecipients(draft.audience) }}. Sent notices can't be taken back.
-        </p>
+        <span v-else />
         <button
           type="submit"
           :disabled="sending"
-          class="self-end sm:self-auto px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
+          class="self-end sm:self-auto h-8 px-4 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Review and Send
         </button>
       </div>
     </form>
 
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <div class="px-4 py-3 border-b border-neutral-100">
         <h2 class="text-sm font-semibold text-neutral-900">Sent Announcements</h2>
       </div>
       <DataTable fold="compact" :aria-busy="loading && !loaded">
-        <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">Sent</th>
-            <th class="py-3 px-4">To</th>
-            <th class="py-3 px-4">Announcement</th>
-            <th class="py-3 px-4 text-end">Recipients</th>
+            <th class="py-2.5 px-4">Sent</th>
+            <th class="py-2.5 px-4">To</th>
+            <th class="py-2.5 px-4">Announcement</th>
+            <th class="py-2.5 px-4 text-end">Recipients</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100 text-neutral-700">
@@ -186,8 +182,8 @@ async function confirmSend() {
               <div>{{ formatTimestamp(announcement.createdAt) }}</div>
               <div class="text-neutral-500">{{ announcement.sentByName }}</div>
             </td>
-            <td data-label="To" class="py-3 px-4">
-              <StatusBadge :label="announcement.audienceLabel" tone="neutral" />
+            <td data-label="To" class="py-3 px-4 text-neutral-700 whitespace-nowrap">
+              {{ announcement.audienceLabel }}
             </td>
             <td data-wide data-label="Announcement" class="py-3 px-4">
               <div class="font-semibold text-neutral-900">{{ announcement.title }}</div>
@@ -197,7 +193,7 @@ async function confirmSend() {
             </td>
             <td
               data-label="Recipients"
-              class="py-3 px-4 text-end font-mono tabular-nums whitespace-nowrap"
+              class="py-3 px-4 text-end tabular-nums whitespace-nowrap text-neutral-900"
             >
               {{ announcement.recipientCount }}
             </td>
@@ -206,9 +202,8 @@ async function confirmSend() {
             v-if="announcements.length === 0 && (loaded || !error)"
             :colspan="4"
             :loading="loading && !loaded"
-            illustration="notifications"
             :title="loaded ? 'No announcements yet' : 'Loading announcements…'"
-            :description="loaded ? 'Announcements you send appear here.' : undefined"
+            :description="loaded ? 'Sent announcements appear here.' : undefined"
           />
         </tbody>
       </DataTable>

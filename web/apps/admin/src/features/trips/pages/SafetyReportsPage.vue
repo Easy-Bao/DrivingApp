@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { Icon } from '@iconify/vue'
 import {
   SAFETY_CATEGORY_LABELS,
   useSafetyReports,
@@ -22,11 +23,27 @@ import {
   ToastBanner,
   exportToCsv,
   formatTimestamp,
+  isInteractiveTarget,
   useDataTable,
   useToast,
+  useUrlQuery,
 } from '@/shared'
 
-const searchQuery = ref('')
+const VALID_SEVERITIES: readonly ('all' | ReportSeverity)[] = [
+  'all',
+  'critical',
+  'high',
+  'standard',
+]
+const VALID_STATUSES: readonly ('all' | ReportStatus)[] = [
+  'all',
+  'submitted',
+  'under_review',
+  'resolved',
+  'dismissed',
+]
+
+const searchQuery = useUrlQuery('q', '')
 
 const {
   reports,
@@ -38,15 +55,20 @@ const {
   loading,
   error,
   refresh,
-  criticalOpenCount,
   safetySeverityTone,
   safetyStatusTone,
   formatSafetyStatusLabel,
   moderateReport,
 } = useSafetyReports({ search: searchQuery })
 
-const severityFilter = ref<'all' | ReportSeverity>('all')
-const statusFilter = ref<'all' | ReportStatus>('all')
+const severityFilter = useUrlQuery<'all' | ReportSeverity>('severity', 'all', (raw) =>
+  VALID_SEVERITIES.includes(raw as 'all' | ReportSeverity)
+    ? (raw as 'all' | ReportSeverity)
+    : 'all',
+)
+const statusFilter = useUrlQuery<'all' | ReportStatus>('status', 'all', (raw) =>
+  VALID_STATUSES.includes(raw as 'all' | ReportStatus) ? (raw as 'all' | ReportStatus) : 'all',
+)
 
 const inspectedReport = ref<SafetyReportRecord | null>(null)
 const draftStatus = ref<ModerateReportInput['status']>('under_review')
@@ -90,6 +112,11 @@ const openModerationModal = (report: SafetyReportRecord) => {
   draftStatus.value = report.status === 'submitted' ? 'under_review' : report.status
   moderationNote.value = report.moderationNote
   modalError.value = null
+}
+
+function openReportRow(event: Event, report: SafetyReportRecord) {
+  if (isInteractiveTarget(event)) return
+  openModerationModal(report)
 }
 
 const closeModerationModal = () => {
@@ -159,16 +186,13 @@ const exportReports = () => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="Safety Reports"
-      description="Reports riders and drivers file about a trip. Open reports come first."
-    />
+  <div class="space-y-5">
+    <PageHeader title="Safety Reports" />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <div class="table-toolbar">
         <div class="w-full md:max-w-sm">
           <SearchField
@@ -179,12 +203,6 @@ const exportReports = () => {
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <span
-            v-if="criticalOpenCount > 0"
-            class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-800 tabular-nums"
-          >
-            Critical: {{ criticalOpenCount }}
-          </span>
           <BaseSelect
             v-model="severityFilter"
             aria-label="Filter safety reports by severity"
@@ -217,7 +235,7 @@ const exportReports = () => {
           <button
             type="button"
             :disabled="filteredReports.length === 0"
-            class="px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
+            class="h-8 px-3 rounded-lg bg-white border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
             @click="exportReports"
           >
             Export
@@ -226,65 +244,76 @@ const exportReports = () => {
       </div>
 
       <DataTable :aria-busy="loading && !loaded">
-        <thead
-          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
-        >
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">Report &amp; Trip</th>
-            <th class="py-3 px-4">Reporter</th>
-            <th class="py-3 px-4">Category &amp; Party</th>
-            <th class="py-3 px-4">Severity</th>
-            <th class="py-3 px-4">Status</th>
-            <th class="py-3 px-4 text-end">Action</th>
+            <th class="py-2.5 px-4">Report &amp; Trip</th>
+            <th class="py-2.5 px-4">Reporter</th>
+            <th class="py-2.5 px-4">Category &amp; Party</th>
+            <th class="py-2.5 px-4">Severity</th>
+            <th class="py-2.5 px-4">Status</th>
+            <th class="py-2.5 px-4 text-end"><span class="sr-only">Action</span></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100 text-xs">
           <tr
             v-for="item in paginatedReports"
             :key="item.id"
-            class="hover:bg-neutral-50/70 transition-colors"
+            class="hover:bg-neutral-50/70 transition-colors cursor-pointer"
+            @click="openReportRow($event, item)"
           >
-            <td class="py-3.5 px-4">
+            <td class="py-3 px-4">
               <div class="font-mono font-semibold text-neutral-900">{{ item.id }}</div>
-              <div class="text-[11px] text-neutral-500 font-mono">
-                {{ item.tripId }} · {{ formatTimestamp(item.submittedAt) }}
+              <div class="flex flex-wrap items-center gap-x-2 text-[11px] text-neutral-500">
+                <span class="font-mono">{{ item.tripId }}</span>
+                <span>{{ formatTimestamp(item.submittedAt) }}</span>
               </div>
             </td>
-            <td data-label="Reporter" class="py-3.5 px-4">
+            <td data-label="Reporter" class="py-3 px-4">
               <div class="font-medium text-neutral-900">
                 {{ item.reporterName }}
-                <span class="text-[10px] uppercase font-mono text-neutral-500 ms-1">
-                  ({{ item.reporterRole === 'passenger' ? 'rider' : 'driver' }})
+                <span class="text-[11px] font-normal text-neutral-500 ms-1">
+                  ({{ item.reporterRole === 'passenger' ? 'Rider' : 'Driver' }})
                 </span>
               </div>
-              <div class="text-[11px] text-neutral-500 font-mono">{{ item.reporterPhone }}</div>
+              <div class="text-[11px] text-neutral-500 tabular-nums">{{ item.reporterPhone }}</div>
             </td>
-            <td data-label="Category &amp; Party" class="py-3.5 px-4">
+            <td data-label="Category &amp; Party" class="py-3 px-4">
               <div class="font-semibold text-neutral-900">
                 {{ SAFETY_CATEGORY_LABELS[item.category] }}
               </div>
               <div class="text-[11px] text-neutral-600">About {{ item.reportedParty }}</div>
               <div class="text-[11px] text-neutral-500">{{ item.corridor }}</div>
             </td>
-            <td data-label="Severity" class="py-3.5 px-4">
+            <td data-label="Severity" class="py-3 px-4">
               <StatusBadge
+                v-if="item.severity !== 'standard'"
                 :label="formatSeverityLabel(item.severity)"
                 :tone="safetySeverityTone(item.severity)"
               />
+              <span v-else class="text-neutral-600">Standard</span>
             </td>
-            <td data-label="Status" class="py-3.5 px-4">
+            <td data-label="Status" class="py-3 px-4">
               <StatusBadge
+                v-if="item.status === 'submitted' || item.status === 'under_review'"
                 :label="formatSafetyStatusLabel(item.status)"
                 :tone="safetyStatusTone(item.status)"
               />
+              <span v-else class="text-neutral-600">
+                {{ formatSafetyStatusLabel(item.status) }}
+              </span>
             </td>
-            <td class="py-3.5 px-4 text-end">
+            <td class="py-3 px-4 text-end whitespace-nowrap">
               <button
                 type="button"
-                class="px-3 py-1 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
+                class="row-action press gap-1"
                 @click="openModerationModal(item)"
               >
-                Review
+                <span>Review</span>
+                <Icon
+                  icon="lucide:chevron-right"
+                  class="text-xs text-neutral-400"
+                  aria-hidden="true"
+                />
               </button>
             </td>
           </tr>
@@ -292,7 +321,6 @@ const exportReports = () => {
             v-if="paginatedReports.length === 0"
             :colspan="6"
             :loading="!loaded"
-            :illustration="hasActiveFilters ? 'search' : 'caughtUp'"
             :title="
               !loaded
                 ? 'Loading safety reports…'
@@ -301,11 +329,9 @@ const exportReports = () => {
                   : 'No safety reports filed'
             "
             :description="
-              !loaded
+              !loaded || hasActiveFilters
                 ? undefined
-                : hasActiveFilters
-                  ? 'Try adjusting your search query, severity, or status filter.'
-                  : 'Rider and driver safety incident reports will appear here.'
+                : 'Rider and driver safety reports appear here.'
             "
             :show-reset="hasActiveFilters"
             @reset="resetFilters"
@@ -331,28 +357,30 @@ const exportReports = () => {
     <ModalDialog
       :open="Boolean(inspectedReport)"
       :dismissible="!saving"
-      :title="inspectedReport ? `Safety Report · ${inspectedReport.id}` : ''"
-      :subtitle="
-        inspectedReport
-          ? `${SAFETY_CATEGORY_LABELS[inspectedReport.category]} · Trip ${inspectedReport.tripId}`
-          : undefined
-      "
+      :title="inspectedReport ? `Safety Report ${inspectedReport.id}` : ''"
       size="lg"
       close-label="Close"
       @update:open="(open) => !open && closeModerationModal()"
     >
-      <template #header-meta>
+      <template v-if="inspectedReport" #header-meta>
         <StatusBadge
-          v-if="inspectedReport"
+          v-if="inspectedReport.severity !== 'standard'"
           :label="formatSeverityLabel(inspectedReport.severity)"
           :tone="safetySeverityTone(inspectedReport.severity)"
         />
       </template>
 
+      <template v-if="inspectedReport" #subtitle>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-neutral-500">
+          <span class="font-medium text-neutral-800">
+            {{ SAFETY_CATEGORY_LABELS[inspectedReport.category] }}
+          </span>
+          <span class="font-mono">Trip {{ inspectedReport.tripId }}</span>
+        </div>
+      </template>
+
       <div v-if="inspectedReport" class="space-y-3 text-xs">
-        <div
-          class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
-        >
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-neutral-50 p-3 rounded-lg">
           <div>
             <div class="text-neutral-500">
               Filed By ({{ inspectedReport.reporterRole === 'passenger' ? 'rider' : 'driver' }})
@@ -360,33 +388,35 @@ const exportReports = () => {
             <div class="font-semibold text-neutral-900 mt-0.5">
               {{ inspectedReport.reporterName }}
             </div>
-            <div class="font-mono text-neutral-500">{{ inspectedReport.reporterPhone }}</div>
+            <div class="text-neutral-500 tabular-nums">{{ inspectedReport.reporterPhone }}</div>
           </div>
           <div>
             <div class="text-neutral-500">Reported Person</div>
             <div class="font-semibold text-neutral-900 mt-0.5">
               {{ inspectedReport.reportedParty }}
             </div>
-            <div class="font-mono text-neutral-500">{{ inspectedReport.reportedPhone }}</div>
+            <div class="text-neutral-500 tabular-nums">{{ inspectedReport.reportedPhone }}</div>
           </div>
           <div class="sm:col-span-2">
             <div class="text-neutral-500">Trip</div>
-            <div class="text-neutral-800">
-              {{ inspectedReport.corridor || inspectedReport.tripId }} · filed
-              {{ formatTimestamp(inspectedReport.submittedAt) }}
+            <div class="flex flex-wrap items-center gap-x-3 text-neutral-800">
+              <span>{{ inspectedReport.corridor || inspectedReport.tripId }}</span>
+              <span class="text-neutral-500">
+                Filed {{ formatTimestamp(inspectedReport.submittedAt) }}
+              </span>
             </div>
           </div>
         </div>
 
         <div>
           <div class="text-neutral-500 font-medium mb-1">What Happened</div>
-          <div class="border border-neutral-200 bg-white p-3 text-neutral-800 rounded-lg">
+          <div class="bg-neutral-50 p-3 text-neutral-800 rounded-lg">
             {{ inspectedReport.narrative }}
           </div>
         </div>
 
         <div v-if="inspectedReport.reviewedAt" class="text-neutral-500">
-          Last reviewed by {{ inspectedReport.reviewedBy || 'an admin' }} ·
+          Last reviewed by {{ inspectedReport.reviewedBy || 'an admin' }} on
           {{ formatTimestamp(inspectedReport.reviewedAt) }}
         </div>
 
@@ -410,7 +440,7 @@ const exportReports = () => {
             <label for="safety-moderation-note" class="block text-xs font-medium text-neutral-700">
               Note <span class="font-normal text-neutral-500">(required)</span>
             </label>
-            <span class="text-[11px] font-mono tabular-nums text-neutral-500">
+            <span class="text-[11px] tabular-nums text-neutral-500">
               {{ moderationNote.length }}/1000
             </span>
           </div>
@@ -443,14 +473,14 @@ const exportReports = () => {
         <button
           type="button"
           :disabled="saving"
-          class="px-3 py-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
+          class="h-8 px-3 rounded-lg border border-neutral-200 bg-white text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
           @click="closeModerationModal"
         >
           Cancel
         </button>
         <button
           type="button"
-          class="px-3 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
+          class="h-8 px-4 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
           :disabled="saving || !moderationNote.trim()"
           @click="saveModerationDecision"
         >

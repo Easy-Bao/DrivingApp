@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import {
   DEFAULT_REPORT_RANGE,
+  REPORT_RANGE_LABELS,
   ReportFilterBar,
   formatReportMonth,
   percent,
@@ -17,9 +18,12 @@ import {
   StatTile,
   exportToCsv,
   formatCentavos,
+  useUrlQuery,
 } from '@/shared'
 
-const range = ref<ReportRange>(DEFAULT_REPORT_RANGE)
+const range = useUrlQuery<ReportRange>('range', DEFAULT_REPORT_RANGE, (raw) =>
+  raw in REPORT_RANGE_LABELS ? (raw as ReportRange) : DEFAULT_REPORT_RANGE,
+)
 const { rows, loaded, loading, error, refresh } = useReport<RiderCohortRow>('riders', range)
 
 const totals = computed(() =>
@@ -50,37 +54,30 @@ function exportRows() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="Rider Activity"
-      description="Riders grouped by signup month, and how many took a trip in the period."
-    />
+  <div class="space-y-5">
+    <PageHeader title="Rider Activity" />
 
     <ReportFilterBar v-model:range="range" :can-export="rows.length > 0" @export="exportRows" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
     <div class="stat-grid" :aria-busy="loading && !loaded">
       <StatTile label="Riders" :value="loaded ? totals.riders.toLocaleString() : '—'" />
-      <StatTile label="Active in Period" :value="loaded ? totals.active.toLocaleString() : '—'"
-        ><template v-if="loaded" #default>{{
-          percent(totals.active, totals.riders)
-        }}</template></StatTile
-      >
+      <StatTile label="Active in Period" :value="loaded ? totals.active.toLocaleString() : '—'">
+        <template v-if="loaded" #default>{{ percent(totals.active, totals.riders) }}</template>
+      </StatTile>
       <StatTile label="Rider Spend" :value="loaded ? formatCentavos(totals.spend) : '—'" />
     </div>
 
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <DataTable fold="compact" :aria-busy="loading && !loaded">
-        <thead
-          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
-        >
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">Signup Month</th>
-            <th class="py-3 px-4 text-end">Riders</th>
-            <th class="py-3 px-4 text-end">Active</th>
-            <th class="py-3 px-4 text-end">Completed</th>
-            <th class="py-3 px-4 text-end">Cancelled</th>
-            <th class="py-3 px-4 text-end">Spend</th>
+            <th class="py-2.5 px-4">Signup Month</th>
+            <th class="py-2.5 px-4 text-end">Riders</th>
+            <th class="py-2.5 px-4 text-end">Active</th>
+            <th class="py-2.5 px-4 text-end">Completed</th>
+            <th class="py-2.5 px-4 text-end">Cancelled</th>
+            <th class="py-2.5 px-4 text-end">Spend</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100">
@@ -92,22 +89,22 @@ function exportRows() {
             <td class="py-3 px-4 font-semibold text-neutral-900">
               {{ formatReportMonth(row.cohort) }}
             </td>
-            <td data-label="Riders" class="py-3 px-4 text-end font-mono tabular-nums">
+            <td data-label="Riders" class="py-3 px-4 text-end tabular-nums">
               {{ row.riders }}
             </td>
-            <td data-label="Active" class="py-3 px-4 text-end font-mono tabular-nums">
+            <td data-label="Active" class="py-3 px-4 text-end tabular-nums">
               {{ row.active_riders }}
               <span class="text-neutral-500">({{ percent(row.active_riders, row.riders) }})</span>
             </td>
-            <td data-label="Completed" class="py-3 px-4 text-end font-mono tabular-nums">
+            <td data-label="Completed" class="py-3 px-4 text-end tabular-nums">
               {{ row.completed }}
             </td>
-            <td data-label="Cancelled" class="py-3 px-4 text-end font-mono tabular-nums">
+            <td data-label="Cancelled" class="py-3 px-4 text-end tabular-nums">
               {{ row.cancelled }}
             </td>
             <td
               data-label="Spend"
-              class="py-3 px-4 text-end font-mono font-bold tabular-nums text-neutral-900"
+              class="py-3 px-4 text-end font-semibold tabular-nums text-neutral-900"
             >
               {{ formatCentavos(row.spend) }}
             </td>
@@ -116,7 +113,6 @@ function exportRows() {
             v-if="rows.length === 0"
             :colspan="6"
             :loading="loading && !loaded"
-            :illustration="null"
             :title="loading && !loaded ? 'Loading report…' : 'No riders yet'"
             :description="loading && !loaded ? undefined : 'Cohorts appear once riders sign up.'"
           />

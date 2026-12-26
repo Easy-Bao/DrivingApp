@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { Icon } from '@iconify/vue'
 import {
   BaseSelect,
   DataTable,
@@ -12,8 +13,10 @@ import {
   TablePagination,
   ToastBanner,
   formatTimestamp,
+  isInteractiveTarget,
   useDataTable,
   useToast,
+  useUrlQuery,
 } from '@/shared'
 import {
   DocumentPreviewPane,
@@ -26,8 +29,12 @@ const { rejectedDocuments, hasMore, loaded, loading, error, refresh, reopenDocum
   useRejectedDocuments()
 const preview = useDocumentContent()
 
-const searchQuery = ref('')
-const resubmissionFilter = ref<'ALL' | 'RESUBMITTED' | 'AWAITING'>('ALL')
+const searchQuery = useUrlQuery('q', '')
+const resubmissionFilter = useUrlQuery<'ALL' | 'RESUBMITTED' | 'AWAITING'>(
+  'status',
+  'ALL',
+  (raw) => (raw === 'RESUBMITTED' || raw === 'AWAITING' ? raw : 'ALL'),
+)
 const reviewedDocument = ref<DriverDocumentRecord | null>(null)
 const reopening = ref(false)
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
@@ -74,6 +81,11 @@ function openInspect(doc: DriverDocumentRecord) {
   void preview.open(doc.id)
 }
 
+function openRow(event: Event, doc: DriverDocumentRecord) {
+  if (isInteractiveTarget(event)) return
+  openInspect(doc)
+}
+
 function closeInspect() {
   if (reopening.value) return
   reviewedDocument.value = null
@@ -99,17 +111,13 @@ async function handleReopen(doc: DriverDocumentRecord) {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="Rejected"
-      description="Rejected driver documents and the reason each driver was given."
-    />
+  <div class="space-y-5">
+    <PageHeader title="Rejected" />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
-
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <div class="table-toolbar">
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div class="w-full sm:w-64">
@@ -137,36 +145,35 @@ async function handleReopen(doc: DriverDocumentRecord) {
             Reset
           </button>
         </div>
-        <span
-          class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
-        >
-          Rejected: {{ filteredRejected.length }}{{ hasMore && !hasActiveFilters ? '+' : '' }}
-        </span>
       </div>
 
       <p
         v-if="hasMore"
         class="px-4 py-2 text-[11px] text-amber-800 bg-amber-50 border-b border-amber-100"
       >
-        Showing the latest {{ rejectedDocuments.length }} rejected uploads. Search and filters apply
-        to the loaded list.
+        Showing the latest {{ rejectedDocuments.length }} rejected uploads.
       </p>
 
       <DataTable :aria-busy="loading && !loaded">
-        <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">ID</th>
-            <th class="py-3 px-4">Driver</th>
-            <th class="py-3 px-4">Document</th>
-            <th class="py-3 px-4">Rejection Reason</th>
-            <th class="py-3 px-4">Rejected By</th>
-            <th class="py-3 px-4">Resubmitted</th>
-            <th class="py-3 px-4 text-end">Action</th>
+            <th class="py-2.5 px-4">ID</th>
+            <th class="py-2.5 px-4">Driver</th>
+            <th class="py-2.5 px-4">Document</th>
+            <th class="py-2.5 px-4">Rejection Reason</th>
+            <th class="py-2.5 px-4">Rejected By</th>
+            <th class="py-2.5 px-4">Resubmitted</th>
+            <th class="py-2.5 px-4 text-end"><span class="sr-only">Action</span></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100 text-neutral-700">
-          <tr v-for="doc in paginatedItems" :key="doc.id" class="hover:bg-neutral-50/50">
-            <td class="py-3 px-4 font-mono font-bold text-neutral-900 whitespace-nowrap">
+          <tr
+            v-for="doc in paginatedItems"
+            :key="doc.id"
+            class="hover:bg-neutral-50/70 transition-colors cursor-pointer"
+            @click="openRow($event, doc)"
+          >
+            <td class="py-3 px-4 font-mono font-semibold text-neutral-900 whitespace-nowrap">
               {{ doc.ref }}
             </td>
             <td data-label="Driver" class="py-3 px-4">
@@ -176,7 +183,7 @@ async function handleReopen(doc: DriverDocumentRecord) {
               >
                 {{ doc.driver }}
               </RouterLink>
-              <div class="text-[11px] font-mono text-neutral-500">{{ doc.driverPhone }}</div>
+              <div class="text-[11px] text-neutral-500 tabular-nums">{{ doc.driverPhone }}</div>
             </td>
             <td data-label="Document" class="py-3 px-4 font-medium text-neutral-900">
               {{ doc.docType }}
@@ -196,18 +203,17 @@ async function handleReopen(doc: DriverDocumentRecord) {
               </div>
             </td>
             <td data-label="Resubmitted" class="py-3 px-4">
-              <StatusBadge
-                :label="doc.replaced ? 'Resubmitted' : 'Awaiting Upload'"
-                :tone="doc.replaced ? 'info' : 'neutral'"
-              />
+              <StatusBadge v-if="doc.replaced" label="Resubmitted" tone="info" />
+              <span v-else class="text-neutral-500">Awaiting Upload</span>
             </td>
-            <td class="py-3 px-4 text-end">
-              <button
-                type="button"
-                class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-900 text-xs font-semibold cursor-pointer press"
-                @click="openInspect(doc)"
-              >
-                Inspect
+            <td class="py-3 px-4 text-end whitespace-nowrap">
+              <button type="button" class="row-action press gap-1" @click="openInspect(doc)">
+                <span>Inspect</span>
+                <Icon
+                  icon="lucide:chevron-right"
+                  class="text-xs text-neutral-400"
+                  aria-hidden="true"
+                />
               </button>
             </td>
           </tr>
@@ -215,7 +221,6 @@ async function handleReopen(doc: DriverDocumentRecord) {
             v-if="paginatedItems.length === 0"
             :colspan="7"
             :loading="!loaded"
-            :illustration="hasActiveFilters ? 'search' : null"
             :title="
               loaded
                 ? hasActiveFilters
@@ -224,10 +229,8 @@ async function handleReopen(doc: DriverDocumentRecord) {
                 : 'Loading documents…'
             "
             :description="
-              loaded
-                ? hasActiveFilters
-                  ? 'Try adjusting your search query or filters.'
-                  : 'Rejected uploads and their reasons will appear here.'
+              loaded && !hasActiveFilters
+                ? 'Rejected uploads and their reasons appear here.'
                 : undefined
             "
             :show-reset="hasActiveFilters"
@@ -245,15 +248,19 @@ async function handleReopen(doc: DriverDocumentRecord) {
 
     <ModalDialog
       :open="Boolean(reviewedDocument)"
-      :title="reviewedDocument ? `Rejection Details · ${reviewedDocument.ref}` : ''"
-      :subtitle="
-        reviewedDocument ? `${reviewedDocument.driver} · ${reviewedDocument.docType}` : undefined
-      "
+      :title="reviewedDocument ? `Rejection Details ${reviewedDocument.ref}` : ''"
       size="lg"
       :dismissible="!reopening"
       close-label="Close"
       @update:open="!$event && closeInspect()"
     >
+      <template v-if="reviewedDocument" #subtitle>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-neutral-500">
+          <span class="font-medium text-neutral-800">{{ reviewedDocument.driver }}</span>
+          <span>{{ reviewedDocument.docType }}</span>
+        </div>
+      </template>
+
       <div v-if="reviewedDocument" class="space-y-3 text-xs">
         <DocumentPreviewPane
           :url="preview.url.value"
@@ -264,20 +271,20 @@ async function handleReopen(doc: DriverDocumentRecord) {
           :alt="`${reviewedDocument.docType} from ${reviewedDocument.driver}`"
           @retry="preview.open(reviewedDocument.id)"
         />
-        <div class="p-3 bg-neutral-50 border border-neutral-200 space-y-1 rounded-lg">
-          <div class="text-[11px] font-semibold uppercase text-neutral-500">Rejection Reason</div>
+        <div class="p-3 bg-neutral-50 space-y-1 rounded-lg">
+          <div class="text-[11px] font-medium text-neutral-500">Rejection Reason</div>
           <p class="text-neutral-900 font-medium">
             {{ reviewedDocument.rejectionReason || 'No reason recorded' }}
           </p>
         </div>
-        <div class="grid grid-cols-2 gap-3 bg-neutral-50 border border-neutral-200 p-3 rounded-lg">
+        <div class="grid grid-cols-2 gap-3 bg-neutral-50 p-3 rounded-lg">
           <div>
             <div class="text-[11px] text-neutral-500">Reviewed By</div>
-            <div class="font-semibold text-neutral-900">{{ reviewerLabel(reviewedDocument) }}</div>
+            <div class="font-medium text-neutral-900">{{ reviewerLabel(reviewedDocument) }}</div>
           </div>
           <div>
             <div class="text-[11px] text-neutral-500">Timestamp</div>
-            <div class="font-semibold text-neutral-900">
+            <div class="font-medium text-neutral-900">
               {{ formatTimestamp(reviewedDocument.reviewedAt) }}
             </div>
           </div>
@@ -306,7 +313,7 @@ async function handleReopen(doc: DriverDocumentRecord) {
         <button
           type="button"
           :disabled="reopening"
-          class="px-3 py-2 rounded-lg bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
+          class="h-8 px-3 rounded-lg bg-white border border-neutral-200 hover:bg-neutral-50 text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium cursor-pointer press"
           @click="closeInspect"
         >
           Close
@@ -319,7 +326,7 @@ async function handleReopen(doc: DriverDocumentRecord) {
           "
           type="button"
           :disabled="reopening"
-          class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
+          class="h-8 px-4 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
           @click="handleReopen(reviewedDocument)"
         >
           {{ reopening ? 'Reopening…' : 'Reopen for Verification' }}

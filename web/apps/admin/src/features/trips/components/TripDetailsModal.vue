@@ -59,7 +59,11 @@ function handleOpenUpdate(open: boolean) {
     @update:open="handleOpenUpdate"
   >
     <template v-if="trip" #header-meta>
-      <StatusBadge :label="trip.status" :tone="tripStatusTone(trip.status)" />
+      <StatusBadge
+        v-if="trip.status !== 'Completed'"
+        :label="trip.status"
+        :tone="tripStatusTone(trip.status)"
+      />
     </template>
 
     <template v-if="trip" #subtitle>
@@ -83,7 +87,7 @@ function handleOpenUpdate(open: boolean) {
     </template>
 
     <div v-if="trip" class="space-y-4 text-xs">
-      <div class="p-3.5 bg-neutral-50 border border-neutral-200 rounded-lg">
+      <div class="p-3.5 bg-neutral-50 rounded-lg">
         <RouteTimeline :pickup="trip.pickup" :dropoff="trip.dropoff" />
       </div>
 
@@ -91,15 +95,16 @@ function handleOpenUpdate(open: boolean) {
         <div>
           <div class="text-neutral-500">Passenger</div>
           <div class="font-semibold text-neutral-900 mt-0.5">{{ trip.rider }}</div>
-          <div class="font-mono text-neutral-500">{{ trip.riderPhone }}</div>
+          <div class="text-neutral-500 tabular-nums">{{ trip.riderPhone }}</div>
         </div>
         <div>
           <div class="text-neutral-500">Assigned Driver</div>
           <div class="font-semibold text-neutral-900 mt-0.5">
             {{ trip.driver ?? 'Unassigned' }}
           </div>
-          <div class="font-mono text-neutral-500">
-            {{ trip.plateNumber ?? 'Pending' }} · {{ trip.driverPhone ?? '—' }}
+          <div class="flex flex-wrap items-center gap-x-2 text-neutral-500">
+            <span class="font-mono">{{ trip.plateNumber ?? 'Pending' }}</span>
+            <span v-if="trip.driverPhone" class="tabular-nums">{{ trip.driverPhone }}</span>
           </div>
         </div>
         <div>
@@ -111,13 +116,16 @@ function handleOpenUpdate(open: boolean) {
         </div>
         <div>
           <div class="text-neutral-500">Distance / Duration</div>
-          <div class="font-mono font-semibold text-neutral-900 mt-0.5 tabular-nums">
-            {{ formatKilometres(trip.distanceKm) }} · {{ formatMinutes(trip.durationMinutes) }}
+          <div
+            class="flex flex-wrap items-center gap-x-2 font-semibold text-neutral-900 mt-0.5 tabular-nums"
+          >
+            <span>{{ formatKilometres(trip.distanceKm) }}</span>
+            <span>{{ formatMinutes(trip.durationMinutes) }}</span>
           </div>
         </div>
         <div>
           <div class="text-neutral-500">Trip Fare</div>
-          <div class="font-mono font-bold text-sm text-neutral-900 mt-0.5 tabular-nums">
+          <div class="font-semibold text-sm text-neutral-900 mt-0.5 tabular-nums">
             {{ formatCentavos(trip.fareCentavos) }}
           </div>
           <div class="text-[11px] text-neutral-500">
@@ -138,18 +146,14 @@ function handleOpenUpdate(open: boolean) {
         </div>
       </div>
 
-      <div
-        v-if="trip.cancellation"
-        class="p-3 bg-rose-50 border border-rose-200 text-rose-900 rounded-lg space-y-1"
-      >
+      <div v-if="trip.cancellation" class="p-3 bg-rose-50 text-rose-900 rounded-lg space-y-1">
         <div class="font-semibold">
           Cancelled by
           {{
             trip.cancellation.cancelledBy === 'passenger'
               ? 'rider'
               : trip.cancellation.cancelledBy || 'system'
-          }}
-          · {{ humanize(trip.cancellation.reason) || 'No reason given' }}
+          }}: {{ humanize(trip.cancellation.reason) || 'No reason given' }}
         </div>
         <div>
           Responsibility:
@@ -158,12 +162,12 @@ function handleOpenUpdate(open: boolean) {
         <div v-if="trip.cancellation.details">“{{ trip.cancellation.details }}”</div>
         <div
           v-if="trip.cancellation.review"
-          class="mt-1.5 pt-1.5 border-t border-rose-200/80 text-rose-950 space-y-0.5"
+          class="mt-1.5 pt-1.5 border-t border-rose-200/70 text-rose-950 space-y-0.5"
         >
           <div class="font-medium">Review note: {{ trip.cancellation.review.note }}</div>
-          <div class="text-[11px] text-rose-900/80">
-            {{ trip.cancellation.review.reviewerName || 'Admin' }} ·
-            {{ formatTimestamp(trip.cancellation.review.reviewedAt) }}
+          <div class="flex flex-wrap items-center gap-x-2 text-[11px] text-rose-900/80">
+            <span>{{ trip.cancellation.review.reviewerName || 'Admin' }}</span>
+            <span>{{ formatTimestamp(trip.cancellation.review.reviewedAt) }}</span>
           </div>
         </div>
       </div>
@@ -176,24 +180,25 @@ function handleOpenUpdate(open: boolean) {
         <div
           v-else-if="timelineError"
           role="alert"
-          class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800"
+          class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-rose-50 text-rose-800"
         >
           <span>{{ timelineError }}</span>
           <button
             type="button"
-            class="px-2.5 py-1 rounded-md bg-white border border-rose-200 hover:bg-rose-100 text-[11px] font-semibold text-rose-800 cursor-pointer press shrink-0"
+            class="h-7 px-2.5 rounded-md bg-white border border-rose-200 hover:bg-rose-100 text-[11px] font-medium text-rose-800 cursor-pointer press shrink-0"
             @click="reloadTimeline()"
           >
             Try again
           </button>
         </div>
         <p v-else-if="timeline.length === 0" class="text-neutral-500">No changes recorded yet.</p>
-        <ol v-else class="border-s border-neutral-200 ps-3 space-y-2">
+        <ol v-else class="ps-3 border-s border-neutral-200 space-y-2">
           <li v-for="entry in timeline" :key="entry.id">
             <div class="font-medium text-neutral-900">{{ entry.label }}</div>
             <div v-if="entry.detail" class="text-neutral-700">{{ entry.detail }}</div>
-            <div class="text-[11px] text-neutral-500">
-              {{ entry.actor }} · {{ formatTimestamp(entry.at) }}
+            <div class="flex flex-wrap items-center gap-x-2 text-[11px] text-neutral-500">
+              <span>{{ entry.actor }}</span>
+              <span>{{ formatTimestamp(entry.at) }}</span>
             </div>
           </li>
         </ol>
@@ -205,14 +210,14 @@ function handleOpenUpdate(open: boolean) {
         :to="
           trip?.status === 'Cancelled' ? '/trips/cancellations-disputes' : '/payments/settlements'
         "
-        class="px-3.5 py-2 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-semibold transition-colors press"
+        class="h-8 px-3 inline-flex items-center rounded-lg bg-white border border-neutral-200 hover:bg-neutral-50 text-neutral-700 text-xs font-medium transition-colors press"
         @click="handleOpenUpdate(false)"
       >
         {{ trip?.status === 'Cancelled' ? 'Disputes' : 'Settlements' }}
       </RouterLink>
       <button
         type="button"
-        class="px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
+        class="h-8 px-4 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 cursor-pointer press"
         @click="handleOpenUpdate(false)"
       >
         Close

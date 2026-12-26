@@ -15,7 +15,7 @@ describe('DocumentVerificationPage', () => {
 
     expect(wrapper.text()).toContain('DOC-7')
     expect(wrapper.text()).toContain('Rodelio Cruz')
-    expect(wrapper.text()).toContain('Tricycle · ABC 123')
+    expect(wrapper.text()).toContain('Tricycle (ABC 123)')
 
     await button(wrapper, 'Review Document')!.trigger('click')
     await flushPromises()

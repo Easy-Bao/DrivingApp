@@ -62,7 +62,10 @@ export function documentLabel(type: string): string {
 }
 
 export function toDocumentRecord(payload: DriverDocumentPayload): DriverDocumentRecord {
-  const vehicle = [payload.vehicle_type, payload.plate_number].filter(Boolean).join(' · ')
+  const vehicle =
+    payload.vehicle_type && payload.plate_number
+      ? `${payload.vehicle_type} (${payload.plate_number})`
+      : payload.vehicle_type || payload.plate_number || ''
   return {
     id: payload.id,
     ref: `DOC-${payload.id}`,

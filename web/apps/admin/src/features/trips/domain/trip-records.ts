@@ -116,7 +116,7 @@ export function toTimelineEntry(event: TripEventPayload): TripTimelineEntry {
     event.type === 'ride.cancellation_reviewed' && event.responsibility
       ? cancellationResponsibilityLabel(event.responsibility)
       : ''
-  const detail = [verdict, humanize(event.reason), event.details].filter(Boolean).join(' · ')
+  const detail = [verdict, humanize(event.reason), event.details].filter(Boolean).join(': ')
   const role = event.actor_role === 'passenger' ? 'Rider' : humanize(event.actor_role)
   return {
     id: event.id,

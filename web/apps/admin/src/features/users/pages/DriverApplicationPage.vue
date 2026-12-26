@@ -204,10 +204,10 @@ async function handleReject() {
 </script>
 
 <template>
-  <div class="space-y-6 max-w-6xl">
+  <div class="space-y-5 max-w-5xl">
     <button
       type="button"
-      class="inline-flex min-h-8 items-center gap-1.5 text-xs font-semibold text-neutral-700 hover:text-neutral-900 cursor-pointer"
+      class="inline-flex h-8 items-center gap-1.5 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
       @click="goBack"
     >
       <Icon icon="lucide:arrow-left" class="text-sm" aria-hidden="true" />
@@ -217,14 +217,19 @@ async function handleReject() {
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
     <LoadErrorBanner v-if="!notFound" :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div v-if="application" class="space-y-6">
-      <section class="bg-white border border-neutral-200 p-5 rounded-xl shadow-card space-y-4">
+    <div v-if="application" class="space-y-5">
+      <section class="surface-card p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div class="text-[11px] font-mono text-neutral-500">{{ application.ref }}</div>
-            <h1 class="text-lg font-semibold text-neutral-950">{{ application.applicant }}</h1>
+            <h1 class="text-xl font-semibold text-neutral-950">{{ application.applicant }}</h1>
+            <div class="text-xs font-mono text-neutral-500 mt-0.5">{{ application.ref }}</div>
           </div>
-          <StatusBadge :label="application.status" :tone="getStatusTone(application.status)" />
+          <StatusBadge
+            v-if="application.status !== 'Approved'"
+            :label="application.status"
+            :tone="getStatusTone(application.status)"
+          />
+          <span v-else class="text-xs font-medium text-emerald-700">Approved</span>
         </div>
         <dl class="detail-grid text-xs">
           <div>
@@ -233,13 +238,15 @@ async function handleReject() {
           </div>
           <div>
             <dt class="text-neutral-500">Phone</dt>
-            <dd class="font-medium text-neutral-900 font-mono">{{ application.phone }}</dd>
+            <dd class="font-medium text-neutral-900 tabular-nums">{{ application.phone }}</dd>
           </div>
           <div>
             <dt class="text-neutral-500">Vehicle</dt>
-            <dd class="font-medium text-neutral-900">
-              {{ application.vehicleType || '—' }}
-              <span v-if="application.plate" class="font-mono">· {{ application.plate }}</span>
+            <dd class="flex flex-wrap items-center gap-x-2 font-medium text-neutral-900">
+              <span>{{ application.vehicleType || '—' }}</span>
+              <span v-if="application.plate" class="font-mono text-neutral-500">
+                {{ application.plate }}
+              </span>
             </dd>
           </div>
           <div>
@@ -252,9 +259,9 @@ async function handleReject() {
         <div
           v-if="!isActiveAccount"
           role="alert"
-          class="p-3 rounded-lg border border-rose-200 bg-rose-50 text-xs text-rose-800 flex flex-wrap items-center justify-between gap-2"
+          class="p-3 rounded-lg bg-rose-50 text-xs text-rose-800 flex flex-wrap items-center justify-between gap-2"
         >
-          <span class="font-semibold">
+          <span class="font-medium">
             This account is {{ application.accountStatus }}. Reactivate the driver account before
             approving documents.
           </span>
@@ -267,7 +274,7 @@ async function handleReject() {
         </div>
       </section>
 
-      <section class="bg-white border border-neutral-200 rounded-xl shadow-card overflow-hidden">
+      <section class="surface-card overflow-hidden">
         <h2 class="px-5 py-3 border-b border-neutral-100 text-sm font-semibold text-neutral-900">
           Documents
         </h2>
@@ -281,33 +288,34 @@ async function handleReject() {
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-semibold text-neutral-900">{{ slot.docType }}</span>
                 <StatusBadge
+                  v-if="slot.document?.status !== 'approved'"
                   :label="documentStatusLabel(slot.document)"
                   :tone="documentTone(slot.document)"
                 />
+                <span v-else class="text-emerald-700 font-medium">Approved</span>
               </div>
-              <p v-if="slot.document" class="text-neutral-500">
-                Uploaded {{ formatTimestamp(slot.document.submittedAt) }}
-                <template v-if="slot.document.expiresOn">
-                  · Expires {{ slot.document.expiresOn }}
-                </template>
-              </p>
-              <p v-else class="text-neutral-500">The driver has not uploaded this yet.</p>
+              <div
+                v-if="slot.document"
+                class="flex flex-wrap items-center gap-x-3 text-neutral-500"
+              >
+                <span>Uploaded {{ formatTimestamp(slot.document.submittedAt) }}</span>
+                <span v-if="slot.document.expiresOn" class="tabular-nums">
+                  Expires {{ slot.document.expiresOn }}
+                </span>
+              </div>
+              <p v-else class="text-neutral-500">Not uploaded yet.</p>
               <p v-if="slot.document?.status === 'rejected'" class="text-rose-700">
                 {{ slot.document.rejectionReason || 'Rejected' }}
               </p>
             </div>
             <div v-if="slot.document" class="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-900 font-semibold cursor-pointer press"
-                @click="openDocument(slot.document)"
-              >
+              <button type="button" class="row-action press" @click="openDocument(slot.document)">
                 View
               </button>
               <button
                 v-if="slot.document.status === 'pending'"
                 type="button"
-                class="px-3 py-1.5 border border-rose-300 text-rose-700 hover:bg-rose-50 font-semibold cursor-pointer press"
+                class="h-8 px-3 rounded-lg border border-rose-300 text-rose-700 hover:bg-rose-50 font-medium cursor-pointer press"
                 @click="openReject(slot.document)"
               >
                 Reject
@@ -318,25 +326,22 @@ async function handleReject() {
       </section>
 
       <div
-        class="bg-white border border-neutral-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl"
-        :class="canApprove ? 'sticky bottom-0 z-10 shadow-raised' : 'shadow-card'"
+        class="surface-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        :class="canApprove ? 'sticky bottom-0 z-10 shadow-raised' : ''"
       >
         <div class="text-xs text-neutral-600">
-          <span v-if="!isActiveAccount" class="text-rose-700 font-semibold">
+          <span v-if="!isActiveAccount" class="text-rose-700 font-medium">
             Approval is paused while this account is {{ application.accountStatus }}.
           </span>
           <span v-else-if="application.status === 'Pending Review'">
             Check each document, then approve to let this driver go online.
           </span>
-          <span
-            v-else-if="application.status === 'Approved'"
-            class="text-emerald-700 font-semibold"
-          >
+          <span v-else-if="application.status === 'Approved'" class="text-emerald-700 font-medium">
             Verified. This driver can go online.
           </span>
           <span
             v-else-if="application.status === 'Needs Re-upload'"
-            class="text-rose-700 font-semibold"
+            class="text-rose-700 font-medium"
           >
             Waiting for the driver to upload a new copy.
           </span>
@@ -345,7 +350,7 @@ async function handleReject() {
         <button
           v-if="canApprove"
           type="button"
-          class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press shrink-0"
+          class="h-8 px-4 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press shrink-0"
           @click="openApprove"
         >
           Approve Application
@@ -353,15 +358,12 @@ async function handleReject() {
       </div>
     </div>
 
-    <div
-      v-else-if="notFound"
-      class="bg-white border border-neutral-200 p-8 text-center text-xs text-neutral-500 rounded-xl shadow-card"
-    >
+    <div v-else-if="notFound" class="surface-card p-8 text-center text-xs text-neutral-500">
       <p class="font-semibold text-neutral-900">Application Not Found</p>
       <p class="mt-1">No driver matches ID {{ applicationId }}.</p>
       <button
         type="button"
-        class="mt-4 px-3 py-1.5 bg-neutral-900 text-white text-xs font-semibold cursor-pointer press"
+        class="mt-4 h-8 px-4 rounded-lg bg-neutral-900 text-white text-xs font-semibold cursor-pointer press"
         @click="goBack"
       >
         Back
@@ -372,9 +374,13 @@ async function handleReject() {
       v-else-if="!loaded && !error"
       role="status"
       aria-busy="true"
-      class="bg-white border border-neutral-200 p-8 text-center text-xs text-neutral-500 rounded-xl shadow-card"
+      class="surface-card p-5 space-y-4"
     >
-      Loading application…
+      <span class="sr-only">Loading application…</span>
+      <div class="h-5 w-44 rounded bg-neutral-100" aria-hidden="true" />
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4" aria-hidden="true">
+        <div v-for="item in 4" :key="item" class="h-10 rounded bg-neutral-50" />
+      </div>
     </div>
 
     <ModalDialog
@@ -399,9 +405,10 @@ async function handleReject() {
 
         <label
           v-if="viewingDoc.status === 'pending' && viewingDoc.needsExpiry && isActiveAccount"
-          class="flex flex-col gap-1.5 bg-neutral-50 border border-neutral-200 p-3 rounded-lg"
+          title="Enter the expiry date printed on this document to approve it directly."
+          class="flex flex-col gap-1.5 bg-neutral-50 p-3 rounded-lg"
         >
-          <span class="text-[11px] font-semibold uppercase text-neutral-600">Expiry date</span>
+          <span class="text-xs font-medium text-neutral-700">Expiry date</span>
           <input
             v-model="viewingExpiry"
             data-test="viewing-expiry"
@@ -409,13 +416,10 @@ async function handleReject() {
             required
             :min="minExpiryDate"
             :disabled="submitting"
-            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:bg-neutral-100"
+            class="h-9 px-2.5 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:bg-neutral-100"
           />
           <span v-if="viewingExpiryError" role="alert" class="text-[11px] text-rose-700">
             {{ viewingExpiryError }}
-          </span>
-          <span v-else class="text-[11px] text-neutral-500">
-            Enter the expiry date printed on this document to approve it directly.
           </span>
         </label>
       </div>
@@ -424,7 +428,7 @@ async function handleReject() {
           <button
             type="button"
             :disabled="submitting"
-            class="px-3 py-2 rounded-lg border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
+            class="h-8 px-3 rounded-lg border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium cursor-pointer press"
             @click="viewingDoc && openReject(viewingDoc)"
           >
             Reject
@@ -433,7 +437,7 @@ async function handleReject() {
             <button
               type="button"
               :disabled="submitting"
-              class="px-3 py-2 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
+              class="h-8 px-3 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium cursor-pointer press"
               @click="closeDocument"
             >
               Close
@@ -442,7 +446,7 @@ async function handleReject() {
               v-if="isActiveAccount"
               type="button"
               :disabled="!canApproveViewingDoc"
-              class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
+              class="h-8 px-4 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
               @click="handleApproveViewingDoc"
             >
               {{ submitting ? 'Approving…' : 'Approve Document' }}
@@ -465,12 +469,12 @@ async function handleReject() {
         <p class="text-neutral-700">
           {{
             pendingWithExpiry.length > 0
-              ? 'This approves every pending document. Enter the expiry date printed on each one.'
-              : 'This approves the remaining pending documents and verifies the driver.'
+              ? 'Enter the expiry date printed on each dated document to verify this driver.'
+              : 'Approves the remaining pending documents and verifies this driver.'
           }}
         </p>
         <label v-for="document in pendingWithExpiry" :key="document.id" class="flex flex-col gap-1">
-          <span class="font-semibold text-neutral-800">{{ document.docType }} expiry date</span>
+          <span class="font-medium text-neutral-800">{{ document.docType }} expiry date</span>
           <input
             v-model="expiryDates[document.id]"
             :data-test="`expiry-${document.type}`"
@@ -478,7 +482,7 @@ async function handleReject() {
             required
             :min="minExpiryDate"
             :disabled="submitting"
-            class="h-9 px-2 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:bg-neutral-100"
+            class="h-9 px-2.5 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:bg-neutral-100"
           />
           <span
             v-if="expiryValidationMessage(expiryDates[document.id] ?? '')"
@@ -493,7 +497,7 @@ async function handleReject() {
         <button
           type="button"
           :disabled="submitting"
-          class="px-3 py-2 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
+          class="h-8 px-3 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium cursor-pointer press"
           @click="closeApprove"
         >
           Cancel
@@ -501,7 +505,7 @@ async function handleReject() {
         <button
           type="button"
           :disabled="!approvalReady || submitting"
-          class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
+          class="h-8 px-4 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
           @click="handleApprove"
         >
           {{ submitting ? 'Approving…' : 'Approve and Verify' }}
@@ -522,7 +526,7 @@ async function handleReject() {
         <div class="space-y-1">
           <span
             id="application-rejection-ground-label"
-            class="block text-[11px] font-medium text-neutral-700"
+            class="block text-xs font-medium text-neutral-700"
           >
             Reason for rejection
           </span>
@@ -535,12 +539,17 @@ async function handleReject() {
             :options="rejectingDoc ? rejectionGroundsFor(rejectingDoc.type) : []"
           />
         </div>
-        <label
-          for="application-rejection-note"
-          class="block text-[11px] font-medium text-neutral-700"
-        >
-          Additional details (optional)
-        </label>
+        <div class="flex items-center justify-between gap-2">
+          <label
+            for="application-rejection-note"
+            class="block text-xs font-medium text-neutral-700"
+          >
+            Additional details (optional)
+          </label>
+          <span class="text-[11px] tabular-nums text-neutral-500">
+            {{ rejectionNote.length }}/300
+          </span>
+        </div>
         <textarea
           id="application-rejection-note"
           v-model="rejectionNote"
@@ -550,16 +559,12 @@ async function handleReject() {
           placeholder="Add details for the driver (optional)"
           class="w-full px-2.5 py-2 border border-neutral-300 rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-100 disabled:cursor-not-allowed"
         />
-        <div class="flex items-center justify-between text-[11px] text-neutral-500">
-          <span>The driver sees this reason and can upload again.</span>
-          <span class="tabular-nums">{{ rejectionNote.length }}/300</span>
-        </div>
       </div>
       <template #footer>
         <button
           type="button"
           :disabled="submitting"
-          class="px-3 py-2 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold cursor-pointer press"
+          class="h-8 px-3 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium cursor-pointer press"
           @click="closeReject"
         >
           Cancel
@@ -567,7 +572,7 @@ async function handleReject() {
         <button
           type="button"
           :disabled="!rejectionReason || submitting"
-          class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
+          class="h-8 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer press"
           @click="handleReject"
         >
           {{ submitting ? 'Rejecting…' : 'Confirm Rejection' }}

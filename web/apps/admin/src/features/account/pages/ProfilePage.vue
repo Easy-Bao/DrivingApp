@@ -7,7 +7,6 @@ import {
   LoadErrorBanner,
   ModalDialog,
   PageHeader,
-  StatusBadge,
   ToastBanner,
   formatTimestamp,
   getInitials,
@@ -109,19 +108,19 @@ async function submitPasswordChange() {
 </script>
 
 <template>
-  <div class="space-y-6 max-w-5xl w-full">
-    <PageHeader title="Profile" description="Your account details and password.">
+  <div class="space-y-5 max-w-3xl w-full">
+    <PageHeader title="Profile">
       <template #actions>
         <button
           type="button"
-          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 rounded-lg cursor-pointer press"
+          class="h-8 px-3 bg-white border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 rounded-lg cursor-pointer press"
           @click="openPasswordModal"
         >
           Change Password
         </button>
         <button
           type="button"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press"
+          class="h-8 px-3 bg-white border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 rounded-lg cursor-pointer press"
           @click="lockConsoleSession"
         >
           Lock Session
@@ -134,25 +133,24 @@ async function submitPasswordChange() {
 
     <form
       :aria-busy="loading && !account"
-      class="bg-white border border-neutral-200 p-6 space-y-6 rounded-xl shadow-card"
+      class="surface-card p-6 space-y-6"
       @submit.prevent="saveName"
     >
-      <div class="flex flex-col sm:flex-row sm:items-center gap-4 border-b border-neutral-100 pb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-4 border-b border-neutral-100 pb-5">
         <div
-          class="w-16 h-16 bg-neutral-900 text-white flex items-center justify-center font-bold text-xl shrink-0 rounded-xl"
+          class="size-12 bg-neutral-900 text-white flex items-center justify-center font-semibold text-base shrink-0 rounded-xl"
         >
           {{ initials }}
         </div>
-        <div class="space-y-1">
-          <h2 class="text-base font-bold text-neutral-900">{{ displayName }}</h2>
-          <p class="text-xs text-neutral-500">{{ email }}</p>
-          <StatusBadge label="Admin" tone="success" />
+        <div class="space-y-0.5">
+          <h2 class="text-base font-semibold text-neutral-950">{{ displayName }}</h2>
+          <p class="text-xs text-neutral-500">Admin</p>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-        <div>
-          <label for="profile-full-name" class="block font-semibold text-neutral-700 mb-1">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-xs">
+        <div class="sm:col-span-2 max-w-sm">
+          <label for="profile-full-name" class="block font-medium text-neutral-700 mb-1.5">
             Full Name
           </label>
           <input
@@ -162,44 +160,31 @@ async function submitPasswordChange() {
             :disabled="savingName"
             maxlength="100"
             autocomplete="name"
-            class="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:text-neutral-500 disabled:cursor-not-allowed"
+            class="w-full h-9 px-3 bg-white border border-neutral-300 rounded-lg text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:text-neutral-500 disabled:cursor-not-allowed"
           />
         </div>
         <div>
-          <div class="block font-semibold text-neutral-700 mb-1">Email</div>
-          <div
-            class="px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-700"
-          >
-            {{ email }}
-          </div>
+          <div class="text-neutral-500">Email</div>
+          <div class="mt-0.5 font-medium text-neutral-900">{{ email }}</div>
         </div>
         <div>
-          <div class="block font-semibold text-neutral-700 mb-1">Phone</div>
-          <div
-            class="px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-lg font-mono text-neutral-700"
-          >
+          <div class="text-neutral-500">Phone</div>
+          <div class="mt-0.5 font-medium text-neutral-900 tabular-nums">
             {{ account?.phone || '—' }}
           </div>
         </div>
         <div>
-          <div class="block font-semibold text-neutral-700 mb-1">Member Since</div>
-          <div
-            class="px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-700"
-          >
+          <div class="text-neutral-500">Member Since</div>
+          <div class="mt-0.5 font-medium text-neutral-900">
             {{ account?.joined_at ? formatTimestamp(account.joined_at) : '—' }}
           </div>
         </div>
       </div>
 
-      <div
-        class="pt-4 border-t border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-      >
-        <p class="text-[11px] text-neutral-500">
-          Email and phone are changed by your technical team.
-        </p>
+      <div class="pt-4 border-t border-neutral-100 flex justify-end">
         <button
           type="submit"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
+          class="h-8 px-4 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
           :disabled="!nameChanged || savingName"
         >
           {{ savingName ? 'Saving…' : 'Save Name' }}
@@ -237,7 +222,7 @@ async function submitPasswordChange() {
           </button>
         </div>
         <div>
-          <label for="current-password" class="block font-semibold text-neutral-700 mb-1">
+          <label for="current-password" class="block font-medium text-neutral-700 mb-1">
             Current Password
           </label>
           <input
@@ -249,12 +234,12 @@ async function submitPasswordChange() {
             :aria-describedby="passwordError ? 'profile-password-error' : undefined"
             autocomplete="current-password"
             required
-            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+            class="w-full h-9 px-3 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
             @input="passwordError = ''"
           />
         </div>
         <div>
-          <label for="new-password" class="block font-semibold text-neutral-700 mb-1">
+          <label for="new-password" class="block font-medium text-neutral-700 mb-1">
             New Password (at least {{ MIN_PASSWORD_LENGTH }} characters)
           </label>
           <input
@@ -266,12 +251,12 @@ async function submitPasswordChange() {
             :aria-describedby="passwordError ? 'profile-password-error' : undefined"
             autocomplete="new-password"
             required
-            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+            class="w-full h-9 px-3 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
             @input="passwordError = ''"
           />
         </div>
         <div>
-          <label for="confirm-password" class="block font-semibold text-neutral-700 mb-1">
+          <label for="confirm-password" class="block font-medium text-neutral-700 mb-1">
             Confirm New Password
           </label>
           <input
@@ -283,7 +268,7 @@ async function submitPasswordChange() {
             :aria-describedby="passwordError ? 'profile-password-error' : undefined"
             autocomplete="new-password"
             required
-            class="w-full px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+            class="w-full h-9 px-3 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
             @input="passwordError = ''"
           />
         </div>
@@ -301,7 +286,7 @@ async function submitPasswordChange() {
         <button
           type="button"
           :disabled="savingPassword"
-          class="px-4 py-2 bg-white border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
+          class="h-8 px-3 bg-white border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
           @click="closePasswordModal"
         >
           Cancel
@@ -309,7 +294,7 @@ async function submitPasswordChange() {
         <button
           type="submit"
           form="change-password-form"
-          class="px-4 py-2 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
+          class="h-8 px-4 bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
           :disabled="savingPassword"
         >
           {{ savingPassword ? 'Saving…' : 'Change Password' }}

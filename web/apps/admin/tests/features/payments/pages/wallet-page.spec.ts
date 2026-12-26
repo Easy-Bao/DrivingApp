@@ -27,14 +27,13 @@ describe('payments/wallet page', () => {
     expect(rows[0]!.text()).toContain('₱145.96')
     expect(rows[0]!.text()).toContain('Suspended')
     expect(rows[1]!.text()).toContain('Never')
-    expect(wrapper.text()).toContain('1 / 2')
 
     await wrapper.find('input[aria-label="Search driver wallets"]').setValue('nora')
     await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1))
-    expect(wrapper.text()).toContain('Balance in Results')
+    expect(wrapper.text()).toContain('Nora Santos')
   })
 
-  it('only calls the balance a total once every driver is loaded', async () => {
+  it('loads additional drivers on request', async () => {
     installFakePaymentsServer({
       pageSize: 1,
       earnings: [
@@ -44,15 +43,15 @@ describe('payments/wallet page', () => {
     })
     const wrapper = mount(WalletPage, { global: { stubs: { RouterLink: true } } })
     await flushPromises()
-    expect(wrapper.text()).toContain('Balance Shown')
-    expect(wrapper.text()).not.toContain('Total Balance')
+    expect(wrapper.text()).toContain('Brandon Lee')
+    expect(wrapper.text()).not.toContain('Nora Santos')
 
     await wrapper
       .findAll('button')
       .find((button) => button.text() === 'Load more')!
       .trigger('click')
     await flushPromises()
-    expect(wrapper.text()).toContain('Total Balance')
-    expect(wrapper.text()).toContain('₱245.96')
+    expect(wrapper.text()).toContain('Nora Santos')
+    expect(wrapper.text()).toContain('₱100.00')
   })
 })

@@ -62,7 +62,8 @@ describe('AllTripsPage', () => {
 
     expect(wrapper.text()).toContain('Booking ID: 701629644618919')
     expect(wrapper.text()).toContain('Medical Center, Dao')
-    expect(wrapper.text()).toContain('4.2 km · 14 min')
+    expect(wrapper.text()).toContain('4.2 km')
+    expect(wrapper.text()).toContain('14 min')
     expect(wrapper.text()).toContain('On the trip')
     expect(wrapper.text()).toContain('Brandon Lee (Driver)')
   })
@@ -88,7 +89,7 @@ describe('AllTripsPage', () => {
     await viewBtn!.trigger('click')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Cancelled by rider · Driver no show')
+    expect(wrapper.text()).toContain('Cancelled by rider: Driver no show')
     expect(wrapper.text()).toContain('Responsibility: Needs Review')
     expect(wrapper.text()).toContain('Quoted fare (not collected)')
     expect(wrapper.text()).toContain('Waited 10 minutes')

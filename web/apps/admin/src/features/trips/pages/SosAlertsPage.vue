@@ -12,6 +12,7 @@ import {
   ToastBanner,
   formatTimestamp,
   useToast,
+  useUrlQuery,
 } from '@/shared'
 
 const {
@@ -29,7 +30,9 @@ const {
   resolveAlert,
 } = useSosAlerts()
 
-const statusFilter = ref<'all' | 'Active' | 'Resolved'>('Active')
+const statusFilter = useUrlQuery<'all' | 'Active' | 'Resolved'>('status', 'Active', (raw) =>
+  raw === 'all' || raw === 'Active' || raw === 'Resolved' ? raw : 'Active',
+)
 const resolving = ref(false)
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('info')
 const resolvingAlert = ref<SosIncident | null>(null)
@@ -83,11 +86,8 @@ const confirmResolution = async () => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="SOS Alerts"
-      description="Emergency stops riders and drivers trigger during a trip. Refreshes every 15 seconds."
-    >
+  <div class="space-y-5">
+    <PageHeader title="SOS Alerts">
       <template #actions>
         <SegmentedToggle
           v-model="statusFilter"
@@ -102,20 +102,32 @@ const confirmResolution = async () => {
 
     <div class="space-y-3" :aria-busy="loading && !loaded">
       <div
-        v-if="filteredAlerts.length === 0"
-        class="bg-white border border-neutral-200 p-8 text-center text-xs text-neutral-500 rounded-xl shadow-card space-y-2.5"
+        v-if="!loaded && filteredAlerts.length === 0"
+        role="status"
+        class="surface-card p-5 space-y-3"
+      >
+        <span class="sr-only">Loading SOS alerts…</span>
+        <div class="h-4 w-48 rounded bg-neutral-100" aria-hidden="true" />
+        <div class="grid grid-cols-3 gap-4" aria-hidden="true">
+          <div class="h-12 rounded bg-neutral-50" />
+          <div class="h-12 rounded bg-neutral-50" />
+          <div class="h-12 rounded bg-neutral-50" />
+        </div>
+      </div>
+
+      <div
+        v-else-if="filteredAlerts.length === 0"
+        class="surface-card p-8 text-center text-xs text-neutral-500 space-y-2.5"
       >
         <p>
           {{
-            !loaded
-              ? 'Loading SOS alerts…'
-              : statusFilter === 'Active'
-                ? 'No active SOS alerts.'
-                : 'No SOS alerts match the selected filter.'
+            statusFilter === 'Active'
+              ? 'No active SOS alerts.'
+              : 'No SOS alerts match the selected filter.'
           }}
         </p>
         <button
-          v-if="loaded && statusFilter !== 'all' && alerts.length > 0"
+          v-if="statusFilter !== 'all' && alerts.length > 0"
           type="button"
           class="h-8 px-3 rounded-lg bg-white border border-neutral-200 hover:bg-neutral-50 text-xs font-medium text-neutral-700 cursor-pointer press"
           @click="statusFilter = 'all'"
@@ -123,63 +135,44 @@ const confirmResolution = async () => {
           Show all alerts ({{ alerts.length }})
         </button>
       </div>
+
       <div
         v-for="alert in filteredAlerts"
         :key="alert.id"
-        class="bg-white p-4 rounded-xl shadow-card"
-        :class="
-          alert.status === 'Active'
-            ? 'border border-rose-200 border-s-4 border-s-rose-600'
-            : 'border border-neutral-200'
-        "
+        class="bg-white p-4 rounded-xl"
+        :class="alert.status === 'Active' ? 'border border-rose-200' : 'border border-neutral-200'"
       >
         <div
           class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-neutral-100 pb-3 mb-3"
         >
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-sm font-bold text-neutral-900 font-mono">{{ alert.id }}</span>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="text-sm font-semibold text-neutral-900 font-mono">{{ alert.id }}</span>
             <StatusBadge
               :label="alert.severity"
               :tone="alert.severity === 'Critical' ? 'danger' : 'warning'"
             />
-            <StatusBadge
-              :label="alert.status"
-              :tone="alert.status === 'Active' ? 'danger' : 'success'"
-            />
-            <span
-              class="inline-flex flex-wrap items-center gap-x-1.5 text-xs text-neutral-500 font-mono"
-            >
+            <StatusBadge v-if="alert.status === 'Active'" label="Active" tone="danger" />
+            <span v-else class="text-xs font-medium text-neutral-500">Resolved</span>
+            <div class="inline-flex flex-wrap items-center gap-x-2 text-xs text-neutral-500">
               <BookingIdCell :booking-id="alert.tripId" label="Booking ID" />
-              <span>· {{ formatTimestamp(alert.timeTriggered) }}</span>
-            </span>
+              <span>{{ formatTimestamp(alert.timeTriggered) }}</span>
+            </div>
           </div>
 
           <div class="grid grid-cols-2 sm:flex gap-2 shrink-0">
-            <button
-              type="button"
-              class="inline-flex min-h-8 items-center justify-center px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 cursor-pointer press"
-              @click="locationAlert = alert"
-            >
+            <button type="button" class="row-action press" @click="locationAlert = alert">
               Location
             </button>
-            <a
-              v-if="alert.driverPhone"
-              :href="telLink(alert.driverPhone)"
-              class="inline-flex min-h-8 items-center justify-center px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 transition-colors press"
-            >
+            <a v-if="alert.driverPhone" :href="telLink(alert.driverPhone)" class="row-action press">
               Call Driver
             </a>
-            <a
-              v-if="alert.riderPhone"
-              :href="telLink(alert.riderPhone)"
-              class="inline-flex min-h-8 items-center justify-center px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-700 text-xs font-medium hover:bg-neutral-50 transition-colors press"
-            >
+            <a v-if="alert.riderPhone" :href="telLink(alert.riderPhone)" class="row-action press">
               Call Rider
             </a>
             <button
               v-if="alert.status === 'Active'"
               type="button"
-              class="inline-flex min-h-8 items-center justify-center px-3 py-1.5 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer press"
+              class="h-8 px-3 inline-flex items-center justify-center rounded-lg border border-neutral-900 bg-white text-neutral-900 text-xs font-semibold hover:bg-neutral-900 hover:text-white transition-colors cursor-pointer press"
               @click="openResolveDialog(alert)"
             >
               Resolve
@@ -189,25 +182,25 @@ const confirmResolution = async () => {
 
         <div class="grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] text-xs">
           <div>
-            <div class="text-[11px] text-neutral-500 uppercase tracking-wider mb-1">Reason</div>
+            <div class="text-[11px] font-medium text-neutral-500 mb-1">Reason</div>
             <div class="font-semibold text-neutral-900">{{ alert.reason }}</div>
             <div v-if="alert.details" class="text-neutral-700 mt-0.5">“{{ alert.details }}”</div>
             <div class="text-neutral-500 mt-0.5">Triggered by {{ alert.triggeredBy }}</div>
           </div>
 
           <div>
-            <div class="text-[11px] text-neutral-500 uppercase tracking-wider mb-1">Trip</div>
+            <div class="text-[11px] font-medium text-neutral-500 mb-1">Trip</div>
             <div class="font-semibold text-neutral-900">{{ alert.corridor || alert.tripId }}</div>
-            <div class="text-neutral-500 mt-0.5">
-              {{ alert.driverName
-              }}<template v-if="alert.driverPlate"> · {{ alert.driverPlate }}</template>
+            <div class="flex flex-wrap items-center gap-x-2 text-neutral-500 mt-0.5">
+              <span>{{ alert.driverName }}</span>
+              <span v-if="alert.driverPlate" class="font-mono">{{ alert.driverPlate }}</span>
             </div>
           </div>
 
           <div>
-            <div class="text-[11px] text-neutral-500 uppercase tracking-wider mb-1">Contacts</div>
-            <div class="text-neutral-700 font-mono">Driver: {{ alert.driverPhone || '—' }}</div>
-            <div class="text-neutral-700 font-mono mt-0.5">
+            <div class="text-[11px] font-medium text-neutral-500 mb-1">Contacts</div>
+            <div class="text-neutral-700 tabular-nums">Driver: {{ alert.driverPhone || '—' }}</div>
+            <div class="text-neutral-700 tabular-nums mt-0.5">
               Rider ({{ alert.riderName }}): {{ alert.riderPhone || '—' }}
             </div>
           </div>
@@ -215,15 +208,17 @@ const confirmResolution = async () => {
 
         <div
           v-if="alert.resolutionSummary"
-          class="mt-3 bg-neutral-50 border border-neutral-200 px-3 py-2 text-xs text-neutral-700 rounded-lg"
+          class="mt-3 bg-neutral-50 px-3 py-2 text-xs text-neutral-700 rounded-lg"
         >
           <span class="font-semibold text-neutral-900">
-            Resolved by {{ alert.resolvedBy || 'an admin' }} ·
-            {{ formatTimestamp(alert.resolvedAt) }}:
+            Resolved by {{ alert.resolvedBy || 'an admin' }}
+            <template v-if="alert.resolvedAt"> on {{ formatTimestamp(alert.resolvedAt) }}</template
+            >:
           </span>
           {{ alert.resolutionSummary }}
         </div>
       </div>
+
       <LoadMoreFooter
         :can-load-more="canLoadMore"
         :loading="loadingMore"

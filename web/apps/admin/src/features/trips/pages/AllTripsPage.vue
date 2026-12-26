@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { Icon } from '@iconify/vue'
 import {
   TripDetailsModal,
   useTripList,
@@ -17,27 +18,29 @@ import {
   PageHeader,
   SearchField,
   SortableHeader,
-  StatTile,
   StatusBadge,
   TablePagination,
   ToastBanner,
   exportToCsv,
   formatCentavos,
   formatTimestamp,
+  isInteractiveTarget,
   useDataTable,
   useToast,
+  useUrlQuery,
 } from '@/shared'
 
-const {
-  completedCount,
-  activeCount,
-  averageFareCentavos,
-  completionRateLabel,
-  loaded: statsLoaded,
-  tripStatusTone,
-} = useTrips()
+const VALID_STATUSES: readonly ('all' | TripStatus)[] = [
+  'all',
+  'Completed',
+  'In Progress',
+  'Dispatching',
+  'Cancelled',
+]
 
-const searchQuery = ref('')
+const { tripStatusTone } = useTrips()
+
+const searchQuery = useUrlQuery('q', '')
 const {
   trips,
   canLoadMore,
@@ -50,7 +53,10 @@ const {
   refresh,
   loadMore,
 } = useTripList('all', { search: searchQuery })
-const filterStatus = ref<'all' | TripStatus>('all')
+
+const filterStatus = useUrlQuery<'all' | TripStatus>('status', 'all', (raw) =>
+  VALID_STATUSES.includes(raw as 'all' | TripStatus) ? (raw as 'all' | TripStatus) : 'all',
+)
 const selectedTrip = ref<TripRecord | null>(null)
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
 
@@ -83,6 +89,11 @@ const {
     requested: (trip) => trip.requestedAt,
   },
 })
+
+function openTripRow(event: Event, trip: TripRecord) {
+  if (isInteractiveTarget(event)) return
+  selectedTrip.value = trip
+}
 
 const handleExport = () => {
   if (filteredTrips.value.length === 0) {
@@ -122,26 +133,13 @@ const handleExport = () => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="All Trips"
-      description="Every trip with its rider, driver, route and fare. Refreshes every 15 seconds."
-    />
+  <div class="space-y-5">
+    <PageHeader title="All Trips" />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="stat-grid" :aria-busy="!statsLoaded">
-      <StatTile label="Completed" :value="statsLoaded ? completedCount : '—'" />
-      <StatTile label="Active" :value="statsLoaded ? activeCount : '—'" />
-      <StatTile
-        label="Avg Completed Fare"
-        :value="statsLoaded ? formatCentavos(averageFareCentavos) : '—'"
-      />
-      <StatTile label="Completion Rate" :value="statsLoaded ? completionRateLabel : '—'" />
-    </div>
-
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <div class="table-toolbar">
         <div class="w-full sm:w-72">
           <SearchField
@@ -173,7 +171,7 @@ const handleExport = () => {
           <button
             type="button"
             :disabled="filteredTrips.length === 0"
-            class="px-3 py-1.5 rounded-lg bg-white border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
+            class="h-8 px-3 rounded-lg bg-white border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
             @click="handleExport"
           >
             Export
@@ -182,11 +180,9 @@ const handleExport = () => {
       </div>
 
       <DataTable :aria-busy="searching || (loading && !loaded)">
-        <thead
-          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
-        >
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">Booking ID</th>
+            <th class="py-2.5 px-4">Booking ID</th>
             <SortableHeader
               label="Requested"
               :direction="getSortDirection('requested')"
@@ -202,21 +198,23 @@ const handleExport = () => {
               :direction="getSortDirection('driver')"
               @sort="toggleSort('driver')"
             />
-            <th class="py-3 px-4">Route</th>
+            <th class="py-2.5 px-4">Route</th>
             <SortableHeader
               label="Trip Fare"
+              align="end"
               :direction="getSortDirection('fare')"
               @sort="toggleSort('fare')"
             />
-            <th class="py-3 px-4">Status</th>
-            <th class="py-3 px-4 text-end">Action</th>
+            <th class="py-2.5 px-4">Status</th>
+            <th class="py-2.5 px-4 text-end"><span class="sr-only">Action</span></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100">
           <tr
             v-for="trip in paginatedTrips"
             :key="trip.id"
-            class="hover:bg-neutral-50/70 transition-colors"
+            class="hover:bg-neutral-50/70 transition-colors cursor-pointer"
+            @click="openTripRow($event, trip)"
           >
             <td class="py-3 px-4 whitespace-nowrap">
               <BookingIdCell :booking-id="trip.id" />
@@ -226,39 +224,49 @@ const handleExport = () => {
             </td>
             <td data-label="Rider" class="py-3 px-4">
               <div class="font-semibold text-neutral-900">{{ trip.rider }}</div>
-              <div class="text-[11px] font-mono text-neutral-500">{{ trip.riderPhone }}</div>
+              <div class="text-[11px] text-neutral-500 tabular-nums">{{ trip.riderPhone }}</div>
             </td>
             <td data-label="Driver & Unit" class="py-3 px-4">
               <div class="font-medium text-neutral-800">{{ trip.driver ?? 'Unassigned' }}</div>
-              <div class="text-[11px] text-neutral-500">
-                {{ trip.vehicleModel
-                }}<template v-if="trip.plateNumber"> ({{ trip.plateNumber }})</template>
+              <div class="flex flex-wrap items-center gap-x-1.5 text-[11px] text-neutral-500">
+                <span>{{ trip.vehicleModel }}</span>
+                <span v-if="trip.plateNumber" class="font-mono">{{ trip.plateNumber }}</span>
               </div>
             </td>
             <td
               data-label="Route"
               data-wide
               class="py-3 px-4 max-w-48 2xl:max-w-xs truncate"
-              :title="`${trip.pickup} → ${trip.dropoff}`"
+              :title="`${trip.pickup} to ${trip.dropoff}`"
             >
               <div class="truncate text-neutral-800 font-medium">{{ trip.pickup }}</div>
               <div class="truncate text-[11px] text-neutral-500">→ {{ trip.dropoff }}</div>
             </td>
             <td
               data-label="Trip Fare"
-              class="py-3 px-4 font-mono font-bold text-neutral-900 tabular-nums"
+              class="py-3 px-4 text-end font-semibold text-neutral-900 tabular-nums"
             >
               {{ formatCentavos(trip.fareCentavos) }}
             </td>
             <td data-label="Status" class="py-3 px-4">
-              <StatusBadge :label="trip.status" :tone="tripStatusTone(trip.status)" />
+              <StatusBadge
+                v-if="trip.status !== 'Completed'"
+                :label="trip.status"
+                :tone="tripStatusTone(trip.status)"
+              />
+              <span v-else class="text-neutral-600">Completed</span>
               <div v-if="trip.status === 'In Progress'" class="text-[11px] text-neutral-500 mt-0.5">
                 {{ trip.stage }}
               </div>
             </td>
             <td class="py-3 px-4 text-end whitespace-nowrap">
-              <button type="button" class="row-action press" @click="selectedTrip = trip">
-                View Details
+              <button type="button" class="row-action press gap-1" @click="selectedTrip = trip">
+                <span>View Details</span>
+                <Icon
+                  icon="lucide:chevron-right"
+                  class="text-xs text-neutral-400"
+                  aria-hidden="true"
+                />
               </button>
             </td>
           </tr>
@@ -266,7 +274,6 @@ const handleExport = () => {
             v-if="paginatedTrips.length === 0"
             :colspan="8"
             :loading="searching || (loading && !loaded)"
-            :illustration="hasActiveFilters ? 'search' : 'mapRoute'"
             :title="
               searching || (loading && !loaded)
                 ? 'Loading trips…'
@@ -275,11 +282,9 @@ const handleExport = () => {
                   : 'No trips recorded yet'
             "
             :description="
-              searching || (loading && !loaded)
+              searching || (loading && !loaded) || hasActiveFilters
                 ? undefined
-                : hasActiveFilters
-                  ? 'Try adjusting your search query or status filter.'
-                  : 'Booked passenger trips will appear here automatically.'
+                : 'Booked passenger trips appear here.'
             "
             :show-reset="hasActiveFilters"
             @reset="resetFilters"

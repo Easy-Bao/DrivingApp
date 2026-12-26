@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import {
   DataTable,
   EmptyTableRow,
@@ -13,6 +12,7 @@ import {
   exportToCsv,
   formatTimestamp,
   useDataTable,
+  useUrlQuery,
 } from '@/shared'
 import { useAuditLog, type AuditView } from '@/features/audit'
 
@@ -21,8 +21,9 @@ const VIEW_OPTIONS: { label: string; value: AuditView }[] = [
   { label: 'Everyone', value: 'all' },
 ]
 
-const view = ref<AuditView>('admins')
-const searchQuery = ref('')
+const view = useUrlQuery<AuditView>('view', 'admins', (raw) => (raw === 'all' ? 'all' : 'admins'))
+const searchQuery = useUrlQuery('q', '')
+
 const {
   entries,
   canLoadMore,
@@ -58,11 +59,8 @@ function exportEntries() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="Audit Logs"
-      description="Changes made in this console, newest first. Everyone also shows trip events from drivers and riders."
-    >
+  <div class="space-y-5">
+    <PageHeader title="Audit Logs">
       <template #actions>
         <SegmentedToggle
           v-model="view"
@@ -74,7 +72,7 @@ function exportEntries() {
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <div class="table-toolbar">
         <div class="w-full sm:w-64">
           <SearchField
@@ -83,28 +81,23 @@ function exportEntries() {
             aria-label="Search the audit log"
           />
         </div>
-        <div class="flex items-center gap-2 self-start md:self-auto">
-          <span class="text-xs text-neutral-500 tabular-nums">
-            {{ entries.length }}{{ canLoadMore ? '+' : '' }} entries
-          </span>
-          <button
-            type="button"
-            class="px-3 py-1.5 bg-white border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
-            :disabled="entries.length === 0"
-            @click="exportEntries"
-          >
-            Export CSV
-          </button>
-        </div>
+        <button
+          type="button"
+          class="h-8 px-3 bg-white border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 rounded-lg cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed self-start md:self-auto"
+          :disabled="entries.length === 0"
+          @click="exportEntries"
+        >
+          Export CSV
+        </button>
       </div>
 
       <DataTable fold="compact" :aria-busy="searching || (loading && !loaded)">
-        <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">Time</th>
-            <th class="py-3 px-4">Who</th>
-            <th class="py-3 px-4">Action</th>
-            <th class="py-3 px-4">Record</th>
+            <th class="py-2.5 px-4">Time</th>
+            <th class="py-2.5 px-4">Who</th>
+            <th class="py-2.5 px-4">Action</th>
+            <th class="py-2.5 px-4">Record</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100 text-neutral-700">
@@ -130,7 +123,6 @@ function exportEntries() {
             v-if="paginatedItems.length === 0"
             :colspan="4"
             :loading="searching || (loading && !loaded)"
-            :illustration="searchQuery.trim() ? 'search' : null"
             :title="
               loaded && !searching
                 ? searchQuery.trim()
@@ -139,10 +131,8 @@ function exportEntries() {
                 : 'Loading audit log…'
             "
             :description="
-              loaded && !searching
-                ? searchQuery.trim()
-                  ? 'Try adjusting your search query.'
-                  : 'Admin changes and console activity will appear here automatically.'
+              loaded && !searching && !searchQuery.trim()
+                ? 'Console changes appear here as actions are taken.'
                 : undefined
             "
             :show-reset="Boolean(searchQuery.trim())"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { Icon } from '@iconify/vue'
 import {
   BaseSelect,
   DataTable,
@@ -11,7 +12,9 @@ import {
   StatusBadge,
   TablePagination,
   formatTimestamp,
+  isInteractiveTarget,
   useDataTable,
+  useUrlQuery,
   type BadgeTone,
 } from '@/shared'
 import {
@@ -20,11 +23,23 @@ import {
   type DriverApplication,
 } from '@/features/users'
 
+const VALID_STATUSES: readonly ('ALL' | ApplicationStatus)[] = [
+  'ALL',
+  'Pending Review',
+  'Needs Re-upload',
+  'Incomplete',
+  'Approved',
+]
+
 const router = useRouter()
 const { applications, hasMore, loaded, loading, error, refresh } = useDriverApplications()
 
-const searchQuery = ref('')
-const statusFilter = ref<'ALL' | ApplicationStatus>('ALL')
+const searchQuery = useUrlQuery('q', '')
+const statusFilter = useUrlQuery<'ALL' | ApplicationStatus>('status', 'ALL', (raw) =>
+  VALID_STATUSES.includes(raw as 'ALL' | ApplicationStatus)
+    ? (raw as 'ALL' | ApplicationStatus)
+    : 'ALL',
+)
 
 const statusOptions = [
   { label: 'All Statuses', value: 'ALL' },
@@ -49,10 +64,6 @@ const filteredApplications = computed(() => {
     return matchesStatus && matchesQuery
   })
 })
-
-const pendingCount = computed(
-  () => applications.value.filter((application) => application.status === 'Pending Review').length,
-)
 
 const hasActiveFilters = computed(
   () => searchQuery.value.trim() !== '' || statusFilter.value !== 'ALL',
@@ -84,8 +95,8 @@ function documentProgressDetail(application: DriverApplication): string {
   const uploaded = application.slots.filter((slot) => slot.document !== null).length
   const pending = application.slots.filter((slot) => slot.document?.status === 'pending').length
   const rejected = application.slots.filter((slot) => slot.document?.status === 'rejected').length
-  if (rejected > 0) return `${uploaded} of ${total} uploaded · ${rejected} rejected`
-  if (pending > 0) return `${uploaded} of ${total} uploaded · ${pending} pending`
+  if (rejected > 0) return `${uploaded} of ${total} uploaded, ${rejected} rejected`
+  if (pending > 0) return `${uploaded} of ${total} uploaded, ${pending} pending`
   if (uploaded < total) return `${uploaded} of ${total} uploaded`
   return `All ${total} uploaded`
 }
@@ -93,18 +104,20 @@ function documentProgressDetail(application: DriverApplication): string {
 function navigateToDetails(id: string) {
   void router.push(`/users/driver-applications/${id}`)
 }
+
+function openApplicationRow(event: Event, id: string) {
+  if (isInteractiveTarget(event)) return
+  navigateToDetails(id)
+}
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="Driver Applications"
-      description="New drivers and their license, vehicle papers and photos."
-    />
+  <div class="space-y-5">
+    <PageHeader title="Driver Applications" />
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <div class="table-toolbar">
         <div class="flex flex-wrap items-center gap-2">
           <div class="w-full sm:w-64">
@@ -128,45 +141,40 @@ function navigateToDetails(id: string) {
             Reset
           </button>
         </div>
-        <span
-          class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold tabular-nums text-neutral-800 self-start lg:self-auto rounded-lg"
-        >
-          Pending: {{ pendingCount }}{{ hasMore ? '+' : '' }}
-        </span>
       </div>
 
       <p
         v-if="hasMore"
         class="px-4 py-2 text-[11px] text-amber-800 bg-amber-50 border-b border-amber-100"
       >
-        Showing the latest {{ applications.length }} applications. Search and filters apply to the
-        loaded entries.
+        Showing the latest {{ applications.length }} applications.
       </p>
 
       <DataTable :aria-busy="loading && !loaded">
-        <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">Driver ID</th>
-            <th class="py-3 px-4">Applicant</th>
-            <th class="py-3 px-4">Signed Up</th>
-            <th class="py-3 px-4">Vehicle</th>
-            <th class="py-3 px-4">Documents</th>
-            <th class="py-3 px-4">Status</th>
-            <th class="py-3 px-4 text-end">Action</th>
+            <th class="py-2.5 px-4">Driver ID</th>
+            <th class="py-2.5 px-4">Applicant</th>
+            <th class="py-2.5 px-4">Signed Up</th>
+            <th class="py-2.5 px-4">Vehicle</th>
+            <th class="py-2.5 px-4">Documents</th>
+            <th class="py-2.5 px-4">Status</th>
+            <th class="py-2.5 px-4 text-end"><span class="sr-only">Action</span></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100 text-neutral-700">
           <tr
             v-for="application in paginatedApplications"
             :key="application.id"
-            class="hover:bg-neutral-50/50 transition-colors"
+            class="hover:bg-neutral-50/70 transition-colors cursor-pointer"
+            @click="openApplicationRow($event, application.id)"
           >
-            <td class="py-3 px-4 font-mono font-bold text-neutral-900 whitespace-nowrap">
+            <td class="py-3 px-4 font-mono font-semibold text-neutral-900 whitespace-nowrap">
               {{ application.ref }}
             </td>
             <td data-label="Applicant" class="py-3 px-4">
               <span class="font-semibold text-neutral-900 block">{{ application.applicant }}</span>
-              <span class="text-[11px] text-neutral-500 font-mono block">{{
+              <span class="text-[11px] text-neutral-500 tabular-nums block">{{
                 application.phone
               }}</span>
               <span
@@ -192,22 +200,29 @@ function navigateToDetails(id: string) {
               </div>
             </td>
             <td data-label="Status" class="py-3 px-4 whitespace-nowrap">
-              <StatusBadge :label="application.status" :tone="getStatusTone(application.status)" />
+              <StatusBadge
+                v-if="application.status !== 'Approved'"
+                :label="application.status"
+                :tone="getStatusTone(application.status)"
+              />
+              <span v-else class="text-neutral-600">Approved</span>
             </td>
             <td class="py-3 px-4 text-end whitespace-nowrap">
               <button
                 type="button"
-                class="px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors cursor-pointer press"
-                :class="
-                  application.status === 'Pending Review'
-                    ? 'bg-neutral-900 hover:bg-neutral-800 text-white'
-                    : 'bg-white border border-neutral-300 text-neutral-800 hover:bg-neutral-100'
-                "
+                class="row-action press gap-1"
                 @click="navigateToDetails(application.id)"
               >
-                {{
-                  application.status === 'Pending Review' ? 'Review Application' : 'View Details'
-                }}
+                <span>
+                  {{
+                    application.status === 'Pending Review' ? 'Review Application' : 'View Details'
+                  }}
+                </span>
+                <Icon
+                  icon="lucide:chevron-right"
+                  class="text-xs text-neutral-400"
+                  aria-hidden="true"
+                />
               </button>
             </td>
           </tr>
@@ -215,7 +230,6 @@ function navigateToDetails(id: string) {
             v-if="paginatedApplications.length === 0"
             :colspan="7"
             :loading="!loaded"
-            :illustration="hasActiveFilters ? 'search' : 'tricycle'"
             :title="
               loaded
                 ? hasActiveFilters
@@ -224,11 +238,7 @@ function navigateToDetails(id: string) {
                 : 'Loading applications…'
             "
             :description="
-              loaded
-                ? hasActiveFilters
-                  ? 'Try adjusting your search query or filters.'
-                  : 'New driver sign-ups will appear here automatically.'
-                : undefined
+              loaded && !hasActiveFilters ? 'New driver sign-ups appear here.' : undefined
             "
             :show-reset="hasActiveFilters"
             @reset="resetFilters"

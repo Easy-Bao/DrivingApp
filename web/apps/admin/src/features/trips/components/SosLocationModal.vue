@@ -39,35 +39,40 @@ function mapLink(incident: SosIncident): string {
 <template>
   <ModalDialog
     :open="Boolean(incident)"
-    :title="incident ? `Trip Location · ${incident.id}` : ''"
-    :subtitle="incident ? `${incident.tripId} · ${incident.corridor}` : undefined"
+    :title="incident ? `Trip Location ${incident.id}` : ''"
     size="lg"
     close-label="Close"
     @update:open="handleOpenUpdate"
   >
     <template v-if="incident" #header-meta>
-      <StatusBadge
-        :label="incident.status"
-        :tone="incident.status === 'Active' ? 'danger' : 'success'"
-      />
+      <StatusBadge v-if="incident.status === 'Active'" label="Active" tone="danger" />
+    </template>
+
+    <template v-if="incident" #subtitle>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-neutral-500">
+        <span class="font-mono text-neutral-700">{{ incident.tripId }}</span>
+        <span v-if="incident.corridor">{{ incident.corridor }}</span>
+      </div>
     </template>
 
     <div v-if="incident" class="space-y-4 text-xs">
       <div
-        class="border border-neutral-200 bg-neutral-50 flex flex-col items-center justify-center gap-2 text-center p-6 rounded-lg"
+        class="bg-neutral-50 flex flex-col items-center justify-center gap-2 text-center p-5 rounded-lg"
         data-test="sos-map"
       >
         <div class="text-sm font-semibold text-neutral-900">Trip Pickup</div>
-        <div class="font-mono text-xs text-neutral-600">
+        <div class="font-mono text-xs text-neutral-700">
           {{ incident.coords || 'No pin saved' }}
         </div>
-        <div class="text-[11px] text-neutral-500">{{ incident.corridor }}</div>
+        <div v-if="incident.corridor" class="text-[11px] text-neutral-500">
+          {{ incident.corridor }}
+        </div>
         <a
           v-if="mapLink(incident)"
           :href="mapLink(incident)"
           target="_blank"
           rel="noopener noreferrer"
-          class="mt-1 px-3 py-1.5 bg-neutral-900 text-white font-semibold hover:bg-neutral-800 rounded-lg"
+          class="mt-1 h-8 px-3 inline-flex items-center bg-neutral-900 text-white font-semibold hover:bg-neutral-800 rounded-lg press"
         >
           Open in Maps
         </a>
@@ -76,15 +81,13 @@ function mapLink(incident: SosIncident): string {
         </p>
       </div>
 
-      <div
-        class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 border border-neutral-200 bg-white rounded-lg"
-      >
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 px-1">
         <div>
           <div class="text-neutral-500">Triggered By</div>
           <div class="font-semibold text-neutral-900 mt-0.5">{{ incident.triggeredBy }}</div>
-          <div class="text-neutral-500 mt-0.5">
-            {{ incident.driverName
-            }}<template v-if="incident.driverPlate"> · {{ incident.driverPlate }}</template>
+          <div class="flex flex-wrap items-center gap-x-2 text-neutral-500 mt-0.5">
+            <span>{{ incident.driverName }}</span>
+            <span v-if="incident.driverPlate" class="font-mono">{{ incident.driverPlate }}</span>
           </div>
         </div>
         <div v-if="incident.coords">
@@ -92,7 +95,7 @@ function mapLink(incident: SosIncident): string {
           <div class="font-mono font-semibold text-neutral-900 mt-0.5">{{ incident.coords }}</div>
           <button
             type="button"
-            class="mt-1 inline-flex min-h-6 items-center gap-1 text-neutral-700 hover:text-neutral-900 font-semibold cursor-pointer"
+            class="mt-1 inline-flex min-h-6 items-center gap-1 text-neutral-700 hover:text-neutral-900 font-medium cursor-pointer"
             @click="copyCoordinates(incident)"
           >
             <Icon
@@ -109,7 +112,12 @@ function mapLink(incident: SosIncident): string {
     <template #footer>
       <button
         type="button"
-        class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press"
+        class="h-8 px-4 rounded-lg text-xs cursor-pointer press"
+        :class="
+          incident && mapLink(incident)
+            ? 'bg-white border border-neutral-200 hover:bg-neutral-50 text-neutral-700 font-medium'
+            : 'bg-neutral-900 hover:bg-neutral-800 text-white font-semibold'
+        "
         @click="handleOpenUpdate(false)"
       >
         Close

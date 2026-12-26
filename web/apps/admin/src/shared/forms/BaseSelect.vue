@@ -272,7 +272,7 @@ const onTriggerKeydown = (event: KeyboardEvent) => {
           @mouseenter="activeIndex = index"
           @click="selectOption(option)"
         >
-          <span class="truncate" :class="option.value === modelValue ? 'font-semibold' : ''">
+          <span class="truncate" :class="option.value === modelValue ? 'text-neutral-950' : ''">
             {{ option.label }}
           </span>
           <Icon

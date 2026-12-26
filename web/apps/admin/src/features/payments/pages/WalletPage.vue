@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   DataTable,
@@ -8,17 +8,17 @@ import {
   LoadMoreFooter,
   PageHeader,
   SearchField,
-  StatTile,
   StatusBadge,
   TablePagination,
   exportToCsv,
   formatCentavos,
   formatTimestamp,
   useDataTable,
+  useUrlQuery,
 } from '@/shared'
 import { useDriverEarnings } from '@/features/payments'
 
-const searchQuery = ref('')
+const searchQuery = useUrlQuery('q', '')
 
 const {
   earnings,
@@ -41,17 +41,6 @@ const { currentPage, itemsPerPage, paginatedItems } = useDataTable(wallets, {
   resetDeps: [searchQuery],
 })
 
-const balanceLabel = computed(() => {
-  if (searchQuery.value.trim()) return 'Balance in Results'
-  return canLoadMore.value ? 'Balance Shown' : 'Total Balance'
-})
-const totalBalanceCentavos = computed(() =>
-  wallets.value.reduce((sum, wallet) => sum + wallet.balanceCentavos, 0),
-)
-const fundedWallets = computed(
-  () => wallets.value.filter((wallet) => wallet.balanceCentavos > 0).length,
-)
-
 function exportCsv() {
   exportToCsv(
     'easyride-driver-wallets',
@@ -69,26 +58,12 @@ function exportCsv() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="Driver Wallets"
-      description="What each driver has earned from trips with confirmed cash."
-    />
+  <div class="space-y-5">
+    <PageHeader title="Driver Wallets" />
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="stat-grid" :aria-busy="loading && !loaded">
-      <StatTile
-        :label="balanceLabel"
-        :value="loaded ? formatCentavos(totalBalanceCentavos) : '—'"
-      />
-      <StatTile
-        label="Drivers With a Balance"
-        :value="loaded ? `${fundedWallets} / ${wallets.length}` : '—'"
-      />
-    </div>
-
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <div class="table-toolbar">
         <SearchField
           v-model="searchQuery"
@@ -99,14 +74,14 @@ function exportCsv() {
         <div class="flex flex-wrap items-center gap-2">
           <RouterLink
             to="/payments/transactions"
-            class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 press"
+            class="h-8 px-3 inline-flex items-center rounded-lg border border-neutral-200 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 press"
           >
             View Ledger
           </RouterLink>
           <button
             type="button"
             :disabled="wallets.length === 0"
-            class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
+            class="h-8 px-3 rounded-lg border border-neutral-200 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
             @click="exportCsv"
           >
             Export CSV
@@ -115,15 +90,13 @@ function exportCsv() {
       </div>
 
       <DataTable fold="compact" :aria-busy="loading && !loaded">
-        <thead
-          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
-        >
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">Driver</th>
-            <th class="py-3 px-4">Phone</th>
-            <th class="py-3 px-4 text-end">Balance</th>
-            <th class="py-3 px-4">Last Credit</th>
-            <th class="py-3 px-4">Account</th>
+            <th class="py-2.5 px-4">Driver</th>
+            <th class="py-2.5 px-4">Phone</th>
+            <th class="py-2.5 px-4 text-end">Balance</th>
+            <th class="py-2.5 px-4">Last Credit</th>
+            <th class="py-2.5 px-4">Account</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100">
@@ -134,16 +107,19 @@ function exportCsv() {
           >
             <td class="py-3 px-4">
               <div class="font-semibold text-neutral-900">{{ wallet.name }}</div>
-              <div class="text-[11px] font-mono text-neutral-500">
-                {{ [wallet.id, wallet.plateNumber].filter(Boolean).join(' · ') }}
+              <div
+                class="flex flex-wrap items-center gap-x-2 text-[11px] font-mono text-neutral-500"
+              >
+                <span>{{ wallet.id }}</span>
+                <span v-if="wallet.plateNumber">{{ wallet.plateNumber }}</span>
               </div>
             </td>
-            <td data-label="Phone" class="py-3 px-4 font-mono text-neutral-600">
+            <td data-label="Phone" class="py-3 px-4 tabular-nums text-neutral-600">
               {{ wallet.phone }}
             </td>
             <td
               data-label="Balance"
-              class="py-3 px-4 text-end font-mono font-bold tabular-nums text-neutral-900"
+              class="py-3 px-4 text-end font-semibold tabular-nums text-neutral-900"
             >
               {{ formatCentavos(wallet.balanceCentavos) }}
             </td>
@@ -151,17 +127,14 @@ function exportCsv() {
               {{ formatTimestamp(wallet.balanceUpdatedAt) || 'Never' }}
             </td>
             <td data-label="Account" class="py-3 px-4">
-              <StatusBadge
-                :label="wallet.suspended ? 'Suspended' : 'Active'"
-                :tone="wallet.suspended ? 'danger' : 'success'"
-              />
+              <StatusBadge v-if="wallet.suspended" label="Suspended" tone="danger" />
+              <span v-else class="text-neutral-600">Active</span>
             </td>
           </tr>
           <EmptyTableRow
             v-if="paginatedItems.length === 0"
             :colspan="5"
             :loading="loading && !loaded"
-            :illustration="searchQuery ? 'search' : 'wallet'"
             :title="
               loading && !loaded
                 ? 'Loading wallets…'
@@ -173,8 +146,8 @@ function exportCsv() {
               loading && !loaded
                 ? undefined
                 : searchQuery
-                  ? 'Try another search.'
-                  : 'Driver wallet balances appear here once drivers complete confirmed cash trips.'
+                  ? undefined
+                  : 'Balances appear once drivers complete confirmed cash trips.'
             "
             :show-reset="Boolean(searchQuery)"
             @reset="searchQuery = ''"

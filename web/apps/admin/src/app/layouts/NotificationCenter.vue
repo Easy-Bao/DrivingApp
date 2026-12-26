@@ -3,7 +3,6 @@ import { computed, ref, useId, watch } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import { useRoute } from 'vue-router'
 import { Icon } from '@iconify/vue'
-import AppIllustration from '@web/ui/atoms/AppIllustration.vue'
 import {
   useAttentionQueue,
   type AttentionItem,
@@ -65,9 +64,9 @@ const allVisibleExpanded = computed(
 )
 
 const toneIconClasses: Record<AttentionTone, string> = {
-  danger: 'bg-rose-50 text-rose-600 ring-rose-600/15',
-  warning: 'bg-amber-50 text-amber-700 ring-amber-600/15',
-  neutral: 'bg-neutral-100 text-neutral-600 ring-neutral-500/10',
+  danger: 'bg-rose-50 text-rose-600',
+  warning: 'bg-amber-50 text-amber-700',
+  neutral: 'bg-neutral-100 text-neutral-600',
 }
 
 const toneCountClasses: Record<AttentionTone, string> = {
@@ -76,22 +75,10 @@ const toneCountClasses: Record<AttentionTone, string> = {
   neutral: 'bg-neutral-100 text-neutral-700',
 }
 
-const toneRailClasses: Record<AttentionTone, string> = {
-  danger: 'border-rose-200',
-  warning: 'border-amber-200',
-  neutral: 'border-neutral-200',
-}
-
-const toneDotClasses: Record<AttentionTone, string> = {
-  danger: 'bg-rose-500',
-  warning: 'bg-amber-500',
-  neutral: 'bg-neutral-400',
-}
-
 const toneMiniBadgeClasses: Record<AttentionTone, string> = {
-  danger: 'bg-rose-50 text-rose-700 ring-rose-600/15',
-  warning: 'bg-amber-50 text-amber-800 ring-amber-600/15',
-  neutral: 'bg-neutral-100 text-neutral-600 ring-neutral-500/10',
+  danger: 'bg-rose-50 text-rose-700',
+  warning: 'bg-amber-50 text-amber-800',
+  neutral: 'bg-neutral-100 text-neutral-600',
 }
 
 function entryKey(navId: string, entryId: string): string {
@@ -339,7 +326,7 @@ watch(hasMixedPriority, (mixed) => {
                 @click="toggleCategory(item.navId)"
               >
                 <span
-                  class="size-8 shrink-0 flex items-center justify-center rounded-lg ring-1 ring-inset"
+                  class="size-8 shrink-0 flex items-center justify-center rounded-lg"
                   :class="toneIconClasses[item.tone]"
                 >
                   <Icon :icon="item.icon" class="text-[15px]" aria-hidden="true" />
@@ -385,8 +372,7 @@ watch(hasMixedPriority, (mixed) => {
                 v-if="isCategoryOpen(item.navId)"
                 :id="categoryPanelId(item.navId)"
                 data-test="notification-category-panel"
-                class="ms-5 ps-2.5 pe-1 pt-1 pb-1.5 border-s-2 space-y-1"
-                :class="toneRailClasses[item.tone]"
+                class="ms-4 ps-2 pe-1 pt-1 pb-1.5 space-y-1"
               >
                 <div
                   v-for="entry in item.entries"
@@ -407,19 +393,14 @@ watch(hasMixedPriority, (mixed) => {
                     "
                     @click="toggleEntry(item.navId, entry.id)"
                   >
-                    <span
-                      class="size-1.5 rounded-full mt-1.5 shrink-0"
-                      :class="toneDotClasses[entry.badgeTone ?? item.tone]"
-                      aria-hidden="true"
-                    />
                     <span class="flex-1 min-w-0">
                       <span class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-semibold text-neutral-900 truncate">
+                        <span class="text-xs font-medium text-neutral-900 truncate">
                           {{ entry.title }}
                         </span>
                         <span
                           v-if="entry.badge"
-                          class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold ring-1 ring-inset shrink-0 tabular-nums"
+                          class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold shrink-0 tabular-nums"
                           :class="toneMiniBadgeClasses[entry.badgeTone ?? item.tone]"
                         >
                           {{ entry.badge }}
@@ -450,16 +431,14 @@ watch(hasMixedPriority, (mixed) => {
                       v-if="isEntryOpen(item.navId, entry.id)"
                       :id="entryPanelId(item.navId, entry.id)"
                       data-test="notification-entry-panel"
-                      class="ms-3 ps-2.5 pt-1 pb-1 border-s border-neutral-200"
+                      class="ms-2 pt-1 pb-1"
                     >
-                      <div
-                        class="rounded-lg bg-neutral-50 border border-neutral-200/80 p-2.5 space-y-2"
-                      >
+                      <div class="rounded-lg bg-neutral-50 p-2.5 space-y-2">
                         <dl class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
                           <div v-for="detail in entry.details" :key="detail.label" class="min-w-0">
                             <dt class="text-[10px] text-neutral-500">{{ detail.label }}</dt>
                             <dd
-                              class="text-neutral-900 font-medium truncate"
+                              class="text-neutral-900 font-medium truncate tabular-nums"
                               :class="detail.mono ? 'font-mono' : ''"
                               :title="detail.value"
                             >
@@ -470,14 +449,12 @@ watch(hasMixedPriority, (mixed) => {
 
                         <p
                           v-if="entry.note"
-                          class="text-[11px] text-neutral-700 leading-relaxed bg-white border border-neutral-200/70 rounded-md px-2 py-1.5 line-clamp-3"
+                          class="text-[11px] text-neutral-700 leading-relaxed bg-white rounded-md px-2 py-1.5 line-clamp-3"
                         >
                           {{ entry.note }}
                         </p>
 
-                        <div
-                          class="pt-1.5 border-t border-neutral-200/70 flex flex-wrap items-center gap-1.5"
-                        >
+                        <div class="pt-1 flex flex-wrap items-center gap-1.5">
                           <RouterLink
                             :to="entry.primaryAction.to"
                             data-test="notification-entry-primary-action"
@@ -495,7 +472,7 @@ watch(hasMixedPriority, (mixed) => {
                             v-if="entry.secondaryAction"
                             :to="entry.secondaryAction.to"
                             data-test="notification-entry-secondary-action"
-                            class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-700 text-[11px] font-medium transition-colors"
+                            class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-700 text-[11px] font-medium transition-colors"
                             @click="closePanel()"
                           >
                             {{ entry.secondaryAction.label }}
@@ -528,8 +505,7 @@ watch(hasMixedPriority, (mixed) => {
           </li>
         </ul>
 
-        <div v-else class="px-4 pb-6 pt-5 flex flex-col items-center text-center gap-2">
-          <AppIllustration name="caughtUp" class="h-24" />
+        <div v-else class="px-4 py-8 text-center space-y-1">
           <p class="text-[13px] font-medium text-neutral-800">All caught up</p>
           <p class="text-xs text-neutral-500">No queues need attention right now.</p>
         </div>

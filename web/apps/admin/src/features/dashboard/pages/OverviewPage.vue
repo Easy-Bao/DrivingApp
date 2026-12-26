@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { Icon } from '@iconify/vue'
 import { MotionConfig, motion } from 'motion-v'
 import {
   FleetDistributionCard,
@@ -19,27 +20,26 @@ import {
   StatusBadge,
   TablePagination,
   formatCentavos,
+  isInteractiveTarget,
   useDataTable,
+  useUrlQuery,
 } from '@/shared'
 
-const timeframe = ref<DashboardTimeframe>('today')
-const {
-  activeDataset,
-  hasData,
-  totalTrips,
-  totalRevenuePhp,
-  kpis,
-  loading,
-  error,
-  updatedAt,
-  refresh,
-} = useOverviewMetrics(timeframe)
+const VALID_TIMEFRAMES: readonly DashboardTimeframe[] = ['today', '7d', '30d']
+const VALID_STATUSES: readonly ('all' | TripStatus)[] = [
+  'all',
+  'In Progress',
+  'Dispatching',
+  'Completed',
+  'Cancelled',
+]
 
-const updatedLabel = computed(() =>
-  updatedAt.value
-    ? `Updated ${updatedAt.value.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
-    : '',
+const timeframe = useUrlQuery<DashboardTimeframe>('range', 'today', (raw) =>
+  VALID_TIMEFRAMES.includes(raw as DashboardTimeframe) ? (raw as DashboardTimeframe) : 'today',
 )
+
+const { activeDataset, hasData, totalTrips, totalRevenuePhp, kpis, loading, error, refresh } =
+  useOverviewMetrics(timeframe)
 
 const timeframeOptions = [
   { label: 'Today', value: 'today' },
@@ -55,7 +55,10 @@ const {
   refresh: refreshTrips,
   tripStatusTone,
 } = useTrips()
-const statusFilter = ref<'all' | TripStatus>('all')
+
+const statusFilter = useUrlQuery<'all' | TripStatus>('status', 'all', (raw) =>
+  VALID_STATUSES.includes(raw as 'all' | TripStatus) ? (raw as 'all' | TripStatus) : 'all',
+)
 const selectedTrip = ref<TripRecord | null>(null)
 
 const filteredTrips = computed(() => {
@@ -71,15 +74,17 @@ const {
   initialPageSize: 5,
   resetDeps: [statusFilter],
 })
+
+function openTripRow(event: Event, trip: TripRecord) {
+  if (isInteractiveTarget(event)) return
+  selectedTrip.value = trip
+}
 </script>
 
 <template>
   <MotionConfig reducedMotion="user">
-    <div class="space-y-6">
-      <PageHeader
-        title="Overview"
-        description="Monitor dispatch volume, fleet activity, and trip fare performance."
-      >
+    <div class="space-y-5">
+      <PageHeader title="Overview">
         <template #actions>
           <SegmentedToggle
             v-model="timeframe"
@@ -91,39 +96,16 @@ const {
 
       <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-      <p v-if="updatedLabel" class="text-xs text-neutral-500 -mt-3" aria-live="polite">
-        {{ updatedLabel }} · refreshes every 30 seconds
-      </p>
-
-      <div
-        class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4"
-        :aria-busy="loading && !hasData"
-      >
-        <div
-          v-for="(kpi, index) in kpis"
-          :key="kpi.key"
-          class="p-5 flex flex-col gap-3"
-          :class="index === 0 ? 'surface-hero' : 'surface-card'"
-        >
+      <div class="stat-grid sm:grid-cols-2 xl:grid-cols-4" :aria-busy="loading && !hasData">
+        <div v-for="kpi in kpis" :key="kpi.key" class="bg-white px-5 py-4 flex flex-col gap-2">
           <div class="flex items-center justify-between gap-2">
-            <span
-              class="text-[13px] font-medium"
-              :class="index === 0 ? 'text-neutral-400' : 'text-neutral-500'"
-            >
+            <span class="text-xs text-neutral-500">
               {{ kpi.label }}
             </span>
             <span
               v-if="hasData && kpi.change"
-              class="text-xs font-semibold tabular-nums"
-              :class="
-                kpi.change.startsWith('-')
-                  ? index === 0
-                    ? 'text-rose-100'
-                    : 'text-rose-700'
-                  : index === 0
-                    ? 'text-emerald-100'
-                    : 'text-emerald-700'
-              "
+              class="text-xs font-medium tabular-nums"
+              :class="kpi.change.startsWith('-') ? 'text-rose-700' : 'text-emerald-700'"
             >
               {{ kpi.change }}
             </span>
@@ -135,15 +117,11 @@ const {
             :transition="{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }"
           >
             <div
-              class="text-[26px] sm:text-[28px] font-semibold tracking-tight leading-none tabular-nums"
-              :class="index === 0 ? 'text-white' : 'text-neutral-950'"
+              class="text-2xl font-semibold tracking-tight leading-none tabular-nums text-neutral-950"
             >
               {{ hasData ? kpi.value : '—' }}
             </div>
-            <div
-              class="text-xs mt-2"
-              :class="index === 0 ? 'text-neutral-400' : 'text-neutral-500'"
-            >
+            <div class="text-xs mt-1.5 text-neutral-500">
               {{ kpi.comparisonLabel }}
             </div>
           </motion.div>
@@ -165,18 +143,11 @@ const {
 
       <div class="surface-card overflow-hidden">
         <div
-          class="p-4 sm:p-5 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          class="px-4 py-3 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
-          <div class="flex items-center gap-2">
-            <h2 class="font-semibold text-sm text-neutral-900">Recent Trip Dispatches</h2>
-            <span
-              class="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-600 tabular-nums"
-            >
-              {{ tripsLoaded ? filteredTrips.length : '—' }}
-            </span>
-          </div>
+          <h2 class="font-semibold text-sm text-neutral-900">Recent Trip Dispatches</h2>
 
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-wrap items-center gap-2">
             <BaseSelect
               v-model="statusFilter"
               aria-label="Filter recent dispatches by status"
@@ -190,7 +161,7 @@ const {
             />
             <RouterLink
               to="/trips/all"
-              class="h-8 px-3 inline-flex items-center rounded-lg text-xs font-semibold text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 transition-colors shrink-0"
+              class="h-8 px-3 inline-flex items-center rounded-lg text-xs font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 transition-colors shrink-0"
             >
               View all trips
             </RouterLink>
@@ -202,52 +173,65 @@ const {
         </div>
 
         <DataTable :aria-busy="tripsLoading && !tripsLoaded">
-          <thead
-            class="bg-neutral-50 text-neutral-500 border-b border-neutral-100 uppercase font-semibold"
-          >
+          <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
             <tr>
-              <th class="py-3 px-4">Booking ID</th>
-              <th class="py-3 px-4">Passenger</th>
-              <th class="py-3 px-4">Driver</th>
-              <th class="py-3 px-4">Route</th>
-              <th class="py-3 px-4">Trip Fare</th>
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4 text-end">Action</th>
+              <th class="py-2.5 px-4">Booking ID</th>
+              <th class="py-2.5 px-4">Passenger</th>
+              <th class="py-2.5 px-4">Driver</th>
+              <th class="py-2.5 px-4">Route</th>
+              <th class="py-2.5 px-4 text-end">Trip Fare</th>
+              <th class="py-2.5 px-4">Status</th>
+              <th class="py-2.5 px-4 text-end"><span class="sr-only">Action</span></th>
             </tr>
           </thead>
           <tbody class="divide-y divide-neutral-100 text-neutral-700">
             <tr
               v-for="trip in paginatedTrips"
               :key="trip.id"
-              class="hover:bg-neutral-50/60 transition-colors"
+              class="hover:bg-neutral-50/70 transition-colors cursor-pointer"
+              @click="openTripRow($event, trip)"
             >
-              <td class="py-3.5 px-4 whitespace-nowrap">
+              <td class="py-3 px-4 whitespace-nowrap">
                 <BookingIdCell :booking-id="trip.id" />
               </td>
-              <td data-label="Passenger" class="py-3.5 px-4 font-medium text-neutral-900">
+              <td data-label="Passenger" class="py-3 px-4 font-medium text-neutral-900">
                 {{ trip.rider }}
               </td>
-              <td data-label="Driver" class="py-3.5 px-4">{{ trip.driver ?? 'Unassigned' }}</td>
+              <td data-label="Driver" class="py-3 px-4">{{ trip.driver ?? 'Unassigned' }}</td>
               <td
                 data-wide
                 data-label="Route"
-                class="py-3.5 px-4 text-neutral-500 max-w-xs truncate"
-                :title="`${trip.pickup} → ${trip.dropoff}`"
+                class="py-3 px-4 text-neutral-500 max-w-xs truncate"
+                :title="`${trip.pickup} to ${trip.dropoff}`"
               >
                 {{ trip.pickup }} → {{ trip.dropoff }}
               </td>
               <td
                 data-label="Trip Fare"
-                class="py-3.5 px-4 font-mono font-semibold text-neutral-900 tabular-nums"
+                class="py-3 px-4 text-end font-semibold text-neutral-900 tabular-nums"
               >
                 {{ formatCentavos(trip.fareCentavos) }}
               </td>
-              <td data-label="Status" class="py-3.5 px-4">
-                <StatusBadge :label="trip.status" :tone="tripStatusTone(trip.status)" />
+              <td data-label="Status" class="py-3 px-4">
+                <StatusBadge
+                  v-if="trip.status !== 'Completed'"
+                  :label="trip.status"
+                  :tone="tripStatusTone(trip.status)"
+                />
+                <span v-else class="text-neutral-600">Completed</span>
               </td>
-              <td class="py-3.5 px-4 text-end whitespace-nowrap">
-                <button type="button" class="row-action press" @click="selectedTrip = trip">
-                  View Details
+              <td class="py-3 px-4 text-end whitespace-nowrap">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 hover:text-neutral-900 cursor-pointer"
+                  @click="selectedTrip = trip"
+                >
+                  <span>Details</span>
+                  <Icon
+                    icon="lucide:chevron-right"
+                    class="text-xs text-neutral-400"
+                    aria-hidden="true"
+                  />
                 </button>
               </td>
             </tr>
@@ -255,7 +239,6 @@ const {
               v-if="paginatedTrips.length === 0"
               :colspan="7"
               :loading="tripsLoading && !tripsLoaded"
-              :illustration="statusFilter === 'all' ? 'mapRoute' : 'search'"
               :title="
                 tripsLoading && !tripsLoaded
                   ? 'Loading recent dispatches…'
@@ -267,8 +250,8 @@ const {
                 tripsLoading && !tripsLoaded
                   ? undefined
                   : statusFilter === 'all'
-                    ? 'New passenger rides will appear here as they are booked.'
-                    : 'Try selecting another status filter or reset to view all dispatches.'
+                    ? 'New passenger rides appear here as they are booked.'
+                    : undefined
               "
               :show-reset="statusFilter !== 'all'"
               @reset="statusFilter = 'all'"

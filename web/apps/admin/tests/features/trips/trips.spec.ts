@@ -150,6 +150,6 @@ describe('trips feature stores & state guards', () => {
       actor_role: 'admin',
     })
     expect(timeline.label).toBe('Cancellation reviewed')
-    expect(timeline.detail).toBe('Driver Fault · Driver stopped moving.')
+    expect(timeline.detail).toBe('Driver Fault: Driver stopped moving.')
   })
 })

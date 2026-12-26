@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { Icon } from '@iconify/vue'
 import {
   BaseSelect,
   BookingIdCell,
@@ -16,7 +17,9 @@ import {
   exportToCsv,
   formatCentavos,
   formatTimestamp,
+  isInteractiveTarget,
   useDataTable,
+  useUrlQuery,
 } from '@/shared'
 import {
   CASH_OUTCOME_LABELS,
@@ -25,11 +28,29 @@ import {
   settlementStateTone,
   useSettlements,
   type CashOutcome,
+  type SettlementRecord,
   type SettlementState,
 } from '@/features/payments'
 
+const VALID_OUTCOMES: readonly ('all' | CashOutcome)[] = [
+  'all',
+  'paid',
+  'partial',
+  'refused',
+  'unpaid',
+  'disputed',
+]
+const VALID_STATES: readonly ('all' | SettlementState)[] = [
+  'all',
+  'needs_review',
+  'settled',
+  'reconciled',
+  'waived',
+  'cancelled',
+]
+
 const router = useRouter()
-const searchQuery = ref('')
+const searchQuery = useUrlQuery('q', '')
 const {
   settlements,
   pendingSettlements,
@@ -43,8 +64,15 @@ const {
   refresh,
   loadMore,
 } = useSettlements({ search: searchQuery })
-const outcomeFilter = ref<'all' | CashOutcome>('all')
-const stateFilter = ref<'all' | SettlementState>('needs_review')
+
+const outcomeFilter = useUrlQuery<'all' | CashOutcome>('cash', 'all', (raw) =>
+  VALID_OUTCOMES.includes(raw as 'all' | CashOutcome) ? (raw as 'all' | CashOutcome) : 'all',
+)
+const stateFilter = useUrlQuery<'all' | SettlementState>('state', 'needs_review', (raw) =>
+  VALID_STATES.includes(raw as 'all' | SettlementState)
+    ? (raw as 'all' | SettlementState)
+    : 'needs_review',
+)
 
 const filteredSettlements = computed(() => {
   return settlements.value.filter((record) => {
@@ -67,21 +95,19 @@ const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredSettl
   resetDeps: [searchQuery, outcomeFilter, stateFilter],
 })
 
-const paidSettlements = computed(() => settlements.value.filter((item) => item.state === 'settled'))
-const totalPaidCentavos = computed(() =>
-  paidSettlements.value.reduce((sum, item) => sum + item.grossFareCentavos, 0),
-)
 const totalShortfallCentavos = computed(() =>
   pendingSettlements.value.reduce((sum, item) => sum + item.shortfallCentavos, 0),
-)
-const totalCommissionCentavos = computed(() =>
-  paidSettlements.value.reduce((sum, item) => sum + item.commissionCentavos, 0),
 )
 
 function resetFilters() {
   searchQuery.value = ''
   outcomeFilter.value = 'all'
   stateFilter.value = 'all'
+}
+
+function openSettlementRow(event: Event, record: SettlementRecord) {
+  if (isInteractiveTarget(event)) return
+  void router.push(`/payments/settlements/${record.settlementId}`)
 }
 
 function exportCsv() {
@@ -116,27 +142,24 @@ function exportCsv() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="Cash Settlements"
-      description="Cash collected on each trip. Completed trips without confirmed payment need a decision."
-    />
+  <div class="space-y-5">
+    <PageHeader title="Cash Settlements" />
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="stat-grid" :aria-busy="loading && !loaded">
-      <StatTile label="Fares Paid" :value="loaded ? formatCentavos(totalPaidCentavos) : '—'" />
+    <div
+      v-if="!loaded || pendingSettlements.length > 0"
+      class="stat-grid max-w-xs"
+      :aria-busy="loading && !loaded"
+    >
       <StatTile
         :label="`Unconfirmed Cash (${loaded ? pendingSettlements.length : '—'})`"
         :value="loaded ? formatCentavos(totalShortfallCentavos) : '—'"
-      />
-      <StatTile
-        label="Commission Earned"
-        :value="loaded ? formatCentavos(totalCommissionCentavos) : '—'"
+        :tone="loaded && totalShortfallCentavos > 0 ? 'danger' : undefined"
       />
     </div>
 
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <div class="table-toolbar">
         <SearchField
           v-model="searchQuery"
@@ -181,7 +204,7 @@ function exportCsv() {
           <button
             type="button"
             :disabled="filteredSettlements.length === 0"
-            class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
+            class="h-8 px-3 rounded-lg border border-neutral-200 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press"
             @click="exportCsv"
           >
             Export CSV
@@ -190,31 +213,30 @@ function exportCsv() {
       </div>
 
       <DataTable :aria-busy="searching || (loading && !loaded)">
-        <thead
-          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
-        >
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">Settlement &amp; Trip</th>
-            <th class="py-3 px-4">Driver &amp; Rider</th>
-            <th class="py-3 px-4">Fare</th>
-            <th class="py-3 px-4">Unpaid</th>
-            <th class="py-3 px-4">Commission</th>
-            <th class="py-3 px-4">Cash</th>
-            <th class="py-3 px-4">Status</th>
-            <th class="py-3 px-4 text-end">Action</th>
+            <th class="py-2.5 px-4">Settlement &amp; Trip</th>
+            <th class="py-2.5 px-4">Driver &amp; Rider</th>
+            <th class="py-2.5 px-4 text-end">Fare</th>
+            <th class="py-2.5 px-4 text-end">Unpaid</th>
+            <th class="py-2.5 px-4 text-end">Commission</th>
+            <th class="py-2.5 px-4">Cash</th>
+            <th class="py-2.5 px-4">Status</th>
+            <th class="py-2.5 px-4 text-end"><span class="sr-only">Action</span></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100">
           <tr
             v-for="record in paginatedItems"
             :key="record.id"
-            class="hover:bg-neutral-50/70 transition-colors"
+            class="hover:bg-neutral-50/70 transition-colors cursor-pointer"
+            @click="openSettlementRow($event, record)"
           >
             <td class="py-3 px-4">
-              <div class="font-mono font-bold text-neutral-900">{{ record.id }}</div>
-              <div class="flex flex-wrap items-center gap-1 text-[11px] font-mono text-neutral-500">
+              <div class="font-mono font-semibold text-neutral-900">{{ record.id }}</div>
+              <div class="flex flex-wrap items-center gap-x-2 text-[11px] text-neutral-500">
                 <BookingIdCell :booking-id="record.tripId" label="Booking ID" />
-                <span>· {{ formatTimestamp(record.completedAt || record.recordedAt) }}</span>
+                <span>{{ formatTimestamp(record.completedAt || record.recordedAt) }}</span>
               </div>
             </td>
             <td data-label="Driver &amp; Rider" class="py-3 px-4">
@@ -223,40 +245,48 @@ function exportCsv() {
             </td>
             <td
               data-label="Fare"
-              class="py-3 px-4 font-mono font-bold tabular-nums text-neutral-900"
+              class="py-3 px-4 text-end font-semibold tabular-nums text-neutral-900"
             >
               {{ formatCentavos(record.grossFareCentavos) }}
             </td>
-            <td data-label="Unpaid" class="py-3 px-4 font-mono tabular-nums text-neutral-900">
+            <td data-label="Unpaid" class="py-3 px-4 text-end tabular-nums text-neutral-900">
               {{ formatCentavos(record.shortfallCentavos) }}
             </td>
-            <td data-label="Commission" class="py-3 px-4 font-mono tabular-nums text-neutral-700">
+            <td data-label="Commission" class="py-3 px-4 text-end tabular-nums text-neutral-700">
               {{ formatCentavos(record.commissionCentavos) }}
             </td>
             <td data-label="Cash" class="py-3 px-4">
               <StatusBadge
+                v-if="record.cashOutcome !== 'paid'"
                 :label="CASH_OUTCOME_LABELS[record.cashOutcome]"
                 :tone="cashOutcomeTone(record.cashOutcome)"
               />
+              <span v-else class="text-neutral-600">{{
+                CASH_OUTCOME_LABELS[record.cashOutcome]
+              }}</span>
             </td>
             <td data-label="Status" class="py-3 px-4">
               <StatusBadge
+                v-if="record.state === 'needs_review' || record.state === 'waived'"
                 :label="SETTLEMENT_STATE_LABELS[record.state]"
                 :tone="settlementStateTone(record.state)"
               />
+              <span v-else class="text-neutral-600">{{
+                SETTLEMENT_STATE_LABELS[record.state]
+              }}</span>
             </td>
             <td class="py-3 px-4 text-end whitespace-nowrap">
               <button
                 type="button"
-                class="px-3 py-1.5 rounded-lg font-semibold text-xs cursor-pointer press"
-                :class="
-                  record.state === 'needs_review'
-                    ? 'bg-neutral-900 hover:bg-neutral-800 text-white'
-                    : 'border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800'
-                "
+                class="row-action press gap-1"
                 @click="router.push(`/payments/settlements/${record.settlementId}`)"
               >
-                {{ record.state === 'needs_review' ? 'Review' : 'View' }}
+                <span>{{ record.state === 'needs_review' ? 'Review' : 'View' }}</span>
+                <Icon
+                  icon="lucide:chevron-right"
+                  class="text-xs text-neutral-400"
+                  aria-hidden="true"
+                />
               </button>
             </td>
           </tr>
@@ -264,11 +294,6 @@ function exportCsv() {
             v-if="paginatedItems.length === 0"
             :colspan="8"
             :loading="searching || (loading && !loaded)"
-            :illustration="
-              stateFilter === 'needs_review' && !searchQuery && outcomeFilter === 'all'
-                ? 'caughtUp'
-                : 'search'
-            "
             :title="
               searching || (loading && !loaded)
                 ? 'Loading settlements…'
@@ -279,7 +304,9 @@ function exportCsv() {
             :description="
               searching || (loading && !loaded)
                 ? undefined
-                : 'Change the filters to see other settlements.'
+                : stateFilter === 'needs_review' && !searchQuery && outcomeFilter === 'all'
+                  ? 'Completed trips without confirmed cash appear here.'
+                  : undefined
             "
             :show-reset="hasActiveFilters"
             @reset="resetFilters"

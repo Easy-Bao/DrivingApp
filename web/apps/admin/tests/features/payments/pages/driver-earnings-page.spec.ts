@@ -33,7 +33,7 @@ describe('payments/earnings page', () => {
     expect(wrapper.text()).toContain('6 / 17')
     expect(wrapper.text()).toContain('₱171.68')
     expect(wrapper.text()).toContain('₱145.96')
-    expect(wrapper.text()).toContain('11 · ₱323.32')
+    expect(wrapper.text()).toContain('11 (₱323.32)')
 
     await wrapper.find('button[aria-label="Filter drivers by trip activity"]').trigger('click')
     await wrapper

@@ -106,17 +106,18 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#1f7a
 </script>
 
 <template>
-  <section
-    class="bg-white border border-neutral-200 p-5 flex flex-col gap-4 rounded-xl shadow-card"
-  >
+  <section class="surface-card p-5 flex flex-col gap-4">
     <MotionConfig reducedMotion="user">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 class="font-semibold text-sm text-neutral-900">Trip Volume &amp; Revenue Trend</h2>
-          <p class="text-xs text-neutral-500 mt-0.5 tabular-nums">
-            Total {{ totalTrips.toLocaleString() }} trips · {{ formatPhp(totalRevenuePhp) }} · Avg
-            {{ formatPhp(averageTripFare) }}
-          </p>
+          <h2 class="font-semibold text-sm text-neutral-900">Trip Volume &amp; Revenue</h2>
+          <div
+            class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-neutral-500 mt-1 tabular-nums"
+          >
+            <span>{{ totalTrips.toLocaleString() }} trips</span>
+            <span>{{ formatPhp(totalRevenuePhp) }}</span>
+            <span>Avg {{ formatPhp(averageTripFare) }}</span>
+          </div>
         </div>
 
         <SegmentedToggle
@@ -132,24 +133,22 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#1f7a
         :initial="{ opacity: 0.65, y: 2 }"
         :animate="{ opacity: 1, y: 0 }"
         :transition="{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }"
-        class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-neutral-50 ring-1 ring-inset ring-neutral-200/70 text-xs tabular-nums rounded-lg"
+        class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-neutral-50 text-xs tabular-nums rounded-lg"
       >
-        <span class="font-semibold text-neutral-900">
+        <span class="font-medium text-neutral-900">
           {{ activeSelectionIndex !== null ? 'Selected' : 'Peak Window' }}:
           {{ highlightedBucket.label }}
         </span>
         <div class="flex items-center gap-4">
           <span
-            :class="
-              activeMetric === 'trips' ? 'font-semibold text-neutral-900' : 'text-neutral-500'
-            "
+            class="font-medium"
+            :class="activeMetric === 'trips' ? 'text-neutral-950' : 'text-neutral-500'"
           >
             {{ highlightedBucket.trips.toLocaleString() }} trips
           </span>
           <span
-            :class="
-              activeMetric === 'revenue' ? 'font-semibold text-emerald-700' : 'text-neutral-600'
-            "
+            class="font-medium"
+            :class="activeMetric === 'revenue' ? 'text-emerald-700' : 'text-neutral-600'"
           >
             {{ formatPhp(highlightedBucket.revenuePhp) }}
           </span>
@@ -169,7 +168,7 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#1f7a
               :x2="chartWidth - padRight"
               :y1="tick.y"
               :y2="tick.y"
-              stroke="#f0f0f0"
+              stroke="#f1f5f9"
               stroke-width="1"
             />
             <motion.text
@@ -200,7 +199,6 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#1f7a
             }"
             fill="none"
             stroke-width="1.5"
-            stroke-dasharray="3 3"
           />
 
           <g
@@ -221,11 +219,11 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#1f7a
           >
             <motion.rect
               :key="`bar-${seriesKey}-${slot.label}`"
+              data-chart-bar
               :x="slot.x"
               :y="padTop"
               :width="slot.barWidth"
               :height="plotHeight"
-              rx="4"
               :style="{ originY: 1 }"
               :initial="{ scaleY: 0, opacity: 0.2 }"
               :animate="{ scaleY: slot.scaleY, opacity: 1, fill: slot.barFill }"
@@ -235,14 +233,16 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#1f7a
                 fill: { duration: 0.18 },
               }"
             />
-            <motion.circle
-              :key="`dot-${seriesKey}-${slot.label}`"
-              :cx="slot.centerX"
-              r="2.5"
-              :initial="{ cy: baselineY, opacity: 0 }"
-              :animate="{ cy: slot.y, opacity: 1, fill: slot.dotFill }"
+            <motion.rect
+              :key="`mark-${seriesKey}-${slot.label}`"
+              data-chart-point
+              :x="slot.centerX - 2.5"
+              width="5"
+              height="5"
+              :initial="{ y: baselineY - 2.5, opacity: 0 }"
+              :animate="{ y: slot.y - 2.5, opacity: 1, fill: slot.dotFill }"
               :transition="{
-                cy: { duration: 0.42, delay: slot.index * 0.025, ease: [0.23, 1, 0.32, 1] },
+                y: { duration: 0.42, delay: slot.index * 0.025, ease: [0.23, 1, 0.32, 1] },
                 opacity: { duration: 0.25, delay: slot.index * 0.025 },
                 fill: { duration: 0.18 },
               }"
@@ -252,7 +252,7 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#1f7a
               :y="chartHeight - 6"
               text-anchor="middle"
               :fill="slot.isHighlighted ? '#0f172a' : '#5a697d'"
-              :font-weight="slot.isHighlighted ? '700' : '500'"
+              font-weight="500"
               font-size="10"
             >
               {{ slot.label }}

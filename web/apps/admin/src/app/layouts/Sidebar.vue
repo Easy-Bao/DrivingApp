@@ -557,7 +557,7 @@ const hasNoSearchMatches = computed(
       >
         <div
           v-if="!effectivelyCollapsed"
-          class="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-400"
+          class="px-2.5 pb-1.5 text-[11px] font-medium text-neutral-400"
         >
           {{ section.label }}
         </div>
@@ -647,10 +647,10 @@ const hasNoSearchMatches = computed(
                   :key="item.id"
                   type="button"
                   :aria-current="isItemActive(item) ? 'page' : undefined"
-                  class="w-full h-8 flex items-center justify-between gap-2 px-2.5 text-[13px] transition-colors relative cursor-pointer"
+                  class="w-full h-8 flex items-center justify-between gap-2 px-2.5 text-[13px] font-medium transition-colors relative cursor-pointer"
                   :class="
                     isItemActive(item)
-                      ? 'text-white font-medium'
+                      ? 'text-white'
                       : 'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900'
                   "
                   @click="navigateTo(item.path)"

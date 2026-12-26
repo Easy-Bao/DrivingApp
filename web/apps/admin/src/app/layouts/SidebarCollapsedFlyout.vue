@@ -74,7 +74,7 @@ const emit = defineEmits<{
           class="w-full h-8 px-2.5 rounded-md text-start text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer"
           :class="
             item.isActive
-              ? 'bg-neutral-900 text-white font-semibold'
+              ? 'bg-neutral-900 text-white'
               : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'
           "
           @click="item.onSelect()"

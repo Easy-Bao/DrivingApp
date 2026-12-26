@@ -21,7 +21,7 @@ describe('SafetyReportsPage', () => {
 
     expect(wrapper.text()).toContain('RPT-3')
     expect(wrapper.text()).toContain('Driver Identity Mismatch')
-    expect(wrapper.text()).toContain('Critical: 1')
+    expect(wrapper.text()).toContain('Critical')
 
     await wrapper.find('button[aria-label="Filter safety reports by severity"]').trigger('click')
     await wrapper

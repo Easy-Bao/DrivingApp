@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
 import {
   BookingIdCell,
   DataTable,
@@ -8,16 +7,16 @@ import {
   LoadMoreFooter,
   PageHeader,
   SearchField,
-  StatTile,
   TablePagination,
   exportToCsv,
   formatCentavos,
   formatTimestamp,
   useDataTable,
+  useUrlQuery,
 } from '@/shared'
 import { useWalletLedger } from '@/features/payments'
 
-const searchQuery = ref('')
+const searchQuery = useUrlQuery('q', '')
 const {
   entries,
   canLoadMore,
@@ -35,13 +34,6 @@ const { currentPage, itemsPerPage, paginatedItems } = useDataTable(entries, {
   initialPageSize: 15,
   resetDeps: [searchQuery],
 })
-
-const totalCreditedCentavos = computed(() =>
-  entries.value.reduce((sum, entry) => sum + entry.amountCentavos, 0),
-)
-const totalCommissionCentavos = computed(() =>
-  entries.value.reduce((sum, entry) => sum + entry.commissionCentavos, 0),
-)
 
 function formatSignedCentavos(centavos: number): string {
   if (centavos > 0) return `+${formatCentavos(centavos)}`
@@ -67,15 +59,12 @@ function exportCsv() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="Wallet Ledger"
-      description="Trip earnings credited to driver wallets and commission kept per trip. For booking credits, see Credit Top-ups."
-    >
+  <div class="space-y-5">
+    <PageHeader title="Wallet Ledger">
       <template #actions>
         <RouterLink
           to="/payments/top-ups"
-          class="px-3 py-1.5 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold rounded-lg press"
+          class="h-8 px-3 inline-flex items-center border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-medium rounded-lg press"
         >
           Credit Top-ups
         </RouterLink>
@@ -84,18 +73,7 @@ function exportCsv() {
 
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="stat-grid" :aria-busy="loading && !loaded">
-      <StatTile
-        label="Credited to Drivers"
-        :value="loaded ? formatCentavos(totalCreditedCentavos) : '—'"
-      />
-      <StatTile
-        label="Commission Kept"
-        :value="loaded ? formatCentavos(totalCommissionCentavos) : '—'"
-      />
-    </div>
-
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <div class="table-toolbar">
         <SearchField
           v-model="searchQuery"
@@ -106,7 +84,7 @@ function exportCsv() {
         <button
           type="button"
           :disabled="entries.length === 0"
-          class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press self-start md:self-auto"
+          class="h-8 px-3 rounded-lg border border-neutral-200 bg-white text-neutral-700 text-xs font-medium hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer press self-start md:self-auto"
           @click="exportCsv"
         >
           Export CSV
@@ -114,16 +92,14 @@ function exportCsv() {
       </div>
 
       <DataTable fold="compact" :aria-busy="searching || (loading && !loaded)">
-        <thead
-          class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100 font-semibold"
-        >
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">Entry &amp; Trip</th>
-            <th class="py-3 px-4">Driver</th>
-            <th class="py-3 px-4">Kind</th>
-            <th class="py-3 px-4 text-end">Driver Credit</th>
-            <th class="py-3 px-4 text-end">Commission</th>
-            <th class="py-3 px-4">Recorded</th>
+            <th class="py-2.5 px-4">Entry &amp; Trip</th>
+            <th class="py-2.5 px-4">Driver</th>
+            <th class="py-2.5 px-4">Kind</th>
+            <th class="py-2.5 px-4 text-end">Driver Credit</th>
+            <th class="py-2.5 px-4 text-end">Commission</th>
+            <th class="py-2.5 px-4">Recorded</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100">
@@ -133,7 +109,7 @@ function exportCsv() {
             class="hover:bg-neutral-50/70 transition-colors"
           >
             <td class="py-3 px-4">
-              <div class="font-mono font-bold text-neutral-900">{{ entry.id }}</div>
+              <div class="font-mono font-semibold text-neutral-900">{{ entry.id }}</div>
               <BookingIdCell v-if="entry.tripId" :booking-id="entry.tripId" label="Booking ID" />
             </td>
             <td data-label="Driver" class="py-3 px-4">
@@ -143,15 +119,12 @@ function exportCsv() {
             <td data-label="Kind" class="py-3 px-4 text-neutral-700">{{ entry.kind }}</td>
             <td
               data-label="Driver Credit"
-              class="py-3 px-4 text-end font-mono font-bold tabular-nums"
+              class="py-3 px-4 text-end font-semibold tabular-nums"
               :class="entry.amountCentavos < 0 ? 'text-rose-700' : 'text-neutral-900'"
             >
               {{ formatSignedCentavos(entry.amountCentavos) }}
             </td>
-            <td
-              data-label="Commission"
-              class="py-3 px-4 text-end font-mono tabular-nums text-neutral-700"
-            >
+            <td data-label="Commission" class="py-3 px-4 text-end tabular-nums text-neutral-700">
               {{ formatCentavos(entry.commissionCentavos) }}
             </td>
             <td data-label="Recorded" class="py-3 px-4 text-neutral-600">
@@ -162,7 +135,6 @@ function exportCsv() {
             v-if="paginatedItems.length === 0"
             :colspan="6"
             :loading="searching || (loading && !loaded)"
-            :illustration="searchQuery ? 'search' : 'wallet'"
             :title="
               searching || (loading && !loaded)
                 ? 'Loading wallet entries…'
@@ -174,8 +146,8 @@ function exportCsv() {
               searching || (loading && !loaded)
                 ? undefined
                 : searchQuery
-                  ? 'Try another search.'
-                  : 'Entries appear once a driver confirms cash payment for a trip.'
+                  ? undefined
+                  : 'Entries appear once cash payment is confirmed for a trip.'
             "
             :show-reset="Boolean(searchQuery)"
             @reset="searchQuery = ''"

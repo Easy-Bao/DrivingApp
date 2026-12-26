@@ -37,7 +37,6 @@ describe('OverviewPage', () => {
     expect(wrapper.text()).toContain('Online Drivers')
     expect(wrapper.text()).toContain('0 trips in progress now')
     expect(wrapper.text()).toContain('Completion Rate')
-    expect(wrapper.text()).toContain('refreshes every 30 seconds')
     expect(wrapper.text()).not.toContain('Peak Window')
     expect(wrapper.text()).toContain('Open Broadcast')
     expect(wrapper.text()).toContain('Chosen Driver')
@@ -59,7 +58,12 @@ describe('OverviewPage', () => {
     await tripFareBtn!.trigger('click')
     expect(wrapper.text()).toContain('Peak Window: Sun')
     expect(
-      wrapper.findAll('svg[aria-label="Trip volume and fare revenue chart"] rect').length,
+      wrapper.findAll('svg[aria-label="Trip volume and fare revenue chart"] rect[data-chart-bar]')
+        .length,
+    ).toBe(7)
+    expect(
+      wrapper.findAll('svg[aria-label="Trip volume and fare revenue chart"] rect[data-chart-point]')
+        .length,
     ).toBe(7)
 
     expect(wrapper.text()).toContain('Recent Trip Dispatches')

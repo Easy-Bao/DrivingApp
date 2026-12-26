@@ -13,6 +13,7 @@ import {
   formatTimestamp,
   useDataTable,
   useToast,
+  useUrlQuery,
 } from '@/shared'
 import { useOperators, type OperatorRecord } from '@/features/users'
 
@@ -20,7 +21,7 @@ const { operators, hasMore, loaded, loading, error, refresh, suspendOperator, re
   useOperators()
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('info')
 
-const searchQuery = ref('')
+const searchQuery = useUrlQuery('q', '')
 const pendingOperator = ref<OperatorRecord | null>(null)
 const statusReason = ref('')
 const submitting = ref(false)
@@ -35,10 +36,6 @@ const filteredOperators = computed(() => {
       operator.phone.toLowerCase().includes(query),
   )
 })
-
-const activeCount = computed(
-  () => operators.value.filter((operator) => operator.standing === 'Active').length,
-)
 
 const {
   currentPage,
@@ -77,16 +74,13 @@ async function confirmStatusChange() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <PageHeader
-      title="Operators"
-      description="Everyone who can sign in to this console. Suspending an operator signs them out right away."
-    />
+  <div class="space-y-5">
+    <PageHeader title="Operators" />
 
     <ToastBanner :message="toastMessage" :tone="toastTone" @dismiss="dismissToast" />
     <LoadErrorBanner :message="error" :retrying="loading" @retry="refresh()" />
 
-    <div class="bg-white border border-neutral-200 overflow-hidden rounded-xl shadow-card">
+    <div class="surface-card overflow-hidden">
       <div class="table-toolbar">
         <div class="w-full sm:w-64">
           <SearchField
@@ -95,29 +89,24 @@ async function confirmStatusChange() {
             aria-label="Search operators"
           />
         </div>
-        <span
-          class="px-2.5 py-1.5 bg-neutral-50 border border-neutral-300 text-xs font-semibold text-neutral-800 tabular-nums self-start md:self-auto rounded-lg"
-        >
-          Active: {{ activeCount }} of {{ operators.length }}{{ hasMore ? '+' : '' }}
-        </span>
       </div>
 
       <p
         v-if="hasMore"
         class="px-4 py-2 text-[11px] text-amber-800 bg-amber-50 border-b border-amber-100"
       >
-        Showing the latest {{ operators.length }} operators. Search applies to the loaded entries.
+        Showing the latest {{ operators.length }} operators.
       </p>
 
       <DataTable :aria-busy="loading && !loaded">
-        <thead class="bg-neutral-50 text-neutral-500 uppercase border-b border-neutral-100">
+        <thead class="bg-neutral-50/70 text-neutral-500 border-b border-neutral-100 font-medium">
           <tr>
-            <th class="py-3 px-4">Operator</th>
-            <th class="py-3 px-4">Phone</th>
-            <th class="py-3 px-4">Last Active</th>
-            <th class="py-3 px-4">Changes Made</th>
-            <th class="py-3 px-4">Status</th>
-            <th class="py-3 px-4 text-end">Action</th>
+            <th class="py-2.5 px-4">Operator</th>
+            <th class="py-2.5 px-4">Phone</th>
+            <th class="py-2.5 px-4">Last Active</th>
+            <th class="py-2.5 px-4 text-end">Changes Made</th>
+            <th class="py-2.5 px-4">Status</th>
+            <th class="py-2.5 px-4 text-end"><span class="sr-only">Action</span></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-100 text-neutral-700">
@@ -129,9 +118,9 @@ async function confirmStatusChange() {
             <td class="py-3 px-4">
               <div class="font-semibold text-neutral-900">
                 {{ operator.name }}
-                <span v-if="operator.isYou" class="ms-1 text-[11px] font-medium text-neutral-500"
-                  >(you)</span
-                >
+                <span v-if="operator.isYou" class="ms-1 text-[11px] font-medium text-neutral-500">
+                  (you)
+                </span>
               </div>
               <div class="text-neutral-500">{{ operator.email }}</div>
               <div
@@ -142,20 +131,22 @@ async function confirmStatusChange() {
                 {{ operator.suspensionReason }}
               </div>
             </td>
-            <td data-label="Phone" class="py-3 px-4 font-mono whitespace-nowrap">
+            <td data-label="Phone" class="py-3 px-4 tabular-nums whitespace-nowrap">
               {{ operator.phone || '—' }}
             </td>
             <td data-label="Last Active" class="py-3 px-4 whitespace-nowrap">
               {{ operator.lastActiveAt ? formatTimestamp(operator.lastActiveAt) : '—' }}
             </td>
-            <td data-label="Changes Made" class="py-3 px-4 font-mono tabular-nums">
+            <td data-label="Changes Made" class="py-3 px-4 text-end tabular-nums">
               {{ operator.actionCount }}
             </td>
             <td data-label="Status" class="py-3 px-4">
               <StatusBadge
-                :label="operator.standing"
-                :tone="operator.standing === 'Active' ? 'success' : 'danger'"
+                v-if="operator.standing === 'Suspended'"
+                label="Suspended"
+                tone="danger"
               />
+              <span v-else class="text-neutral-600">Active</span>
             </td>
             <td class="py-3 px-4 text-end whitespace-nowrap">
               <button
@@ -173,7 +164,6 @@ async function confirmStatusChange() {
             v-if="paginatedOperators.length === 0"
             :colspan="6"
             :loading="!loaded"
-            :illustration="searchQuery.trim() ? 'search' : null"
             :title="
               !loaded
                 ? 'Loading operators…'
@@ -182,11 +172,9 @@ async function confirmStatusChange() {
                   : 'No operators yet'
             "
             :description="
-              !loaded
+              !loaded || searchQuery.trim()
                 ? undefined
-                : searchQuery.trim()
-                  ? 'Try adjusting your search query.'
-                  : 'Operator accounts appear here once provisioned.'
+                : 'Operator accounts appear here once provisioned.'
             "
             :show-reset="Boolean(searchQuery.trim())"
             @reset="searchQuery = ''"
@@ -200,10 +188,6 @@ async function confirmStatusChange() {
         :items-per-page="itemsPerPage"
       />
     </div>
-
-    <p class="text-xs text-neutral-500">
-      New operator accounts are created by your technical team.
-    </p>
 
     <ConfirmDialog
       v-model:reason="statusReason"

@@ -18,7 +18,6 @@ describe('support/ratings-reviews page', () => {
 
     expect(wrapper.text()).toContain('RVD-5')
     expect(wrapper.text()).toContain('RVR-5')
-    expect(wrapper.text()).toContain('2 stars or less: 1')
     expect(wrapper.findAll('button').filter((item) => item.text() === 'Hide Comment')).toHaveLength(
       1,
     )

@@ -31,9 +31,8 @@ describe('DriverApplicationsPage', () => {
     expect(wrapper.text()).toContain('Brandon Lee')
     expect(wrapper.text()).toContain('brandon@example.test')
     expect(wrapper.text()).toContain('0 of 4 approved')
-    expect(wrapper.text()).toContain('4 of 4 uploaded · 4 pending')
+    expect(wrapper.text()).toContain('4 of 4 uploaded, 4 pending')
     expect(wrapper.text()).toContain('Needs Re-upload')
-    expect(wrapper.text()).toContain('Pending: 1')
 
     await wrapper.find('input').setValue('danilo')
     expect(wrapper.text()).not.toContain('Brandon Lee')

@@ -20,13 +20,8 @@ const rangeOptions = (Object.keys(REPORT_RANGE_LABELS) as ReportRange[]).map((va
 </script>
 
 <template>
-  <div
-    class="bg-white border border-neutral-200 p-4 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 rounded-xl shadow-card"
-  >
-    <div v-if="showRange" class="w-full sm:w-56">
-      <div class="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1">
-        Period
-      </div>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div v-if="showRange" class="w-full sm:w-52">
       <BaseSelect
         v-model="range"
         :full-width="true"
@@ -38,7 +33,7 @@ const rangeOptions = (Object.keys(REPORT_RANGE_LABELS) as ReportRange[]).map((va
 
     <button
       type="button"
-      class="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed self-start sm:self-auto"
+      class="h-8 px-3 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer press disabled:opacity-50 disabled:cursor-not-allowed"
       :disabled="!canExport"
       @click="emit('export')"
     >

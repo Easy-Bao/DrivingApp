@@ -72,7 +72,7 @@ describe('credits/driver credit history', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('95 credits')
-    expect(wrapper.text()).toContain('Can take bookings')
+    expect(wrapper.text()).not.toContain('Too low to take bookings')
     expect(wrapper.findAll('li')).toHaveLength(2)
     expect(wrapper.get('ul').attributes('tabindex')).toBe('0')
     expect(wrapper.text()).toContain('Trip 709')

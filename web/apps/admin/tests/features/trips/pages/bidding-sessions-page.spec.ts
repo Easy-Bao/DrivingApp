@@ -23,15 +23,15 @@ describe('BiddingPage', () => {
 
     expect(wrapper.text()).toContain('BID-67')
     expect(wrapper.text()).toContain('Clarisse Abella')
-    expect(wrapper.text()).toContain('Open: 1')
-    expect(wrapper.text()).toContain('Matched: 100%')
+    expect(wrapper.text()).toContain('Open')
     expect(wrapper.text()).toContain('Asked Danilo Mendoza')
     expect(wrapper.text()).not.toContain('Close Bid')
 
     const viewBtn = wrapper.findAll('button').find((b) => b.text() === 'View Offers')
     await viewBtn!.trigger('click')
     expect(wrapper.text()).toContain('Bid Session BID-67')
-    expect(wrapper.text()).toContain('Danilo Mendoza · ₱65.00')
+    expect(wrapper.text()).toContain('Danilo Mendoza')
+    expect(wrapper.text()).toContain('₱65.00')
     expect(wrapper.text()).toContain('4912-NC')
     expect(wrapper.text()).toContain('Near the blue gate')
   })
@@ -73,7 +73,7 @@ describe('BiddingPage', () => {
     const wrapper = mount(BiddingPage)
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Open: 0')
     expect(wrapper.text()).toContain('Expired')
+    expect(wrapper.text()).not.toContain('Closes in')
   })
 })
