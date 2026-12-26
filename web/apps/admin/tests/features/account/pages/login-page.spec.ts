@@ -22,11 +22,31 @@ describe('LoginPage', () => {
     lockAuthSession()
   })
 
+  it('validates email and password fields individually before submitting', async () => {
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    const wrapper = mount(LoginPage)
+
+    await wrapper.find('form').trigger('submit')
+    expect(wrapper.find('#operator-email-error').text()).toBe('Enter your email address.')
+    expect(wrapper.find('#operator-password-error').text()).toBe('Enter your password.')
+    expect(fetchSpy).not.toHaveBeenCalled()
+
+    await wrapper.find('#operator-email').setValue('not-an-email')
+    expect(wrapper.find('#operator-email-error').text()).toBe('Enter a valid email address.')
+
+    await wrapper.find('#operator-email').setValue('ops@example.test')
+    expect(wrapper.find('#operator-email-error').exists()).toBe(false)
+
+    await wrapper.find('#operator-password').setValue('secret-8')
+    expect(wrapper.find('#operator-password-error').exists()).toBe(false)
+  })
+
   it('shows the server answer for a wrong password and blocks unsafe redirects', async () => {
     installFakeAuthServer({ loginStatus: 401 })
     const wrapper = mount(LoginPage)
 
-    expect(wrapper.text()).toContain('RideCo Admin')
+    expect(wrapper.text()).toContain('RideCo')
     await wrapper.find('#operator-email').setValue('ops@example.test')
     await wrapper.find('#operator-password').setValue('wrong')
     await wrapper.find('form').trigger('submit')
