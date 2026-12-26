@@ -65,7 +65,7 @@ const {
   itemsPerPage,
   paginatedItems: paginatedSessions,
 } = useDataTable(filteredSessions, {
-  initialPageSize: 5,
+  initialPageSize: 10,
   resetDeps: [searchQuery, statusFilter],
 })
 

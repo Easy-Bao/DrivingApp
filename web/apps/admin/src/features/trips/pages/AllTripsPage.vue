@@ -80,7 +80,7 @@ const {
   toggleSort,
   getSortDirection,
 } = useDataTable(filteredTrips, {
-  initialPageSize: 8,
+  initialPageSize: 10,
   resetDeps: [searchQuery, filterStatus],
   sortAccessors: {
     passenger: (trip) => trip.rider,

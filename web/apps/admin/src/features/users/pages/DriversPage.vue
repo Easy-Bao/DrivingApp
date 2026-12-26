@@ -71,7 +71,7 @@ const hasActiveFilters = computed(() =>
 const { currentPage, itemsPerPage, paginatedItems, toggleSort, getSortDirection } = useDataTable(
   filteredDrivers,
   {
-    initialPageSize: 8,
+    initialPageSize: 10,
     resetDeps: [searchQuery, statusFilter],
     sortAccessors: {
       name: (driver) => driver.name,
