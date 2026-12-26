@@ -26,7 +26,7 @@ const ARCHITECTURE_NODES: DetailedArchitectureNode[] = [
     name: 'Core Dispatch',
     role: 'Domain & Persistence',
     protocol: 'PostgreSQL + PostGIS',
-    responsibility: 'Enforces trip state machines, fare floors, and wallet commission ledgers.',
+    responsibility: 'Enforces trip state machines, fare floors, and driver credit ledgers.',
   },
   {
     id: 'realtime',

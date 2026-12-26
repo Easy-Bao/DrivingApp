@@ -16,13 +16,6 @@ export interface StepSummary {
   description: string
 }
 
-export interface CommissionTierItem {
-  id: string
-  tierName: string
-  ratePercent: number
-  note: string
-}
-
 export const BENEFITS = [
   { title: 'Upfront fares', description: 'See the price before you book. No haggling.' },
   { title: 'Pick your driver', description: 'Compare nearby bids by price and arrival time.' },
@@ -75,23 +68,8 @@ export const HOW_IT_WORKS_STEPS: StepSummary[] = [
   },
 ]
 
-export const COMMISSION_TIERS: CommissionTierItem[] = [
-  {
-    id: 'standard',
-    tierName: 'Standard',
-    ratePercent: 15,
-    note: 'City Taxicle units',
-  },
-  {
-    id: 'pro',
-    tierName: 'Pro',
-    ratePercent: 12,
-    note: '4.85+ rating tier',
-  },
-  {
-    id: 'ebaobao',
-    tierName: 'e-BaoBao',
-    ratePercent: 10,
-    note: 'Electric tricycle units',
-  },
-]
+export const DRIVER_CREDITS = {
+  perBooking: 5,
+  packCredits: 100,
+  packPricePhp: 84,
+} as const

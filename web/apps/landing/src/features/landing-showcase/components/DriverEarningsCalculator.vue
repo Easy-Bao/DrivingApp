@@ -1,27 +1,23 @@
 <script setup lang="ts">
 import { motion } from 'motion-v'
 import { computed, ref } from 'vue'
-import { COMMISSION_TIERS } from '@/features/landing-showcase/data/landingContent'
+import { DRIVER_CREDITS } from '@/features/landing-showcase/data/landingContent'
 
 const EASE = [0.22, 1, 0.36, 1] as const
 
-const selectedTierId = ref<string>(COMMISSION_TIERS[0]?.id ?? 'standard')
 const dailyTrips = ref(18)
 const avgFarePhp = ref(60)
 const workingDaysPerWeek = ref(6)
 
-const activeTier = computed(() => {
-  return COMMISSION_TIERS.find((tier) => tier.id === selectedTierId.value) ?? COMMISSION_TIERS[0]
-})
-
 const grossDailyPhp = computed(() => dailyTrips.value * avgFarePhp.value)
 
-const commissionDeductionPhp = computed(() => {
-  const rate = activeTier.value?.ratePercent ?? 15
-  return Math.round((grossDailyPhp.value * rate) / 100)
-})
+const dailyCredits = computed(() => dailyTrips.value * DRIVER_CREDITS.perBooking)
 
-const netDailyPhp = computed(() => grossDailyPhp.value - commissionDeductionPhp.value)
+const creditCostPhp = computed(() =>
+  Math.round((dailyCredits.value * DRIVER_CREDITS.packPricePhp) / DRIVER_CREDITS.packCredits),
+)
+
+const netDailyPhp = computed(() => grossDailyPhp.value - creditCostPhp.value)
 const netWeeklyPhp = computed(() => netDailyPhp.value * workingDaysPerWeek.value)
 </script>
 
@@ -38,39 +34,12 @@ const netWeeklyPhp = computed(() => netDailyPhp.value * workingDaysPerWeek.value
         Earnings Estimate
       </h2>
       <span class="text-xs text-neutral-500">
-        {{ activeTier?.note }} · {{ activeTier?.ratePercent }}% platform fee
+        {{ DRIVER_CREDITS.packCredits }} credits for &#8369;{{ DRIVER_CREDITS.packPricePhp }}
       </span>
     </div>
 
     <div class="mt-6 grid gap-8 lg:grid-cols-12">
       <div class="space-y-6 lg:col-span-6">
-        <div class="grid grid-cols-3 gap-2.5">
-          <button
-            v-for="tier in COMMISSION_TIERS"
-            :key="tier.id"
-            type="button"
-            class="rounded-xl border p-3.5 text-left transition-all duration-150"
-            :class="
-              selectedTierId === tier.id
-                ? 'border-neutral-950 bg-neutral-50 text-neutral-950 ring-1 ring-neutral-950/10'
-                : 'border-neutral-200/85 bg-white text-neutral-500 hover:border-neutral-300 hover:bg-neutral-50/50 hover:text-neutral-950'
-            "
-            @click="selectedTierId = tier.id"
-          >
-            <span class="flex items-center justify-between gap-1">
-              <span class="text-xs font-bold">{{ tier.tierName }}</span>
-              <span
-                class="h-1.5 w-1.5 rounded-full transition-colors"
-                :class="selectedTierId === tier.id ? 'bg-neutral-950' : 'bg-transparent'"
-                aria-hidden="true"
-              />
-            </span>
-            <span class="mt-1 block text-base font-bold tabular-nums text-neutral-950">
-              {{ tier.ratePercent }}%
-            </span>
-          </button>
-        </div>
-
         <div class="space-y-5">
           <div>
             <div class="flex items-center justify-between text-xs font-medium text-neutral-600">
@@ -182,15 +151,15 @@ const netWeeklyPhp = computed(() => netDailyPhp.value * workingDaysPerWeek.value
 
         <dl class="relative mt-6 space-y-3 text-sm">
           <div class="flex items-center justify-between">
-            <dt class="text-neutral-400">Gross cash</dt>
+            <dt class="text-neutral-400">Cash fares you keep</dt>
             <dd class="font-semibold tabular-nums text-white">
               &#8369;{{ grossDailyPhp.toLocaleString() }}
             </dd>
           </div>
           <div class="flex items-center justify-between">
-            <dt class="text-neutral-400">Fee ({{ activeTier?.ratePercent }}%)</dt>
+            <dt class="text-neutral-400">Booking credits ({{ dailyCredits }})</dt>
             <dd class="font-semibold tabular-nums text-neutral-300">
-              -&#8369;{{ commissionDeductionPhp.toLocaleString() }}
+              -&#8369;{{ creditCostPhp.toLocaleString() }}
             </dd>
           </div>
         </dl>

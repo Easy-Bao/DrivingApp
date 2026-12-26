@@ -32,15 +32,15 @@ const EASE = [0.22, 1, 0.36, 1] as const
               Drive RideCo
             </h2>
             <p class="mt-3 text-sm leading-relaxed text-neutral-300 sm:text-base">
-              Keep 85%–90% of cash fares across Pagadian with prepaid wallet top-ups.
+              Keep every peso of your cash fares. Each booking you accept uses 5 prepaid credits.
             </p>
 
             <div
               class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-neutral-400"
             >
-              <span>QRPh top-ups from ₱50</span>
+              <span>100 credits for ₱84</span>
               <span class="h-1 w-1 rounded-full bg-neutral-700" aria-hidden="true" />
-              <span>10%–15% commission tiers</span>
+              <span>No commission on trips</span>
             </div>
           </div>
 

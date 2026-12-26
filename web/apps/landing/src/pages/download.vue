@@ -262,7 +262,7 @@ const prefilledRoute = computed(() => {
               </h2>
               <p class="mt-2.5 text-sm leading-relaxed text-neutral-500">
                 Receive nearby Pagadian passenger requests, send transparent bids, and track your
-                QRPh wallet balance in one view.
+                credit balance in one view.
               </p>
 
               <ul class="mt-6 space-y-2.5 text-sm text-neutral-700">
@@ -272,7 +272,7 @@ const prefilledRoute = computed(() => {
                 </li>
                 <li class="flex items-center gap-3">
                   <span class="h-px w-3 shrink-0 bg-neutral-300" aria-hidden="true" />
-                  10%–15% commission ledger per completed trip
+                  No commission on trips, only 5 credits per booking
                 </li>
                 <li class="flex items-center gap-3">
                   <span class="h-px w-3 shrink-0 bg-neutral-300" aria-hidden="true" />

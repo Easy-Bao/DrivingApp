@@ -9,7 +9,7 @@ const EASE = [0.22, 1, 0.36, 1] as const
 
 const DRIVER_STEPS = [
   { number: '01', title: 'Documents', detail: 'Submit LTO Pro, MTOP, OR/CR, and clearances.' },
-  { number: '02', title: 'Top Up', detail: 'Keep at least ₱50 loaded via QRPh anytime.' },
+  { number: '02', title: 'Top Up', detail: 'Buy 50 credits or more with a bank QR code.' },
   { number: '03', title: 'Drive', detail: 'Accept nearby bids and collect cash at drop-off.' },
 ]
 </script>
@@ -31,7 +31,7 @@ const DRIVER_STEPS = [
               Drive RideCo
             </h1>
             <p class="mt-3 max-w-lg text-base leading-relaxed text-neutral-500">
-              Keep 85%–90% of cash fares in Pagadian City with prepaid QRPh fees.
+              Keep every peso of your cash fares. Each booking you accept uses 5 prepaid credits.
             </p>
             <RouterLink
               :to="{ path: '/download', query: { role: 'driver' } }"
