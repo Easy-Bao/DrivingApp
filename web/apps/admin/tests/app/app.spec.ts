@@ -1,6 +1,7 @@
 import { nextTick, reactive } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { motion } from 'motion-v'
 import App from '@/App.vue'
 
 type NavigationGuard = (
@@ -47,13 +48,6 @@ vi.mock('@/app/layouts/ConsoleLayout.vue', () => ({
   default: { template: '<div data-test="console-layout"><slot /></div>' },
 }))
 
-const TransitionStub = {
-  name: 'Transition',
-  props: ['name', 'css', 'mode'],
-  template:
-    '<div data-test="route-transition" :data-name="name" :data-css="String(css)" :data-mode="mode ?? \'\'"><slot /></div>',
-}
-
 describe('App', () => {
   beforeEach(() => {
     registeredGuard = null
@@ -63,28 +57,21 @@ describe('App', () => {
   })
 
   it('registers navigation guard and applies slide transitions only between details and parent list', async () => {
-    const wrapper = mount(App, {
-      global: {
-        stubs: {
-          Transition: TransitionStub,
-        },
-      },
-    })
+    const wrapper = mount(App)
     expect(registeredGuard).toBeTypeOf('function')
     expect(wrapper.find('[data-test="console-layout"]').exists()).toBe(true)
 
-    const transitionEl = () => wrapper.find('[data-test="route-transition"]')
-    expect(transitionEl().attributes('data-name')).toBe('')
-    expect(transitionEl().attributes('data-css')).toBe('false')
+    const transitionMotion = () => wrapper.findComponent(motion.div)
+    expect(transitionMotion().attributes('data-direction')).toBe('0')
+    expect(transitionMotion().props('initial')).toBe(false)
 
     registeredGuard!(
       { path: '/users/riders', name: 'users-riders' },
       { path: '/users/drivers', name: 'users-drivers' },
     )
     await nextTick()
-    expect(transitionEl().attributes('data-name')).toBe('')
-    expect(transitionEl().attributes('data-css')).toBe('false')
-    expect(transitionEl().attributes('data-mode')).toBe('')
+    expect(transitionMotion().attributes('data-direction')).toBe('0')
+    expect(transitionMotion().props('initial')).toBe(false)
 
     registeredGuard!(
       {
@@ -96,9 +83,8 @@ describe('App', () => {
       { path: '/users/driver-applications', name: 'users-driver-applications' },
     )
     await nextTick()
-    expect(transitionEl().attributes('data-name')).toBe('slide-left')
-    expect(transitionEl().attributes('data-css')).toBe('true')
-    expect(transitionEl().attributes('data-mode')).toBe('out-in')
+    expect(transitionMotion().attributes('data-direction')).toBe('1')
+    expect(transitionMotion().props('initial')).toEqual({ opacity: 0, x: 12 })
 
     registeredGuard!(
       { path: '/users/driver-applications', name: 'users-driver-applications' },
@@ -110,9 +96,8 @@ describe('App', () => {
       },
     )
     await nextTick()
-    expect(transitionEl().attributes('data-name')).toBe('slide-right')
-    expect(transitionEl().attributes('data-css')).toBe('true')
-    expect(transitionEl().attributes('data-mode')).toBe('out-in')
+    expect(transitionMotion().attributes('data-direction')).toBe('-1')
+    expect(transitionMotion().props('initial')).toEqual({ opacity: 0, x: -12 })
 
     registeredGuard!(
       { path: '/users/riders', name: 'users-riders' },
@@ -124,9 +109,8 @@ describe('App', () => {
       },
     )
     await nextTick()
-    expect(transitionEl().attributes('data-name')).toBe('')
-    expect(transitionEl().attributes('data-css')).toBe('false')
-    expect(transitionEl().attributes('data-mode')).toBe('')
+    expect(transitionMotion().attributes('data-direction')).toBe('0')
+    expect(transitionMotion().props('initial')).toBe(false)
   })
 
   it('omits ConsoleLayout when route meta.hideChrome is true', () => {

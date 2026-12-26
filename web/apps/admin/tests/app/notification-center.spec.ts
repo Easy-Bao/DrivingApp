@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
+import { motion } from 'motion-v'
 import NotificationCenter from '@/app/layouts/NotificationCenter.vue'
 import { useAttentionQueue } from '@/app/navigation/use-attention-queue'
 import { useSosAlerts } from '@/features/trips'
@@ -18,7 +19,6 @@ function mountCenter() {
     global: {
       stubs: {
         Icon: { template: '<span />' },
-        Transition: { props: ['name'], template: '<slot />' },
       },
     },
   })
@@ -131,6 +131,82 @@ describe('NotificationCenter', () => {
     await toggleAll.trigger('click')
     expect(toggleAll.text()).toBe('Expand all')
     expect(wrapper.findAll('[data-test="notification-category-panel"]')).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('marks notifications read or unread individually and in bulk', async () => {
+    const wrapper = mountCenter()
+    await flushPromises()
+
+    await wrapper.find('[data-test="notification-trigger"]').trigger('click')
+    expect(wrapper.find('[data-test="notification-count"]').text()).toBe('3')
+
+    const markAllRead = wrapper.find('[data-test="notification-mark-all-read"]')
+    expect(markAllRead.exists()).toBe(true)
+    await markAllRead.trigger('click')
+
+    expect(wrapper.find('[data-test="notification-count"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('All read')
+    expect(wrapper.find('[data-test="notification-mark-all-read"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="notification-mark-all-unread"]').exists()).toBe(true)
+
+    const sosEntry = wrapper.find('[data-nav-id="sos-alerts"] [data-test="notification-entry"]')
+    expect(sosEntry.attributes('data-read')).toBe('true')
+    await sosEntry.find('[data-test="notification-entry-read-toggle"]').trigger('click')
+    expect(sosEntry.attributes('data-read')).toBe('false')
+    expect(wrapper.find('[data-test="notification-count"]').text()).toBe('1')
+    expect(wrapper.find('[data-test="notification-mark-all-read"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="notification-mark-all-unread"]').exists()).toBe(true)
+
+    await wrapper.find('[data-test="notification-mark-all-unread"]').trigger('click')
+    expect(wrapper.find('[data-test="notification-count"]').text()).toBe('3')
+    expect(wrapper.find('[data-test="notification-mark-all-unread"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('supports swipe-to-delete, delete button dismissal, and restoring deleted notifications', async () => {
+    const wrapper = mountCenter()
+    await flushPromises()
+
+    await wrapper.find('[data-test="notification-trigger"]').trigger('click')
+    const sosSwipe = wrapper
+      .findAllComponents(motion.div)
+      .find((candidate) => candidate.attributes('data-test') === 'notification-entry-swipe')
+    expect(sosSwipe).toBeDefined()
+
+    const onDragEnd = sosSwipe!.props('onDragEnd') as
+      | ((
+          event: PointerEvent,
+          info: { offset: { x: number; y: number }; velocity: { x: number; y: number } },
+        ) => void)
+      | undefined
+    expect(typeof onDragEnd).toBe('function')
+
+    // Small drag should not delete.
+    onDragEnd?.({} as PointerEvent, { offset: { x: -20, y: 0 }, velocity: { x: -10, y: 0 } })
+    await nextTick()
+    expect(wrapper.find('[data-nav-id="sos-alerts"]').exists()).toBe(true)
+
+    // Swipe past threshold deletes the notification.
+    onDragEnd?.({} as PointerEvent, { offset: { x: -96, y: 0 }, velocity: { x: -120, y: 0 } })
+    await nextTick()
+    expect(wrapper.find('[data-nav-id="sos-alerts"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="notification-count"]').text()).toBe('2')
+
+    // Delete via button on another category.
+    const topUpCategory = wrapper.find('[data-nav-id="credit-top-ups"]')
+    await topUpCategory.find('[data-test="notification-category-trigger"]').trigger('click')
+    await topUpCategory.find('[data-test="notification-entry-dismiss"]').trigger('click')
+    expect(wrapper.find('[data-nav-id="credit-top-ups"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="notification-count"]').text()).toBe('1')
+
+    // Restore brings deleted notifications back.
+    const restoreBtn = wrapper.find('[data-test="notification-restore-dismissed"]')
+    expect(restoreBtn.exists()).toBe(true)
+    await restoreBtn.trigger('click')
+    expect(wrapper.find('[data-nav-id="sos-alerts"]').exists()).toBe(true)
+    expect(wrapper.find('[data-nav-id="credit-top-ups"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="notification-count"]').text()).toBe('3')
     wrapper.unmount()
   })
 

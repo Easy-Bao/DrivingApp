@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { AnimatePresence, motion } from 'motion-v'
 
 withDefaults(
   defineProps<{
@@ -14,11 +15,16 @@ withDefaults(
 
 <template>
   <Teleport to="body">
-    <Transition name="toast">
-      <div
+    <AnimatePresence>
+      <motion.div
         v-if="message"
+        key="floating-toast"
         role="status"
         aria-live="polite"
+        :initial="{ opacity: 0, y: 20 }"
+        :animate="{ opacity: 1, y: 0 }"
+        :exit="{ opacity: 0, y: 16 }"
+        :transition="{ type: 'spring', stiffness: 460, damping: 32 }"
         class="fixed bottom-4 inset-x-0 z-[60] flex justify-center pointer-events-none"
       >
         <div
@@ -27,7 +33,7 @@ withDefaults(
           <Icon :icon="icon" class="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
           <span>{{ message }}</span>
         </div>
-      </div>
-    </Transition>
+      </motion.div>
+    </AnimatePresence>
   </Teleport>
 </template>

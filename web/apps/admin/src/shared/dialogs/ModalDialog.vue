@@ -22,8 +22,17 @@ function unlockBodyScroll() {
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  useId,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue'
 import { Icon } from '@iconify/vue'
+import { AnimatePresence, motion } from 'motion-v'
 import { useEscapeKey } from '@/shared/composables/use-escape-key'
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl'
@@ -62,9 +71,17 @@ const emit = defineEmits<{
 }>()
 
 const headingId = useId()
-const dialogPanelRef = ref<HTMLDivElement | null>(null)
+const dialogPanelRef = ref<HTMLDivElement | ComponentPublicInstance | null>(null)
 let isScrollLocked = false
 let previousFocusedElement: HTMLElement | null = null
+
+function getDialogPanelElement(): HTMLDivElement | null {
+  const target = dialogPanelRef.value
+  if (!target) return null
+  if (target instanceof HTMLDivElement) return target
+  const el = target.$el
+  return el instanceof HTMLDivElement ? el : null
+}
 
 const sizeClass = computed(() => {
   switch (props.size) {
@@ -94,7 +111,7 @@ function handleBackdropClick() {
 }
 
 function trapFocus(event: KeyboardEvent) {
-  const panel = dialogPanelRef.value
+  const panel = getDialogPanelElement()
   if (!panel) return
 
   const focusableElements = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
@@ -142,7 +159,7 @@ watch(
         isScrollLocked = true
       }
       await nextTick()
-      dialogPanelRef.value?.focus()
+      getDialogPanelElement()?.focus()
     } else {
       releaseDialogFocusAndScroll()
     }
@@ -159,19 +176,28 @@ useEscapeKey(() => props.open && props.dismissible, closeDialog)
 
 <template>
   <Teleport to="body">
-    <Transition name="dialog" :duration="{ enter: 280, leave: 180 }">
-      <div
+    <AnimatePresence>
+      <motion.div
         v-if="open"
+        key="modal-backdrop"
         role="dialog"
         aria-modal="true"
         :aria-labelledby="headingId"
+        :initial="{ opacity: 0 }"
+        :animate="{ opacity: 1 }"
+        :exit="{ opacity: 0 }"
+        :transition="{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }"
         class="dialog-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-neutral-950/60 p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         @click.self="handleBackdropClick"
       >
-        <div
+        <motion.div
           ref="dialogPanelRef"
           tabindex="-1"
           :class="sizeClass"
+          :initial="{ opacity: 0, y: 10, scale: 0.97 }"
+          :animate="{ opacity: 1, y: 0, scale: 1 }"
+          :exit="{ opacity: 0, scale: 0.98 }"
+          :transition="{ type: 'spring', stiffness: 480, damping: 36, mass: 0.75 }"
           class="dialog-panel w-full bg-white rounded-2xl ring-1 ring-neutral-950/5 shadow-overlay flex flex-col max-h-[90dvh] overflow-hidden focus:outline-none"
           @keydown.tab="trapFocus"
         >
@@ -216,8 +242,8 @@ useEscapeKey(() => props.open && props.dismissible, closeDialog)
           >
             <slot name="footer" />
           </div>
-        </div>
-      </div>
-    </Transition>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
   </Teleport>
 </template>

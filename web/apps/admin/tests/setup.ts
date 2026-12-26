@@ -2,6 +2,7 @@ import { defineComponent, h } from 'vue'
 import { config } from '@vue/test-utils'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { startSessionForTesting } from '@/core/auth/auth-session'
+import { resetNotificationStateForTesting } from '@/app/navigation/use-notification-state'
 import { resetSharedLiveResourcesForTesting } from '@/shared/composables/use-live-resource'
 
 const RouterLinkStub = defineComponent({
@@ -27,6 +28,7 @@ const RouterLinkStub = defineComponent({
 
 config.global.stubs = {
   Teleport: { template: '<div><slot /></div>' },
+  AnimatePresence: { inheritAttrs: false, template: '<slot />' },
   RouterLink: RouterLinkStub,
 }
 
@@ -64,6 +66,7 @@ beforeEach(() => {
     ),
   )
   window.sessionStorage.clear()
+  resetNotificationStateForTesting()
   startSessionForTesting()
   scrollToSpy.mockClear()
   anchorClickSpy.mockClear()

@@ -2,6 +2,7 @@
 import { computed, watch } from 'vue'
 import { useTimeoutFn } from '@vueuse/core'
 import { Icon } from '@iconify/vue'
+import { AnimatePresence, motion } from 'motion-v'
 
 export type ToastTone = 'info' | 'success' | 'warning' | 'error'
 
@@ -67,11 +68,16 @@ const iconName = computed(() => {
 
 <template>
   <Teleport to="body">
-    <Transition name="toast">
-      <div
+    <AnimatePresence>
+      <motion.div
         v-if="message"
+        key="toast-banner"
         :role="tone === 'error' ? 'alert' : 'status'"
         :aria-live="tone === 'error' ? 'assertive' : 'polite'"
+        :initial="{ opacity: 0, y: 20 }"
+        :animate="{ opacity: 1, y: 0 }"
+        :exit="{ opacity: 0, y: 16 }"
+        :transition="{ type: 'spring', stiffness: 460, damping: 32 }"
         class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] inset-x-4 sm:start-auto z-[60] sm:w-96 bg-neutral-900 text-white rounded-xl ring-1 ring-white/10 shadow-overlay ps-3.5 pe-2 py-2.5 text-xs font-medium flex items-center justify-between gap-3"
       >
         <div class="flex items-center gap-2.5 min-w-0">
@@ -91,7 +97,7 @@ const iconName = computed(() => {
         >
           <Icon icon="lucide:x" class="text-xs" aria-hidden="true" />
         </button>
-      </div>
-    </Transition>
+      </motion.div>
+    </AnimatePresence>
   </Teleport>
 </template>

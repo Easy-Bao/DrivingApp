@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
+import { AnimatePresence, MotionConfig, motion } from 'motion-v'
 import ConsoleLayout from '@/app/layouts/ConsoleLayout.vue'
 
 interface RouteTransitionTarget {
@@ -12,7 +13,7 @@ interface RouteTransitionTarget {
 
 const currentRoute = useRoute()
 const router = useRouter()
-const transitionName = ref<'slide-left' | 'slide-right' | ''>('')
+const transitionDirection = ref<-1 | 0 | 1>(0)
 
 function isDetailRoute(route: RouteTransitionTarget): boolean {
   return route.meta?.isDetail === true || Boolean(route.params?.id)
@@ -29,13 +30,27 @@ const unregisterTransitionGuard = router.beforeEach((to, from) => {
   const originPath = normalizeRoutePath(from.path)
 
   if (destinationIsDetail && !originIsDetail) {
-    transitionName.value = 'slide-left'
+    transitionDirection.value = 1
   } else if (!destinationIsDetail && originIsDetail && originPath.startsWith(destinationPath)) {
-    transitionName.value = 'slide-right'
+    transitionDirection.value = -1
   } else {
-    transitionName.value = ''
+    transitionDirection.value = 0
   }
 })
+
+const routeInitial = computed(() =>
+  transitionDirection.value === 0 ? false : { opacity: 0, x: transitionDirection.value * 12 },
+)
+const routeExit = computed(() =>
+  transitionDirection.value === 0
+    ? { opacity: 1 }
+    : { opacity: 0, x: transitionDirection.value * -12 },
+)
+const routeTransition = computed(() =>
+  transitionDirection.value === 0
+    ? { duration: 0 }
+    : { duration: 0.2, ease: [0.23, 1, 0.32, 1] as const },
+)
 
 onBeforeUnmount(() => {
   if (typeof unregisterTransitionGuard === 'function') {
@@ -45,18 +60,26 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <RouterView v-if="currentRoute.meta?.hideChrome === true" v-slot="{ Component, route }">
-    <component :is="Component" :key="route.path" />
-  </RouterView>
-  <ConsoleLayout v-else>
-    <RouterView v-slot="{ Component, route }">
-      <Transition
-        :name="transitionName"
-        :css="Boolean(transitionName)"
-        :mode="transitionName ? 'out-in' : undefined"
-      >
-        <component :is="Component" :key="route.path" />
-      </Transition>
+  <MotionConfig reduced-motion="user">
+    <RouterView v-if="currentRoute.meta?.hideChrome === true" v-slot="{ Component, route }">
+      <component :is="Component" :key="route.path" />
     </RouterView>
-  </ConsoleLayout>
+    <ConsoleLayout v-else>
+      <RouterView v-slot="{ Component, route }">
+        <AnimatePresence mode="wait">
+          <motion.div
+            :key="route.path"
+            data-test="route-transition"
+            :data-direction="String(transitionDirection)"
+            :initial="routeInitial"
+            :animate="{ opacity: 1, x: 0 }"
+            :exit="routeExit"
+            :transition="routeTransition"
+          >
+            <component :is="Component" />
+          </motion.div>
+        </AnimatePresence>
+      </RouterView>
+    </ConsoleLayout>
+  </MotionConfig>
 </template>

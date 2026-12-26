@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Icon } from '@iconify/vue'
+import { AnimatePresence, motion } from 'motion-v'
 import CommandPalette from '@/app/command/CommandPalette.vue'
 import { getCommandShortcutLabel } from '@/app/command/command-search'
 import NotificationCenter from '@/app/layouts/NotificationCenter.vue'
@@ -43,14 +44,19 @@ const breadcrumbs = computed(() =>
       Skip to main content
     </a>
 
-    <Transition name="fade">
-      <div
+    <AnimatePresence>
+      <motion.div
         v-if="mobileNavOpen"
+        key="mobile-nav-backdrop"
+        :initial="{ opacity: 0 }"
+        :animate="{ opacity: 1 }"
+        :exit="{ opacity: 0 }"
+        :transition="{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }"
         class="fixed inset-0 z-30 bg-neutral-950/40 lg:hidden"
         aria-hidden="true"
         @click="mobileNavOpen = false"
       />
-    </Transition>
+    </AnimatePresence>
 
     <Sidebar :mobile-open="mobileNavOpen" @close-mobile="mobileNavOpen = false" />
 

@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, useId } from 'vue'
 import { onClickOutside, useEventListener } from '@vueuse/core'
 import { Icon } from '@iconify/vue'
+import { AnimatePresence, motion } from 'motion-v'
 
 type RawOption<V extends string> = V | { label: string; value: V; disabled?: boolean }
 
@@ -242,15 +243,20 @@ const onTriggerKeydown = (event: KeyboardEvent) => {
   </button>
 
   <Teleport to="body">
-    <Transition name="popover">
-      <div
+    <AnimatePresence>
+      <motion.div
         v-if="isOpen"
         :id="listboxId"
+        key="select-listbox"
         ref="menuRef"
         role="listbox"
         :aria-label="ariaLabelledby ? undefined : ariaLabel"
         :aria-labelledby="ariaLabelledby || undefined"
         :style="menuStyle"
+        :initial="{ opacity: 0, scale: 0.97, y: -4 }"
+        :animate="{ opacity: 1, scale: 1, y: 0 }"
+        :exit="{ opacity: 0, scale: 0.97, y: -2 }"
+        :transition="{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }"
         class="fixed z-[100] bg-white rounded-xl ring-1 ring-neutral-950/8 shadow-raised p-1 max-h-64 overflow-y-auto"
       >
         <button
@@ -282,7 +288,7 @@ const onTriggerKeydown = (event: KeyboardEvent) => {
             aria-hidden="true"
           />
         </button>
-      </div>
-    </Transition>
+      </motion.div>
+    </AnimatePresence>
   </Teleport>
 </template>
