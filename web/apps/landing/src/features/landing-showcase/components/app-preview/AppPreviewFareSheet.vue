@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppPreviewRoute from '@/features/landing-showcase/components/app-preview/AppPreviewRoute.vue'
-import RollingFare from '@/features/landing-showcase/components/app-preview/RollingFare.vue'
-import { PREVIEW_TRIP, type PreviewBeatId } from '@/features/landing-showcase/data/appPreview'
+import {
+  PREVIEW_TRIP,
+  formatPreviewFare,
+  type PreviewBeatId,
+} from '@/features/landing-showcase/data/appPreview'
+import RollingNumber from '@/shared/components/RollingNumber.vue'
 
 const props = defineProps<{
   beat: PreviewBeatId
@@ -20,7 +24,10 @@ const passengers = computed(() => (props.beat === 'route' ? 1 : PREVIEW_TRIP.pas
     <div class="mt-4 flex items-center justify-between">
       <div>
         <p class="text-[0.8125rem] leading-4 text-neutral-500">Total fare</p>
-        <RollingFare :amount="PREVIEW_TRIP.farePerPassengerPhp * passengers" class="my-0.5" />
+        <RollingNumber
+          :value="formatPreviewFare(PREVIEW_TRIP.farePerPassengerPhp * passengers)"
+          class="my-0.5 text-[2rem] leading-none font-bold tracking-[-0.025em] text-neutral-950"
+        />
         <p class="text-[0.8125rem] leading-4 text-neutral-500">Pay your driver in cash</p>
       </div>
       <span class="rounded-xl bg-neutral-100 px-3.5 py-2 text-sm font-bold text-neutral-950">

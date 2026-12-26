@@ -1,6 +1,11 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import {
+  PRESET_CORRIDORS,
+  calculateFareEstimate,
+} from '@/features/fare-estimation/api/fare-estimation.api'
 import AppPreview from '@/features/landing-showcase/components/app-preview/AppPreview.vue'
+import { PREVIEW_TRIP } from '@/features/landing-showcase/data/appPreview'
 
 function buttonNamed(wrapper: ReturnType<typeof mount>, name: string) {
   const button = wrapper
@@ -16,7 +21,7 @@ describe('AppPreview', () => {
 
     expect(wrapper.text()).toContain('Total fare')
     expect(wrapper.text()).toContain('1 person')
-    expect(wrapper.find('[data-fare]').attributes('data-fare')).toBe('₱61.00')
+    expect(wrapper.find('[data-value]').attributes('data-value')).toBe('₱54.00')
     expect(buttonNamed(wrapper, 'Fare').attributes('aria-current')).toBe('step')
   })
 
@@ -43,8 +48,19 @@ describe('AppPreview', () => {
     await buttonNamed(wrapper, 'Fare').trigger('click')
 
     expect(wrapper.text()).toContain('2 people')
-    expect(wrapper.find('[data-fare]').attributes('data-fare')).toBe('₱122.00')
+    expect(wrapper.find('[data-value]').attributes('data-value')).toBe('₱108.00')
     expect(buttonNamed(wrapper, 'Play app preview').exists()).toBe(true)
+  })
+
+  it('shows the same fare as the fare estimate for that trip', async () => {
+    const trip = PRESET_CORRIDORS[0]!
+    const estimate = await calculateFareEstimate({
+      pickupLocation: trip.pickup,
+      destinationLocation: trip.destination,
+      rideTier: 'standard',
+    })
+
+    expect(PREVIEW_TRIP.farePerPassengerPhp * 100).toBe(estimate.estimatedFareCents)
   })
 
   it('keeps the drawn phone out of the reading order', () => {

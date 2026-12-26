@@ -72,7 +72,7 @@ export const PREVIEW_BEATS: readonly PreviewBeat[] = [
 export const PREVIEW_TRIP = {
   pickup: 'Agora Public Market',
   dropoff: 'Dao Capitol',
-  farePerPassengerPhp: 61,
+  farePerPassengerPhp: 54,
   passengers: 2,
 } as const
 

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { motion } from 'motion-v'
 import { FareEstimatorCard } from '@/features/fare-estimation'
+import RollingNumber from '@/shared/components/RollingNumber.vue'
 
 const EASE = [0.22, 1, 0.36, 1] as const
 
 const FARE_HIGHLIGHTS = [
-  'Flag-down starts at ₱25 across Poblacion',
-  'Built-in peak surge caps for uphill corridors',
-  'Exact cash fare agreed before pickup',
+  { text: 'Flag-down starts at', fare: '₱25', place: 'across Poblacion' },
+  { text: 'Built-in peak surge caps for uphill corridors' },
+  { text: 'Exact cash fare agreed before pickup' },
 ]
 </script>
 
@@ -34,9 +35,15 @@ const FARE_HIGHLIGHTS = [
         </p>
 
         <ul class="mt-8 space-y-2.5 border-t border-neutral-200/75 pt-6 text-sm text-neutral-600">
-          <li v-for="point in FARE_HIGHLIGHTS" :key="point" class="flex items-center gap-3">
+          <li v-for="point in FARE_HIGHLIGHTS" :key="point.text" class="flex items-center gap-3">
             <span class="h-px w-3 shrink-0 bg-neutral-300" aria-hidden="true" />
-            <span>{{ point }}</span>
+            <span>
+              {{ point.text }}
+              <template v-if="point.fare">
+                <RollingNumber :value="point.fare" rolls-in class="font-bold text-neutral-950" />
+                {{ point.place }}
+              </template>
+            </span>
           </li>
         </ul>
       </motion.div>

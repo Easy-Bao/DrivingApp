@@ -7,6 +7,7 @@ import {
   useFareEstimation,
 } from '@/features/fare-estimation/composables/useFareEstimation'
 import type { RideTier } from '@/features/fare-estimation/types'
+import RollingNumber from '@/shared/components/RollingNumber.vue'
 
 const TIER_ORDER: RideTier[] = ['standard', 'comfort', 'executive']
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -240,28 +241,28 @@ const formatPresetLabel = (label: string) => label.replace('->', '→')
             <span class="block text-[11px] font-semibold tracking-wide text-neutral-500 uppercase">
               Floor Fare
             </span>
-            <motion.span
-              :key="floorFarePhp"
-              :initial="{ opacity: 0, y: 4 }"
-              :animate="{ opacity: 1, y: 0 }"
-              :transition="{ duration: 0.22, ease: EASE }"
-              class="mt-0.5 block text-3xl font-bold tracking-tight tabular-nums text-neutral-950"
-            >
-              &#8369;{{ floorFarePhp }}
-            </motion.span>
+            <RollingNumber
+              :value="`₱${floorFarePhp}`"
+              rolls-in
+              class="mt-0.5 text-3xl leading-none font-bold tracking-tight text-neutral-950"
+            />
           </div>
 
           <div class="text-right">
             <span
               class="inline-flex items-center rounded-full border border-neutral-200/80 bg-white px-2.5 py-1 text-xs font-medium tabular-nums text-neutral-600"
             >
-              {{ estimate.estimatedDistanceKm.toFixed(1) }} km ·
-              {{ estimate.estimatedDurationMinutes }} min
+              <span>
+                <RollingNumber :value="estimate.estimatedDistanceKm.toFixed(1)" rolls-in /> km ·
+                <RollingNumber :value="String(estimate.estimatedDurationMinutes)" rolls-in /> min
+              </span>
             </span>
             <p class="mt-1.5 text-[11px] tabular-nums text-neutral-500">
-              Typical bids &#8369;{{ estimate.suggestedBidRangePhp.min }}–&#8369;{{
-                estimate.suggestedBidRangePhp.max
-              }}
+              Typical bids
+              <RollingNumber
+                :value="`₱${estimate.suggestedBidRangePhp.min}`"
+                rolls-in
+              />–<RollingNumber :value="`₱${estimate.suggestedBidRangePhp.max}`" rolls-in />
             </p>
           </div>
         </div>
