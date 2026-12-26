@@ -10,7 +10,6 @@
     "radiusMeters": 1000
   },
   "fareDiscountAmount": 400,
-  "platformCommissionBPS": 1500,
   "ratingPricingConfig": {
     "minimumRatingThreshold": 4.5,
     "highRatingBonusMultiplier": 1.05,

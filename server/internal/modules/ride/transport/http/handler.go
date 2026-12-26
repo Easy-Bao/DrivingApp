@@ -262,7 +262,7 @@ func (handler *Handler) CalculateFinal(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, rideErrorStatus(err), safeRideError(err))
 		return
 	}
-	snapshot, err := domain.NewSettlementSnapshot(fare, handler.service.PricingConfig().PlatformCommissionBPS)
+	snapshot, err := domain.NewSettlementSnapshot(fare, domain.TripCommissionBPS)
 	if err != nil {
 		response.Error(w, rideErrorStatus(err), safeRideError(err))
 		return

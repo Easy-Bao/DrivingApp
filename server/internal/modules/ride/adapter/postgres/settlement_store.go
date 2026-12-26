@@ -198,7 +198,7 @@ func (repository *RideRepository) ensureNativeRideSettlement(
 	if err != nil {
 		return databasepostgres.RideSettlement{}, domain.SettlementSnapshot{}, fmt.Errorf("find ride settlement: %w", err)
 	}
-	commissionBPS := repository.commissionBPS()
+	commissionBPS := domain.TripCommissionBPS
 	if settlementRecord.CommissionBps.Valid {
 		commissionBPS = int64(settlementRecord.CommissionBps.Int32)
 	}

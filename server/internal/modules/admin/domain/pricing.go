@@ -23,7 +23,6 @@ type PricingUpdate struct {
 	PerMinute        int64
 	AirportSurcharge int64
 	FareDiscount     int64
-	CommissionBPS    int64
 }
 
 const (
@@ -32,7 +31,6 @@ const (
 	MaxPerKilometer     int64   = 50_000
 	MaxPerMinute        int64   = 10_000
 	MaxAirportSurcharge int64   = 100_000
-	MaxCommissionBPS    int64   = 5_000
 )
 
 func (update PricingUpdate) Validate() error {
@@ -49,8 +47,6 @@ func (update PricingUpdate) Validate() error {
 		return PricingError{Message: "Airport surcharge must be between ₱0 and ₱1,000."}
 	case update.FareDiscount < 0 || update.FareDiscount >= update.BaseFare:
 		return PricingError{Message: "Discount must be at least ₱0 and below the base fare."}
-	case update.CommissionBPS < 0 || update.CommissionBPS > MaxCommissionBPS:
-		return PricingError{Message: "Commission must be between 0% and 50%."}
 	}
 	return nil
 }

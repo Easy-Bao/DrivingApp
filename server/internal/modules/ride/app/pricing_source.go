@@ -45,10 +45,6 @@ func (source *PricingSource) Current() PricingConfig {
 	return source.Snapshot().Config
 }
 
-func (source *PricingSource) CommissionBPS() int64 {
-	return source.Current().PlatformCommissionBPS
-}
-
 func (source *PricingSource) Refresh(ctx context.Context) error {
 	if source == nil || source.store == nil {
 		return nil

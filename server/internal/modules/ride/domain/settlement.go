@@ -2,6 +2,8 @@ package domain
 
 import "math"
 
+const TripCommissionBPS int64 = 0
+
 type SettlementSnapshot struct {
 	FareAmount         int64
 	CommissionBPS      int64

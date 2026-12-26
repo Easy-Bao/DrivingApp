@@ -11,7 +11,7 @@ import (
 )
 
 func TestNewRideRepositoryRejectsMissingPool(t *testing.T) {
-	if _, err := NewRideRepository(RideRepositoryConfig{PlatformCommissionBPS: 1500}); err == nil {
+	if _, err := NewRideRepository(RideRepositoryConfig{}); err == nil {
 		t.Fatal("expected missing PostgreSQL pool to be rejected")
 	}
 }
@@ -152,8 +152,8 @@ func TestFromPostgresDriverStatsMapsMetrics(t *testing.T) {
 func TestFromPostgresDriverEarningFallsBackToCreationTime(t *testing.T) {
 	createdAt := time.Date(2026, time.January, 2, 3, 4, 5, 0, time.FixedZone("PHT", 8*60*60))
 	entry, err := fromPostgresDriverEarning(databasepostgres.ListDriverEarningsRow{
-		CreatedAt:          pgtype.Timestamptz{Time: createdAt, Valid: true},
-		DriverPayoutAmount: 1_250,
+		CreatedAt:  pgtype.Timestamptz{Time: createdAt, Valid: true},
+		FareAmount: 1_250,
 	})
 	if err != nil {
 		t.Fatalf("fromPostgresDriverEarning() error = %v", err)

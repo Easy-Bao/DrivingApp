@@ -39,7 +39,7 @@ class const AppPrivacyPolicyPage({
       title: 'How it is used',
       body:
           'To match passengers with drivers, show routes and arrival times, '
-          'record fares and service fees, verify drivers, keep people safe, '
+          'record fares and credit top ups, verify drivers, keep people safe, '
           'handle reports, prevent fraud and abuse, send sign-in codes, and '
           'keep the apps working reliably.',
     ),

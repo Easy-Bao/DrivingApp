@@ -517,13 +517,6 @@ func (repository *UserRepository) DeleteAccount(ctx context.Context, expected do
 		}
 		switch expected.Role {
 		case domain.Driver:
-			balance, err := queries.DriverWalletBalance(ctx, userID)
-			if err != nil {
-				return fmt.Errorf("read driver wallet balance: %w", err)
-			}
-			if balance != 0 {
-				return domain.ErrWalletNotSettled
-			}
 			if err := queries.AnonymizeDriverProfile(ctx, userID); err != nil {
 				return fmt.Errorf("clear driver profile: %w", err)
 			}

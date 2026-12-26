@@ -184,7 +184,6 @@ func (repository *Store) AcceptOffer(
 		session,
 		profile,
 		offer,
-		repository.commissionBPS(),
 	)
 	if err != nil {
 		return dispatchapp.OfferAcceptance{}, err
@@ -284,7 +283,6 @@ func createAcceptedRideAndSettlement(
 	session databasepostgres.BidSession,
 	profile databasepostgres.LockOnlineDriverProfileForBiddingRow,
 	offer databasepostgres.BidOffer,
-	platformCommissionBPS int64,
 ) (databasepostgres.Ride, databasepostgres.RideSettlement, error) {
 	sessionValue, err := fromPostgresBidSession(session)
 	if err != nil {
@@ -319,7 +317,6 @@ func createAcceptedRideAndSettlement(
 			PlateNumber: profile.PlateNumber,
 			Rating:      profile.Rating,
 		},
-		platformCommissionBPS,
 	)
 	if err != nil {
 		return databasepostgres.Ride{}, databasepostgres.RideSettlement{}, err

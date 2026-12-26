@@ -165,8 +165,6 @@ func New(ctx context.Context, config Config) (*Application, error) {
 		ridepostgres.RideRepositoryConfig{
 			Pool:                       postgresPool,
 			Logger:                     applicationLogger,
-			PlatformCommissionBPS:      config.Pricing.PlatformCommissionBPS,
-			CommissionSource:           pricingSource.CommissionBPS,
 			OnlinePresenceMaxAge:       config.RideLifecycle.DriverLocationMaxAge,
 			AllowUnverifiedTestDrivers: config.AllowUnverifiedTestDrivers,
 		},
@@ -177,8 +175,6 @@ func New(ctx context.Context, config Config) (*Application, error) {
 	dispatchStore, err := dispatchpostgres.NewStore(dispatchpostgres.StoreConfig{
 		Pool:                       postgresPool,
 		Logger:                     applicationLogger,
-		PlatformCommissionBPS:      config.Pricing.PlatformCommissionBPS,
-		CommissionSource:           pricingSource.CommissionBPS,
 		OnlinePresenceMaxAge:       config.RideLifecycle.DriverLocationMaxAge,
 		AllowUnverifiedTestDrivers: config.AllowUnverifiedTestDrivers,
 	})

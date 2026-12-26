@@ -34,7 +34,6 @@ func (manager adminPricingManager) UpdatePricing(
 	next.PerMinuteAmount = update.PerMinute
 	next.AirportSurchargeAmount = update.AirportSurcharge
 	next.FareDiscountAmount = update.FareDiscount
-	next.PlatformCommissionBPS = update.CommissionBPS
 	if err := next.Validate(); err != nil {
 		return admindomain.PricingSettings{}, admindomain.PricingError{Message: "These prices are not valid: " + err.Error() + "."}
 	}
@@ -57,7 +56,6 @@ func adminPricingSettings(stored rideapplication.StoredPricing) admindomain.Pric
 		PerMinute:        config.PerMinuteAmount,
 		AirportSurcharge: config.AirportSurchargeAmount,
 		FareDiscount:     config.FareDiscountAmount,
-		CommissionBPS:    config.PlatformCommissionBPS,
 		AirportZone: admindomain.AirportZone{
 			Latitude:     config.AirportPickupZone.Latitude,
 			Longitude:    config.AirportPickupZone.Longitude,

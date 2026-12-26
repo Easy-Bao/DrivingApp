@@ -33,7 +33,7 @@ func (stub *pricingManagerStub) UpdatePricing(_ context.Context, update domain.P
 
 func TestPricingEndpoints(t *testing.T) {
 	stub := &pricingManagerStub{current: domain.PricingSettings{
-		PricingUpdate: domain.PricingUpdate{BaseFare: 2000, BaseDistanceKm: 1, PerKilometer: 300, FareDiscount: 400, CommissionBPS: 1500},
+		PricingUpdate: domain.PricingUpdate{BaseFare: 2000, BaseDistanceKm: 1, PerKilometer: 300, FareDiscount: 400},
 		RatingPricing: domain.RatingPricing{SurgeCap: 2.5},
 	}}
 	handler := NewHandler(Services{Pricing: adminapp.NewPricingService(stub, domain.OperationalSettings{
@@ -66,14 +66,13 @@ func TestPricingEndpoints(t *testing.T) {
 		t.Fatalf("get = %d %s", current.Code, current.Body.String())
 	}
 
-	valid := `{"base_fare":2500,"base_distance_km":1.5,"per_kilometer":350,"per_minute":0,"airport_surcharge":400,"fare_discount":500,"commission_bps":1200}`
+	valid := `{"base_fare":2500,"base_distance_km":1.5,"per_kilometer":350,"per_minute":0,"airport_surcharge":400,"fare_discount":500}`
 	for _, test := range []struct {
 		body   string
 		status int
 	}{
 		{strings.Replace(valid, `"base_fare":2500`, `"base_fare":0`, 1), http.StatusUnprocessableEntity},
 		{strings.Replace(valid, `"fare_discount":500`, `"fare_discount":2500`, 1), http.StatusUnprocessableEntity},
-		{strings.Replace(valid, `"commission_bps":1200`, `"commission_bps":6000`, 1), http.StatusUnprocessableEntity},
 		{strings.Replace(valid, `"base_distance_km":1.5`, `"base_distance_km":-1`, 1), http.StatusUnprocessableEntity},
 		{`{"base_fare":"cheap"}`, http.StatusBadRequest},
 		{valid, http.StatusOK},
@@ -82,7 +81,7 @@ func TestPricingEndpoints(t *testing.T) {
 			t.Fatalf("%s = %d %s, want %d", test.body, got.Code, got.Body.String(), test.status)
 		}
 	}
-	if stub.adminID != 9 || stub.current.CommissionBPS != 1200 || stub.current.BaseDistanceKm != 1.5 {
+	if stub.adminID != 9 || stub.current.BaseFare != 2500 || stub.current.BaseDistanceKm != 1.5 {
 		t.Fatalf("saved = %+v by %d", stub.current, stub.adminID)
 	}
 }

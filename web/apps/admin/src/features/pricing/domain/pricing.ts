@@ -7,7 +7,6 @@ export const PRICING_LIMITS = {
   maxPerKilometerCentavos: 50_000,
   maxPerMinuteCentavos: 10_000,
   maxAirportSurchargeCentavos: 100_000,
-  maxCommissionBps: 5_000,
 } as const
 
 export function toPricingSnapshot(payload: PricingPayload): PricingSnapshot {
@@ -20,7 +19,6 @@ export function toPricingSnapshot(payload: PricingPayload): PricingSnapshot {
       perMinuteCentavos: pricing.per_minute,
       airportSurchargeCentavos: pricing.airport_surcharge,
       discountCentavos: pricing.fare_discount,
-      commissionBps: pricing.commission_bps,
       airportZone: {
         latitude: pricing.airport_zone.latitude,
         longitude: pricing.airport_zone.longitude,
@@ -48,7 +46,6 @@ export function toFareForm(values: FareValues): FareForm {
     perMinutePhp: values.perMinuteCentavos / 100,
     airportSurchargePhp: values.airportSurchargeCentavos / 100,
     discountPhp: values.discountCentavos / 100,
-    commissionPercent: values.commissionBps / 100,
   }
 }
 
@@ -71,8 +68,6 @@ function buildFareValues(form: FareForm): FareValues {
     perMinuteCentavos: toCentavos(form.perMinutePhp),
     airportSurchargeCentavos: toCentavos(form.airportSurchargePhp),
     discountCentavos: toCentavos(form.discountPhp),
-    commissionBps:
-      form.commissionPercent === null ? Number.NaN : Math.round(form.commissionPercent * 100),
   }
 }
 
@@ -101,9 +96,6 @@ export function validateFareFields(form: FareForm): FareFieldErrors {
   ) {
     errors.discountPhp = 'Discount must be at least ₱0 and below the base fare.'
   }
-  if (!inRange(values.commissionBps, 0, PRICING_LIMITS.maxCommissionBps)) {
-    errors.commissionPercent = 'Commission must be between 0% and 50%.'
-  }
   return errors
 }
 
@@ -123,7 +115,6 @@ export function toPricingValuesPayload(values: FareValues): PricingValuesPayload
     per_minute: values.perMinuteCentavos,
     airport_surcharge: values.airportSurchargeCentavos,
     fare_discount: values.discountCentavos,
-    commission_bps: values.commissionBps,
   }
 }
 
@@ -134,8 +125,7 @@ export function sameFareValues(left: FareValues, right: FareValues): boolean {
     left.perKilometerCentavos === right.perKilometerCentavos &&
     left.perMinuteCentavos === right.perMinuteCentavos &&
     left.airportSurchargeCentavos === right.airportSurchargeCentavos &&
-    left.discountCentavos === right.discountCentavos &&
-    left.commissionBps === right.commissionBps
+    left.discountCentavos === right.discountCentavos
   )
 }
 
@@ -156,10 +146,6 @@ export function estimateFareCentavos(values: FareValues, trip: SampleTrip): numb
     (trip.airport ? values.airportSurchargeCentavos : 0) -
     (trip.discounted ? values.discountCentavos : 0)
   return Math.max(0, Math.trunc(total))
-}
-
-export function commissionCentavos(fareCentavos: number, commissionBps: number): number {
-  return Math.floor((fareCentavos * commissionBps) / 10_000)
 }
 
 export function formatDurationSeconds(seconds: number): string {

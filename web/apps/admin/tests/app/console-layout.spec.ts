@@ -53,7 +53,7 @@ describe('ConsoleLayout', () => {
     const configWrapper = mountLayout()
     const configNav = configWrapper.find('nav[aria-label="Breadcrumb"]')
     expect(configNav.text()).toContain('Pricing')
-    expect(configNav.find('[aria-current="page"]').text()).toBe('Fares & Commission')
+    expect(configNav.find('[aria-current="page"]').text()).toBe('Fares')
   })
 
   it('nests detail record breadcrumbs under their clickable parent collection', () => {

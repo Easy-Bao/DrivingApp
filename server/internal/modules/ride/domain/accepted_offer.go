@@ -10,7 +10,6 @@ type DriverAssignmentSnapshot struct {
 func NewAcceptedRide(
 	ride Ride,
 	driver DriverAssignmentSnapshot,
-	commissionBPS int64,
 ) (Ride, error) {
 	if ride.PassengerID <= 0 || ride.DriverID == nil || *ride.DriverID <= 0 || ride.FareAmount <= 0 {
 		return Ride{}, ErrInvalidTrip
@@ -18,7 +17,7 @@ func NewAcceptedRide(
 
 	settlement, err := NewSettlementSnapshot(
 		ride.FareAmount,
-		commissionBPS,
+		TripCommissionBPS,
 	)
 	if err != nil {
 		return Ride{}, err

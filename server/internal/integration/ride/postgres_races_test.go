@@ -784,17 +784,15 @@ func newPostgresRideFixture(t *testing.T) *postgresRideFixture {
 		t.Fatalf("ping isolated ride schema: %v", err)
 	}
 	store, err := ridepostgres.NewRideRepository(ridepostgres.RideRepositoryConfig{
-		Pool:                  pool,
-		PlatformCommissionBPS: 1500,
-		OnlinePresenceMaxAge:  time.Minute,
+		Pool:                 pool,
+		OnlinePresenceMaxAge: time.Minute,
 	})
 	if err != nil {
 		t.Fatalf("create ride persistence adapter: %v", err)
 	}
 	dispatchStore, err := dispatchpostgres.NewStore(dispatchpostgres.StoreConfig{
-		Pool:                  pool,
-		PlatformCommissionBPS: 1500,
-		OnlinePresenceMaxAge:  time.Minute,
+		Pool:                 pool,
+		OnlinePresenceMaxAge: time.Minute,
 	})
 	if err != nil {
 		t.Fatalf("create dispatch persistence adapter: %v", err)

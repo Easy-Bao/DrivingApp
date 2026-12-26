@@ -29,7 +29,7 @@ SELECT
     COUNT(*) FILTER (
         WHERE r.status IN ('requested', 'assigned', 'accepted', 'arrived', 'in_transit')
     )::bigint AS active_trips,
-    COALESCE(SUM(settlement.driver_payout_amount) FILTER (WHERE r.status = 'completed'), 0)::bigint
+    COALESCE(SUM(r.fare_amount) FILTER (WHERE r.status = 'completed'), 0)::bigint
         AS total_earnings_amount,
     COUNT(*) FILTER (
         WHERE r.status = 'completed'
@@ -42,7 +42,7 @@ SELECT
               )
           )
     )::bigint AS today_completed_trips,
-    COALESCE(SUM(settlement.driver_payout_amount) FILTER (
+    COALESCE(SUM(r.fare_amount) FILTER (
         WHERE r.status = 'completed'
           AND (
               (r.completed_at >= $1 AND r.completed_at < $2)
@@ -90,7 +90,6 @@ SELECT
     )::bigint AS admin_override_cancellation_count
 FROM rating_stats
 LEFT JOIN rides AS r ON r.driver_id = $3::int
-LEFT JOIN ride_settlements AS settlement ON settlement.ride_id = r.id
 GROUP BY rating_stats.average_rating,
     rating_stats.one_star_count,
     rating_stats.two_star_count,
@@ -193,9 +192,8 @@ func (q *Queries) GetPassengerActivitySummary(ctx context.Context, arg GetPassen
 
 const listDriverEarnings = `-- name: ListDriverEarnings :many
 SELECT ride.created_at, ride.completed_at,
-    COALESCE(settlement.driver_payout_amount, 0)::bigint AS driver_payout_amount
+    ride.fare_amount
 FROM rides AS ride
-LEFT JOIN ride_settlements AS settlement ON settlement.ride_id = ride.id
 WHERE ride.driver_id = $1
   AND ride.status = 'completed'
   AND (
@@ -219,9 +217,9 @@ type ListDriverEarningsParams struct {
 }
 
 type ListDriverEarningsRow struct {
-	CreatedAt          pgtype.Timestamptz `db:"created_at"`
-	CompletedAt        pgtype.Timestamptz `db:"completed_at"`
-	DriverPayoutAmount int64              `db:"driver_payout_amount"`
+	CreatedAt   pgtype.Timestamptz `db:"created_at"`
+	CompletedAt pgtype.Timestamptz `db:"completed_at"`
+	FareAmount  int64              `db:"fare_amount"`
 }
 
 func (q *Queries) ListDriverEarnings(ctx context.Context, arg ListDriverEarningsParams) ([]ListDriverEarningsRow, error) {
@@ -233,7 +231,7 @@ func (q *Queries) ListDriverEarnings(ctx context.Context, arg ListDriverEarnings
 	items := []ListDriverEarningsRow{}
 	for rows.Next() {
 		var i ListDriverEarningsRow
-		if err := rows.Scan(&i.CreatedAt, &i.CompletedAt, &i.DriverPayoutAmount); err != nil {
+		if err := rows.Scan(&i.CreatedAt, &i.CompletedAt, &i.FareAmount); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

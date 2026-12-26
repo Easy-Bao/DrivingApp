@@ -18,11 +18,6 @@ SELECT (
     )
 )::boolean AS busy;
 
--- name: DriverWalletBalance :one
-SELECT COALESCE((
-    SELECT balance FROM driver_wallet_accounts WHERE driver_id = $1
-), 0)::bigint AS balance;
-
 -- name: PassengerAvatarStorageKey :one
 SELECT COALESCE((
     SELECT avatar_storage_key FROM passenger_profiles WHERE user_id = $1

@@ -38,7 +38,6 @@ type PricingConfig struct {
 	AirportSurchargeAmount int64               `json:"airportSurchargeAmount"`
 	AirportPickupZone      PickupZone          `json:"airportPickupZone"`
 	FareDiscountAmount     int64               `json:"fareDiscountAmount"`
-	PlatformCommissionBPS  int64               `json:"platformCommissionBPS"`
 	RatingPricingConfig    RatingPricingConfig `json:"ratingPricingConfig"`
 }
 
@@ -84,9 +83,6 @@ func (config PricingConfig) Validate() error {
 	}
 	if config.FareDiscountAmount < 0 || config.FareDiscountAmount >= config.BaseFareAmount {
 		return fmt.Errorf("fare discount must be at least zero and below the base fare")
-	}
-	if config.PlatformCommissionBPS < 0 || config.PlatformCommissionBPS > 10000 {
-		return fmt.Errorf("platform commission must be between 0 and 10000 basis points")
 	}
 
 	rating := config.RatingPricingConfig
@@ -174,7 +170,6 @@ func (config PricingConfig) FareConfigsJSON() map[string]any {
 	service["per_minute_amount"] = config.PerMinuteAmount
 	service["airport_surcharge_amount"] = config.AirportSurchargeAmount
 	service["fare_discount_amount"] = config.FareDiscountAmount
-	service["platform_commission_bps"] = config.PlatformCommissionBPS
 	service["rating_pricing_config"] = config.RatingPricingConfig
 	return service
 }

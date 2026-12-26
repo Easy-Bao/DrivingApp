@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  commissionCentavos,
   estimateFareCentavos,
   formatDurationSeconds,
   parseFareForm,
@@ -17,7 +16,6 @@ describe('features/pricing', () => {
     expect(snapshot.pricing).toMatchObject({
       baseFareCentavos: 2000,
       perKilometerCentavos: 300,
-      commissionBps: 1500,
       customized: false,
       updatedAt: '',
     })
@@ -27,10 +25,10 @@ describe('features/pricing', () => {
     })
   })
 
-  it('round-trips the form in pesos and percent', () => {
+  it('round-trips the form in pesos', () => {
     const form = toFareForm(snapshot.pricing)
-    expect(form).toMatchObject({ baseFarePhp: 20, perKilometerPhp: 3, commissionPercent: 15 })
-    const parsed = parseFareForm({ ...form, baseFarePhp: 25.5, commissionPercent: 12.5 })
+    expect(form).toMatchObject({ baseFarePhp: 20, perKilometerPhp: 3 })
+    const parsed = parseFareForm({ ...form, baseFarePhp: 25.5 })
     expect(parsed.ok).toBe(true)
     if (!parsed.ok) return
     expect(toPricingValuesPayload(parsed.values)).toEqual({
@@ -40,7 +38,6 @@ describe('features/pricing', () => {
       per_minute: 0,
       airport_surcharge: 400,
       fare_discount: 400,
-      commission_bps: 1250,
     })
   })
 
@@ -54,7 +51,6 @@ describe('features/pricing', () => {
       { ...form, perMinutePhp: 101 },
       { ...form, airportSurchargePhp: 1001 },
       { ...form, discountPhp: 20 },
-      { ...form, commissionPercent: 51 },
     ].map((candidate) => parseFareForm(candidate))
     expect(errors.every((result) => !result.ok)).toBe(true)
   })
@@ -72,7 +68,6 @@ describe('features/pricing', () => {
         discounted: true,
       }),
     ).toBe(2000)
-    expect(commissionCentavos(2600, 1500)).toBe(390)
     expect(formatDurationSeconds(90)).toBe('90 seconds')
     expect(formatDurationSeconds(300)).toBe('5 minutes')
   })

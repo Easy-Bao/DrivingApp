@@ -70,10 +70,9 @@ func TestPricingServiceOperationalAndSettings(t *testing.T) {
 			ReportingTimezone:    "Asia/Manila",
 		}
 		stored := domain.PricingSettings{
-			BaseFare:      5000,
-			PerKilometer:  1500,
-			CommissionBPS: 1000,
-			Customized:    true,
+			BaseFare:     5000,
+			PerKilometer: 1500,
+			Customized:   true,
 		}
 		service := adminapp.NewPricingService(&stubPricingManager{settings: stored}, operational)
 
@@ -110,7 +109,6 @@ func TestPricingServiceUpdate(t *testing.T) {
 		PerMinute:        200,
 		AirportSurcharge: 1000,
 		FareDiscount:     500,
-		CommissionBPS:    1200,
 	}
 
 	t.Run("nil service or nil manager returns ErrPricingUnavailable", func(t *testing.T) {
@@ -135,7 +133,6 @@ func TestPricingServiceUpdate(t *testing.T) {
 			{name: "zero base fare", mutate: func(u *domain.PricingUpdate) { u.BaseFare = 0 }},
 			{name: "discount equals base fare", mutate: func(u *domain.PricingUpdate) { u.FareDiscount = u.BaseFare }},
 			{name: "NaN distance", mutate: func(u *domain.PricingUpdate) { u.BaseDistanceKm = math.NaN() }},
-			{name: "excess commission", mutate: func(u *domain.PricingUpdate) { u.CommissionBPS = domain.MaxCommissionBPS + 1 }},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {

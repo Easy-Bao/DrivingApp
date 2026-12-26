@@ -18,8 +18,9 @@ const driverHelpTopics = <AppHelpTopic>[
   (
     question: 'How do I get paid?',
     answer:
-        'Collect the agreed fare in cash at the end of the trip and record it '
-        'in the app. The service fee for each trip is shown in your wallet.',
+        'Collect the agreed fare in cash at the end of the trip and keep all '
+        'of it. Each booking you accept uses credits, which you can top up '
+        'from Credits.',
   ),
   (
     question: 'Why are my documents still pending?',
@@ -38,6 +39,6 @@ const driverHelpTopics = <AppHelpTopic>[
     question: 'How do I change my password or delete my account?',
     answer:
         'Open Account and choose Change password or Delete account. Finish '
-        'any trip in progress and settle your wallet before deleting.',
+        'any trip in progress before deleting.',
   ),
 ];

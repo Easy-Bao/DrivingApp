@@ -18,7 +18,6 @@ func TestNewAcceptedRideSnapshotsAssignmentAndSettlement(t *testing.T) {
 			DurationMinutes: 16,
 		},
 		DriverAssignmentSnapshot{Name: "Ada", VehicleType: "sedan", PlateNumber: "ABC 123", Rating: 4.8},
-		1500,
 	)
 	if err != nil {
 		t.Fatalf("NewAcceptedRide() error = %v", err)
@@ -26,7 +25,7 @@ func TestNewAcceptedRideSnapshotsAssignmentAndSettlement(t *testing.T) {
 	if ride.Status != "accepted" || ride.PassengerID != 7 || ride.DriverID == nil || *ride.DriverID != driverID {
 		t.Fatalf("accepted ride identity = %+v", ride)
 	}
-	if ride.FareAmount != 5200 || ride.CommissionAmount != 780 || ride.DriverPayoutAmount != 4420 {
+	if ride.FareAmount != 5200 || ride.CommissionAmount != 0 || ride.DriverPayoutAmount != 5200 {
 		t.Fatalf("accepted ride settlement = %+v", ride)
 	}
 	if ride.DriverName != "Ada" || ride.VehicleType != "sedan" || ride.PlateNumber != "ABC 123" || ride.DriverRating != 4.8 {
@@ -35,7 +34,7 @@ func TestNewAcceptedRideSnapshotsAssignmentAndSettlement(t *testing.T) {
 }
 
 func TestNewAcceptedRideRejectsIncompleteRide(t *testing.T) {
-	_, err := NewAcceptedRide(Ride{PassengerID: 7, FareAmount: 1000}, DriverAssignmentSnapshot{}, 1500)
+	_, err := NewAcceptedRide(Ride{PassengerID: 7, FareAmount: 1000}, DriverAssignmentSnapshot{})
 	if !errors.Is(err, ErrInvalidTrip) {
 		t.Fatalf("NewAcceptedRide() error = %v, want %v", err, ErrInvalidTrip)
 	}

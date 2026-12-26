@@ -17,7 +17,6 @@ type pricingRequest struct {
 	PerMinute        int64   `json:"per_minute"`
 	AirportSurcharge int64   `json:"airport_surcharge"`
 	FareDiscount     int64   `json:"fare_discount"`
-	CommissionBPS    int64   `json:"commission_bps"`
 }
 
 type airportZoneResponse struct {
@@ -40,7 +39,6 @@ type pricingSectionResponse struct {
 	PerMinute        int64                 `json:"per_minute"`
 	AirportSurcharge int64                 `json:"airport_surcharge"`
 	FareDiscount     int64                 `json:"fare_discount"`
-	CommissionBPS    int64                 `json:"commission_bps"`
 	AirportZone      airportZoneResponse   `json:"airport_zone"`
 	RatingPricing    ratingPricingResponse `json:"rating_pricing"`
 	Customized       bool                  `json:"customized"`
@@ -70,7 +68,6 @@ func newPricingBody(pricing domain.PricingSettings, operational domain.Operation
 			PerMinute:        pricing.PerMinute,
 			AirportSurcharge: pricing.AirportSurcharge,
 			FareDiscount:     pricing.FareDiscount,
-			CommissionBPS:    pricing.CommissionBPS,
 			AirportZone: airportZoneResponse{
 				Latitude:     pricing.AirportZone.Latitude,
 				Longitude:    pricing.AirportZone.Longitude,
@@ -138,7 +135,6 @@ func (handler *Handler) UpdatePricing(w http.ResponseWriter, r *http.Request) {
 		PerMinute:        payload.PerMinute,
 		AirportSurcharge: payload.AirportSurcharge,
 		FareDiscount:     payload.FareDiscount,
-		CommissionBPS:    payload.CommissionBPS,
 	}, adminID)
 	if err != nil {
 		writePricingError(w, err)

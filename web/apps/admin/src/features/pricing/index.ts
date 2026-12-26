@@ -8,7 +8,6 @@ export type {
 export type { PricingPayload, PricingValuesPayload } from '@/features/pricing/data/pricing-api'
 
 export {
-  commissionCentavos,
   estimateFareCentavos,
   formatDurationSeconds,
   parseFareForm,

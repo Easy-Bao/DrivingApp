@@ -90,7 +90,7 @@ func (repository *RideRepository) AcceptRide(ctx context.Context, rideID, driver
 	}
 	settlement, err := domain.NewSettlementSnapshot(
 		trip.FareAmount,
-		repository.commissionBPS(),
+		domain.TripCommissionBPS,
 	)
 	if err != nil {
 		return domain.Ride{}, err

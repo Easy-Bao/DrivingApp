@@ -47,8 +47,6 @@ func writeDeleteAccountError(writer http.ResponseWriter, request *http.Request, 
 		response.Error(writer, http.StatusUnprocessableEntity, "Your password is incorrect.")
 	case errors.Is(err, domain.ErrAccountBusy):
 		writeDeletionBlocked(writer, "account_busy", "Finish or cancel your current ride or request first.")
-	case errors.Is(err, domain.ErrWalletNotSettled):
-		writeDeletionBlocked(writer, "wallet_not_settled", "Settle your wallet balance first.")
 	case errors.Is(err, domain.ErrAccountSuspended):
 		response.Error(writer, http.StatusForbidden, "Your account has been suspended.")
 	case errors.Is(err, domain.ErrRefreshSessionUnavailable):

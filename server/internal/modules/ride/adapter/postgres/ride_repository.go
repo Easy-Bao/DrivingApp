@@ -23,8 +23,6 @@ type RideRepository struct {
 	pool                       *pgxpool.Pool
 	queries                    *databasepostgres.Queries
 	logger                     *slog.Logger
-	platformCommissionBPS      int64
-	commissionSource           func() int64
 	onlinePresenceMaxAge       time.Duration
 	allowUnverifiedTestDrivers bool
 }
@@ -32,8 +30,6 @@ type RideRepository struct {
 type RideRepositoryConfig struct {
 	Pool                       *pgxpool.Pool
 	Logger                     *slog.Logger
-	PlatformCommissionBPS      int64
-	CommissionSource           func() int64
 	OnlinePresenceMaxAge       time.Duration
 	AllowUnverifiedTestDrivers bool
 }
@@ -62,18 +58,9 @@ func NewRideRepository(config RideRepositoryConfig) (*RideRepository, error) {
 		pool:                       config.Pool,
 		queries:                    databasepostgres.New(config.Pool),
 		logger:                     logger,
-		platformCommissionBPS:      config.PlatformCommissionBPS,
-		commissionSource:           config.CommissionSource,
 		onlinePresenceMaxAge:       onlinePresenceMaxAge,
 		allowUnverifiedTestDrivers: config.AllowUnverifiedTestDrivers,
 	}, nil
-}
-
-func (repository *RideRepository) commissionBPS() int64 {
-	if repository.commissionSource != nil {
-		return repository.commissionSource()
-	}
-	return repository.platformCommissionBPS
 }
 
 func (repository *RideRepository) onlinePresenceCutoff() pgtype.Timestamptz {

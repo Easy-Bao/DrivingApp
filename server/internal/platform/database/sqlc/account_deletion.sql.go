@@ -80,19 +80,6 @@ func (q *Queries) DeleteUserNotifications(ctx context.Context, userID int32) err
 	return err
 }
 
-const driverWalletBalance = `-- name: DriverWalletBalance :one
-SELECT COALESCE((
-    SELECT balance FROM driver_wallet_accounts WHERE driver_id = $1
-), 0)::bigint AS balance
-`
-
-func (q *Queries) DriverWalletBalance(ctx context.Context, driverID int32) (int64, error) {
-	row := q.db.QueryRow(ctx, driverWalletBalance, driverID)
-	var balance int64
-	err := row.Scan(&balance)
-	return balance, err
-}
-
 const passengerAvatarStorageKey = `-- name: PassengerAvatarStorageKey :one
 SELECT COALESCE((
     SELECT avatar_storage_key FROM passenger_profiles WHERE user_id = $1

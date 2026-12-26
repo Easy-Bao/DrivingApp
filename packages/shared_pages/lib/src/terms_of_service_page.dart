@@ -31,9 +31,9 @@ class const AppTermsOfServicePage({
       title: 'Fares and cash payment',
       body:
           'The fare agreed in the app is the fare for that trip. Passengers pay '
-          'the driver that amount in cash at the end of the ride, and drivers '
-          'record the payment in the app. Drivers pay the service fee shown in '
-          'their wallet and must keep it settled.',
+          'the driver that amount in cash at the end of the ride, and the '
+          'driver keeps all of it. Drivers buy credits in the app, and each '
+          'booking they accept uses some of those credits.',
     ),
     (
       title: 'Cancellations and no-shows',

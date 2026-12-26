@@ -53,12 +53,11 @@ func TestFareConfigReadsRevalidate(t *testing.T) {
 	}
 }
 
-func TestCalculateFinalUsesServerConfiguredCommission(t *testing.T) {
+func TestCalculateFinalGivesTheDriverTheFullFare(t *testing.T) {
 	pricingConfig := application.PricingConfig{
-		BaseFareAmount:        2500,
-		PerKilometerAmount:    100,
-		PerMinuteAmount:       50,
-		PlatformCommissionBPS: 1500,
+		BaseFareAmount:     2500,
+		PerKilometerAmount: 100,
+		PerMinuteAmount:    50,
 	}
 	service := application.NewService(application.Dependencies{
 		PricingConfig: pricingConfig,
@@ -78,8 +77,8 @@ func TestCalculateFinalUsesServerConfiguredCommission(t *testing.T) {
 			payload:    `{"distance_km": 10, "duration_minutes": 20}`,
 			wantCode:   http.StatusOK,
 			wantFare:   4500,
-			wantComm:   675,
-			wantPayout: 3825,
+			wantComm:   0,
+			wantPayout: 4500,
 		},
 		{
 			name:     "client supplied commission bps is rejected as unknown field",
@@ -130,10 +129,9 @@ func TestCalculateFinalUsesServerConfiguredCommission(t *testing.T) {
 
 func TestCalculateFinalEnforcesDriverOrAdminRole(t *testing.T) {
 	pricingConfig := application.PricingConfig{
-		BaseFareAmount:        2500,
-		PerKilometerAmount:    100,
-		PerMinuteAmount:       50,
-		PlatformCommissionBPS: 1500,
+		BaseFareAmount:     2500,
+		PerKilometerAmount: 100,
+		PerMinuteAmount:    50,
 	}
 	service := application.NewService(application.Dependencies{
 		PricingConfig: pricingConfig,

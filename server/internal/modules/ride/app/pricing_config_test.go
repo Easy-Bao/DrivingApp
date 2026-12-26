@@ -18,8 +18,7 @@ func matrixPricingConfig() PricingConfig {
 			Longitude:    123.4596,
 			RadiusMeters: 1000,
 		},
-		FareDiscountAmount:    400,
-		PlatformCommissionBPS: 1500,
+		FareDiscountAmount: 400,
 		RatingPricingConfig: RatingPricingConfig{
 			MinimumRatingThreshold:          4.5,
 			HighRatingBonusMultiplier:       1.05,
@@ -144,13 +143,12 @@ func TestPricingConfigAppliesDeclaredDiscountAfterSurcharge(t *testing.T) {
 
 func TestPricingConfigRejectsInvalidValues(t *testing.T) {
 	cases := map[string]func(*PricingConfig){
-		"zero base fare":               func(config *PricingConfig) { config.BaseFareAmount = 0 },
-		"negative base distance":       func(config *PricingConfig) { config.BaseDistanceKm = -1 },
-		"discount equal to base fare":  func(config *PricingConfig) { config.FareDiscountAmount = config.BaseFareAmount },
-		"negative airport surcharge":   func(config *PricingConfig) { config.AirportSurchargeAmount = -1 },
-		"airport zone without radius":  func(config *PricingConfig) { config.AirportPickupZone.RadiusMeters = 0 },
-		"airport zone out of range":    func(config *PricingConfig) { config.AirportPickupZone.Latitude = 91 },
-		"commission above one hundred": func(config *PricingConfig) { config.PlatformCommissionBPS = 10001 },
+		"zero base fare":              func(config *PricingConfig) { config.BaseFareAmount = 0 },
+		"negative base distance":      func(config *PricingConfig) { config.BaseDistanceKm = -1 },
+		"discount equal to base fare": func(config *PricingConfig) { config.FareDiscountAmount = config.BaseFareAmount },
+		"negative airport surcharge":  func(config *PricingConfig) { config.AirportSurchargeAmount = -1 },
+		"airport zone without radius": func(config *PricingConfig) { config.AirportPickupZone.RadiusMeters = 0 },
+		"airport zone out of range":   func(config *PricingConfig) { config.AirportPickupZone.Latitude = 91 },
 	}
 	for name, mutate := range cases {
 		config := matrixPricingConfig()

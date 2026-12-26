@@ -28,7 +28,7 @@ export const pricingRoutes = defineRouteModule({
       meta: {
         nav: {
           placement: 'pricing-config',
-          label: 'Fares & Commission',
+          label: 'Fares',
           icon: 'lucide:receipt-text',
           keywords: [
             'tariff',
@@ -41,8 +41,6 @@ export const pricingRoutes = defineRouteModule({
             'senior',
             'pwd',
             'student',
-            'commission',
-            'platform fee',
             'bidding window',
             'timings',
           ],

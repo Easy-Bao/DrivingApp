@@ -64,8 +64,6 @@ final class AccountSecurityClient {
       final status = error.response?.statusCode;
       throw AccountSecurityException(switch (status) {
         422 => 'Your password is incorrect.',
-        409 when _codeOf(error) == 'wallet_not_settled' =>
-          'Settle your wallet balance first.',
         409 => 'Finish or cancel your current ride or request first.',
         403 => 'Your account has been suspended.',
         429 => 'Too many attempts. Try again later.',
@@ -73,10 +71,5 @@ final class AccountSecurityClient {
         _ => 'Could not delete your account. Try again.',
       });
     }
-  }
-
-  static Object? _codeOf(DioException error) {
-    final body = error.response?.data;
-    return body is Map ? body['code'] : null;
   }
 }

@@ -30,10 +30,9 @@ var (
 func testPricingConfig(t *testing.T) PricingConfig {
 	t.Helper()
 	return PricingConfig{
-		BaseFareAmount:        2500,
-		PerKilometerAmount:    100,
-		PerMinuteAmount:       50,
-		PlatformCommissionBPS: 1500,
+		BaseFareAmount:     2500,
+		PerKilometerAmount: 100,
+		PerMinuteAmount:    50,
 		RatingPricingConfig: RatingPricingConfig{
 			MinimumRatingThreshold:          4.5,
 			HighRatingBonusMultiplier:       1.05,

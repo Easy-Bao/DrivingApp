@@ -66,7 +66,6 @@ type Querier interface {
 	DeleteUserPushDevice(ctx context.Context, arg DeleteUserPushDeviceParams) error
 	DriverDocumentReusedAcrossTypes(ctx context.Context, arg DriverDocumentReusedAcrossTypesParams) (bool, error)
 	DriverHasUploadedDocuments(ctx context.Context, driverID int32) (bool, error)
-	DriverWalletBalance(ctx context.Context, driverID int32) (int64, error)
 	EmergencyStopExists(ctx context.Context, eventID int64) (bool, error)
 	EnsureDriverCreditAccount(ctx context.Context, driverID int32) error
 	ExpireAllElapsedBidSessions(ctx context.Context, arg ExpireAllElapsedBidSessionsParams) ([]ExpireAllElapsedBidSessionsRow, error)

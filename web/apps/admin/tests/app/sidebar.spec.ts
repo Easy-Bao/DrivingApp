@@ -36,7 +36,7 @@ describe('Sidebar', () => {
     expect(wrapper.text()).toContain('Trips & Safety')
     expect(wrapper.text()).toContain('Finance')
     expect(wrapper.text()).toContain('Pricing')
-    expect(wrapper.text()).toContain('Fares & Commission')
+    expect(wrapper.text()).toContain('Fares')
     expect(wrapper.text()).not.toContain('Dispatch & Coverage')
     expect(wrapper.text()).not.toContain('Fleet & Safety')
     expect(wrapper.text()).not.toContain('Content & System')
@@ -52,11 +52,11 @@ describe('Sidebar', () => {
     expect(wrapper.text()).toContain('Settlements')
     expect(wrapper.text()).toContain('Finance')
 
-    await searchInput.setValue('commission')
-    expect(wrapper.text()).toContain('Fares & Commission')
+    await searchInput.setValue('tariff')
+    expect(wrapper.text()).toContain('Fares')
 
     await searchInput.setValue('bidding window')
-    expect(wrapper.text()).toContain('Fares & Commission')
+    expect(wrapper.text()).toContain('Fares')
   })
 
   it('toggles collapse state, displays notification counts, and shows hover flyout dropdown', async () => {
@@ -98,7 +98,7 @@ describe('Sidebar', () => {
     const pricingBtn = wrapper.find('button[aria-label="Pricing"]')
     await pricingBtn.trigger('mouseenter')
     const pricingFlyout = wrapper.find('[data-test="collapsed-flyout"]')
-    expect(pricingFlyout.text()).toContain('Fares & Commission')
+    expect(pricingFlyout.text()).toContain('Fares')
 
     const profileBtn = wrapper.find('button[aria-label="Profile"]')
     await profileBtn.trigger('mouseenter')
@@ -123,9 +123,7 @@ describe('Sidebar', () => {
     await overviewBtn!.trigger('click')
     expect(mockPush).toHaveBeenCalledWith('/dashboard/overview')
 
-    const fareBtn = wrapper
-      .findAll('button')
-      .find((btn) => btn.text().trim() === 'Fares & Commission')
+    const fareBtn = wrapper.findAll('button').find((btn) => btn.text().trim() === 'Fares')
     expect(fareBtn).toBeDefined()
     await fareBtn!.trigger('click')
     expect(mockPush).toHaveBeenCalledWith('/config/fare-pricing')
@@ -134,7 +132,7 @@ describe('Sidebar', () => {
     expect(expandAllBtn.exists()).toBe(true)
     await expandAllBtn.trigger('click')
     expect(wrapper.text()).toContain('Audit Logs')
-    expect(wrapper.text()).toContain('Fares & Commission')
+    expect(wrapper.text()).toContain('Fares')
   })
 
   it('shows empty search message, allows clearing, and confirms sign out', async () => {
@@ -157,7 +155,7 @@ describe('Sidebar', () => {
   it('shows the admin label and every group', async () => {
     const wrapper = mount(Sidebar)
     expect(wrapper.text()).toContain('Admin')
-    expect(wrapper.text()).toContain('Fares & Commission')
+    expect(wrapper.text()).toContain('Fares')
     expect(wrapper.text()).toContain('Access & Audit')
   })
 

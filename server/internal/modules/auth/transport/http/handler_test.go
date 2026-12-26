@@ -231,7 +231,6 @@ func TestDeleteAccountErrorsKeepTheUserSignedInAndExplainTheBlock(t *testing.T) 
 	}{
 		domain.ErrCurrentPasswordIncorrect: {http.StatusUnprocessableEntity, "validation_error"},
 		domain.ErrAccountBusy:              {http.StatusConflict, "account_busy"},
-		domain.ErrWalletNotSettled:         {http.StatusConflict, "wallet_not_settled"},
 		domain.ErrAccountSuspended:         {http.StatusForbidden, "forbidden"},
 	}
 	for err, want := range cases {

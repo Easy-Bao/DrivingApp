@@ -90,12 +90,11 @@ func TestDeleteAccountRefusals(t *testing.T) {
 		storeErr error
 		want     error
 	}{
-		"wrong password":     {status: "active", password: "not-it", want: domain.ErrCurrentPasswordIncorrect},
-		"missing password":   {status: "active", password: "", want: domain.ErrCurrentPasswordIncorrect},
-		"suspended":          {status: "suspended", password: "current-password", want: domain.ErrAccountSuspended},
-		"ride in progress":   {status: "active", password: "current-password", storeErr: domain.ErrAccountBusy, want: domain.ErrAccountBusy},
-		"wallet not settled": {status: "active", password: "current-password", storeErr: domain.ErrWalletNotSettled, want: domain.ErrWalletNotSettled},
-		"changed meanwhile":  {status: "active", password: "current-password", storeErr: domain.ErrPasswordResetStale, want: domain.ErrCurrentPasswordIncorrect},
+		"wrong password":    {status: "active", password: "not-it", want: domain.ErrCurrentPasswordIncorrect},
+		"missing password":  {status: "active", password: "", want: domain.ErrCurrentPasswordIncorrect},
+		"suspended":         {status: "suspended", password: "current-password", want: domain.ErrAccountSuspended},
+		"ride in progress":  {status: "active", password: "current-password", storeErr: domain.ErrAccountBusy, want: domain.ErrAccountBusy},
+		"changed meanwhile": {status: "active", password: "current-password", storeErr: domain.ErrPasswordResetStale, want: domain.ErrCurrentPasswordIncorrect},
 	}
 	for name, testCase := range cases {
 		t.Run(name, func(t *testing.T) {

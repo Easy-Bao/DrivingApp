@@ -42,11 +42,8 @@ CREATE TABLE rides (
     completed_at timestamptz,
     created_at timestamptz NOT NULL,
     cancellation_responsibility text NOT NULL DEFAULT '',
-    passenger_count integer NOT NULL DEFAULT 1
-);
-CREATE TABLE ride_settlements (
-    ride_id integer PRIMARY KEY,
-    driver_payout_amount bigint NOT NULL
+    passenger_count integer NOT NULL DEFAULT 1,
+    fare_amount bigint NOT NULL DEFAULT 0
 );
 CREATE TABLE reviews (
     id integer PRIMARY KEY,
@@ -85,17 +82,14 @@ INSERT INTO driver_profiles (
 		t.Fatalf("seed analytics driver profiles: %v", err)
 	}
 	if _, err := connection.Exec(ctx, `
-INSERT INTO rides (id, driver_id, status, completed_at, created_at, cancellation_responsibility, passenger_count) VALUES
-    (1, 11, 'completed', $1, $1, '', 5),
-    (2, 11, 'cancelled', NULL, $2, 'driver_fault', 5),
-    (3, 11, 'accepted', NULL, $2, '', 3),
-    (4, 12, 'in_transit', NULL, $2, '', 1),
-    (5, 12, 'requested', NULL, $2, '', 2),
-    (6, 13, 'arrived', NULL, $2, '', 1);`, dayStart.Add(time.Hour), dayStart); err != nil {
+INSERT INTO rides (id, driver_id, status, completed_at, created_at, cancellation_responsibility, passenger_count, fare_amount) VALUES
+    (1, 11, 'completed', $1, $1, '', 5, 700),
+    (2, 11, 'cancelled', NULL, $2, 'driver_fault', 5, 900),
+    (3, 11, 'accepted', NULL, $2, '', 3, 800),
+    (4, 12, 'in_transit', NULL, $2, '', 1, 500),
+    (5, 12, 'requested', NULL, $2, '', 2, 500),
+    (6, 13, 'arrived', NULL, $2, '', 1, 500);`, dayStart.Add(time.Hour), dayStart); err != nil {
 		t.Fatalf("seed analytics rides: %v", err)
-	}
-	if _, err := connection.Exec(ctx, "INSERT INTO ride_settlements (ride_id, driver_payout_amount) VALUES (1, 700)"); err != nil {
-		t.Fatalf("seed analytics settlement: %v", err)
 	}
 	if _, err := connection.Exec(ctx, `
 INSERT INTO reviews (id, driver_id, rating) VALUES

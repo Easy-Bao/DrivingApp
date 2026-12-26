@@ -7,7 +7,6 @@ export interface PricingValuesPayload {
   per_minute: number
   airport_surcharge: number
   fare_discount: number
-  commission_bps: number
 }
 
 export interface PricingPayload {

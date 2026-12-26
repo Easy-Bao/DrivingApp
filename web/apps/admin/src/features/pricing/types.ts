@@ -5,7 +5,6 @@ export interface FareValues {
   perMinuteCentavos: number
   airportSurchargeCentavos: number
   discountCentavos: number
-  commissionBps: number
 }
 
 export interface PricingSettings extends FareValues {
@@ -35,5 +34,4 @@ export interface FareForm {
   perMinutePhp: number | null
   airportSurchargePhp: number | null
   discountPhp: number | null
-  commissionPercent: number | null
 }

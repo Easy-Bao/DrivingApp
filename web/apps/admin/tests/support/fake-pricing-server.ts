@@ -10,7 +10,6 @@ export function pricingPayload(overrides: Partial<PricingPayload['pricing']> = {
       per_minute: 0,
       airport_surcharge: 400,
       fare_discount: 400,
-      commission_bps: 1500,
       airport_zone: { latitude: 7.8256, longitude: 123.4596, radius_meters: 1000 },
       customized: false,
       updated_at: null,
@@ -41,7 +40,8 @@ export function installFakePricingServer(initial: PricingPayload = pricingPayloa
     if (path !== '/v1/admin/pricing') return json({ message: 'Offline in tests.' }, 503)
     if (method === 'GET') return json(state.payload)
     if (method === 'PUT') {
-      if (state.failSave) return json({ message: 'Commission must be between 0% and 50%.' }, 422)
+      if (state.failSave)
+        return json({ message: 'Base fare must be between ₱0.01 and ₱1,000.' }, 422)
       state.payload = {
         ...state.payload,
         pricing: {

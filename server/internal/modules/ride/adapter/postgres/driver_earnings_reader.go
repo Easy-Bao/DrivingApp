@@ -55,6 +55,6 @@ func fromPostgresDriverEarning(item databasepostgres.ListDriverEarningsRow) (dom
 	}
 	return domain.DriverEarning{
 		CompletedAt:  completedAt.UTC(),
-		PayoutAmount: item.DriverPayoutAmount,
+		PayoutAmount: item.FareAmount,
 	}, nil
 }

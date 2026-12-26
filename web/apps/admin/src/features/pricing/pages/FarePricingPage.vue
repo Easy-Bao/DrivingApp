@@ -2,7 +2,6 @@
 import { computed, ref, watch } from 'vue'
 import {
   ConfirmDialog,
-  formatBpsAsPercent,
   formatCentavos,
   formatTimestamp,
   LoadErrorBanner,
@@ -11,7 +10,6 @@ import {
   useToast,
 } from '@/shared'
 import {
-  commissionCentavos,
   estimateFareCentavos,
   formatDurationSeconds,
   parseFareForm,
@@ -75,13 +73,6 @@ const FARE_FIELDS: readonly FareField[] = [
     unit: '₱',
     step: '0.01',
   },
-  {
-    key: 'commissionPercent',
-    label: 'Platform Commission',
-    hint: 'Share of each fare kept by the platform.',
-    unit: '%',
-    step: '0.01',
-  },
 ]
 
 const SAMPLE_TRIP = { distanceKm: 3, durationMinutes: 10 }
@@ -113,9 +104,6 @@ const canSave = computed(() => dirty.value && draftValues.value !== null && !sav
 const previewValues = computed<FareValues | null>(() => draftValues.value ?? current.value)
 const sampleFare = computed(() =>
   previewValues.value ? estimateFareCentavos(previewValues.value, SAMPLE_TRIP) : 0,
-)
-const sampleCommission = computed(() =>
-  previewValues.value ? commissionCentavos(sampleFare.value, previewValues.value.commissionBps) : 0,
 )
 
 const lastChange = computed(() => {
@@ -213,9 +201,7 @@ async function confirmSave() {
         <div
           class="px-5 py-4 border-b border-neutral-100 flex flex-wrap items-baseline justify-between gap-2"
         >
-          <h2 id="fare-heading" class="text-sm font-semibold text-neutral-900">
-            Fares &amp; Commission
-          </h2>
+          <h2 id="fare-heading" class="text-sm font-semibold text-neutral-900">Fares</h2>
           <p v-if="lastChange" class="text-xs text-neutral-500">{{ lastChange }}</p>
         </div>
 
@@ -274,11 +260,7 @@ async function confirmSave() {
             <span class="font-semibold tabular-nums text-neutral-950">{{
               formatCentavos(sampleFare)
             }}</span
-            >, of which
-            <span class="font-semibold tabular-nums text-neutral-950">{{
-              formatCentavos(sampleCommission)
-            }}</span>
-            is commission.
+            >. The driver keeps the whole fare.
           </div>
         </div>
 
@@ -364,7 +346,7 @@ async function confirmSave() {
       title="Save New Prices"
       :description="
         draftValues
-          ? `New trips will use a ${formatCentavos(draftValues.baseFareCentavos)} base fare and ${formatBpsAsPercent(draftValues.commissionBps)} commission right away.`
+          ? `New trips will use a ${formatCentavos(draftValues.baseFareCentavos)} base fare right away.`
           : ''
       "
       confirm-label="Save Prices"

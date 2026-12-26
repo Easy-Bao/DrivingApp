@@ -27,11 +27,10 @@ func (stub *pricingStoreStub) SavePricing(_ context.Context, config PricingConfi
 
 func testPricing() PricingConfig {
 	return PricingConfig{
-		BaseFareAmount:        2000,
-		BaseDistanceKm:        1,
-		PerKilometerAmount:    300,
-		FareDiscountAmount:    400,
-		PlatformCommissionBPS: 1500,
+		BaseFareAmount:     2000,
+		BaseDistanceKm:     1,
+		PerKilometerAmount: 300,
+		FareDiscountAmount: 400,
 		RatingPricingConfig: RatingPricingConfig{
 			MinimumRatingThreshold:          4.5,
 			HighRatingBonusMultiplier:       1.05,
@@ -50,12 +49,11 @@ func TestPricingSourceLoadsSavesAndKeepsValidPricing(t *testing.T) {
 
 	raised := testPricing()
 	raised.BaseFareAmount = 2500
-	raised.PlatformCommissionBPS = 1000
 	stored, err := source.Update(context.Background(), raised, 9)
 	if err != nil || !stored.Customized || stored.UpdatedByName != "Ops Admin" {
 		t.Fatalf("update = %+v, %v", stored, err)
 	}
-	if source.CommissionBPS() != 1000 || source.Current().FareAmount(FareQuery{DistanceKm: 1}) != 2500 {
+	if source.Current().FareAmount(FareQuery{DistanceKm: 1}) != 2500 {
 		t.Fatalf("current = %+v", source.Current())
 	}
 
@@ -73,7 +71,7 @@ func TestPricingSourceLoadsSavesAndKeepsValidPricing(t *testing.T) {
 		t.Fatalf("invalid stored pricing replaced current: %v %+v", err, source.Current())
 	}
 	store.loadErr = errors.New("offline")
-	if err := source.Refresh(context.Background()); err == nil || source.CommissionBPS() != 1000 {
+	if err := source.Refresh(context.Background()); err == nil || source.Current().BaseFareAmount != 2500 {
 		t.Fatalf("load error = %v", err)
 	}
 }
