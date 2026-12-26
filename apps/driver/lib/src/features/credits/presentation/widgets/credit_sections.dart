@@ -241,6 +241,7 @@ class const CreditEntryTile({super.key, required this.entry})
       CreditEntryKind.bookingFee => _CreditSvgAssets.booking,
       CreditEntryKind.welcome => _CreditSvgAssets.welcome,
       CreditEntryKind.topUp => _CreditSvgAssets.topUp,
+      CreditEntryKind.cancellationPenalty => _CreditSvgAssets.cancellation,
       _ => null,
     };
     final (iconData, iconBg, iconFg) = isCredit
@@ -485,6 +486,7 @@ abstract final class _CreditSvgAssets {
   static const booking = 'assets/credits/credits-booking-icon.svg';
   static const welcome = 'assets/credits/credits-welcome-icon.svg';
   static const topUp = 'assets/credits/credits-topup-icon.svg';
+  static const cancellation = 'assets/credits/credits-cancellation-icon.svg';
 }
 
 class const _CreditSvgIcon(this.asset) extends StatelessWidget {

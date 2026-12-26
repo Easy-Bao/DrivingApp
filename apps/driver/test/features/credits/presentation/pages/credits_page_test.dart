@@ -227,12 +227,20 @@ void main() {
     expect(find.text('Cancellation penalty'), findsOneWidget);
     expect(find.text('−10'), findsOneWidget);
     expect(find.text('Balance −6'), findsOneWidget);
-    expect(find.byType(SvgPicture), findsNothing);
+    final svg = tester.widget<SvgPicture>(find.byType(SvgPicture));
+    expect(svg.colorFilter, isNull);
+    expect(svg.width, 30);
+    expect(svg.height, 30);
+    expect(svg.fit, BoxFit.contain);
+    expect(
+      (svg.bytesLoader as AssetBytesLoader).assetName,
+      'assets/credits/credits-cancellation-icon.svg',
+    );
     expect(
       find.byWidgetPredicate(
         (widget) => widget is AppIcon && widget.icon == AppIcons.alertTriangle,
       ),
-      findsOneWidget,
+      findsNothing,
     );
   });
 

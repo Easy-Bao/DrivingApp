@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <defs>
+    <!-- Soft contact shadow -->
+    <radialGradient id="cancelShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7F1D1D" stop-opacity="0.28"/>
+      <stop offset="65%" stop-color="#7F1D1D" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#7F1D1D" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 3D depth edge -->
+    <linearGradient id="triEdge" x1="22" y1="22" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DC3627"/>
+      <stop offset="60%" stop-color="#A82116"/>
+      <stop offset="100%" stop-color="#7F160E"/>
+    </linearGradient>
+
+    <!-- Main coral-red soft-3D triangle face -->
+    <linearGradient id="triFace" x1="26" y1="18" x2="92" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F66354"/>
+      <stop offset="48%" stop-color="#F24B3B"/>
+      <stop offset="100%" stop-color="#DC3627"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Grounded shadow -->
+  <ellipse cx="60" cy="105" rx="36" ry="6" fill="url(#cancelShadow)"/>
+
+  <!-- 3D depth rim (slightly lower rounded warning triangle) -->
+  <path d="
+    M 53.1 21.8
+    C 56.2 16.5 63.8 16.5 66.9 21.8
+    L 101.6 82.8
+    C 104.7 88.2 100.8 95 94.6 95
+    H 25.4
+    C 19.2 95 15.3 88.2 18.4 82.8 Z"
+    fill="url(#triEdge)"/>
+
+  <!-- Main coral-red front face -->
+  <path d="
+    M 53.1 18.5
+    C 56.2 13.2 63.8 13.2 66.9 18.5
+    L 101.6 79.5
+    C 104.7 84.9 100.8 91.7 94.6 91.7
+    H 25.4
+    C 19.2 91.7 15.3 84.9 18.4 79.5 Z"
+    fill="url(#triFace)"/>
+
+  <!-- Crisp top-left specular edge highlight -->
+  <path d="
+    M 23.8 78.2
+    L 55.6 22.4
+    C 57.5 19 62.5 19 64.4 22.4
+    L 68.5 29.6
+    C 65.5 24 62.2 21.5 60 21.5
+    C 57.2 21.5 54.4 23.8 52.2 27.6
+    L 22.5 79.5 Z"
+    fill="#FFFFFF" opacity="0.26"/>
+
+  <!-- Subtle bottom bounce highlight -->
+  <rect x="27" y="84.5" width="66" height="3.2" rx="1.6" fill="#FFFFFF" opacity="0.14"/>
+
+  <!-- Embossed shadow for exclamation mark -->
+  <g transform="translate(0, 2.2)">
+    <rect x="55" y="38" width="10" height="27" rx="5" fill="#7F160E" opacity="0.42"/>
+    <circle cx="60" cy="76.5" r="5.6" fill="#7F160E" opacity="0.42"/>
+  </g>
+
+  <!-- Crisp white exclamation mark -->
+  <rect x="55" y="38" width="10" height="27" rx="5" fill="#FFFFFF"/>
+  <circle cx="60" cy="76.5" r="5.6" fill="#FFFFFF"/>
+</svg>
