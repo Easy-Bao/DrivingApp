@@ -84,6 +84,28 @@ void main() {
       await bloc.close();
     },
   );
+  testWidgets('shows a Bao Bao on the sign-in illustration', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final bloc = SignInBloc(repository);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: SignInPage(signInBloc: bloc),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<AppRideScene>(find.byType(AppRideScene)).vehicleType,
+      'baobao',
+    );
+    await bloc.close();
+  });
+
   testWidgets('keeps labels, autofill, and password visibility accessible', (
     tester,
   ) async {

@@ -131,7 +131,7 @@ class _SigninPageContentState extends State<_SigninPageContent> {
         final isLoading = state is SignInLoading;
         final isGoogleLoading = state is SignInLoading && state.viaGoogle;
         return AppAuthLayout(
-          picture: const AppRideScene(vehicleType: 'tricycle'),
+          picture: const AppRideScene(vehicleType: 'baobao'),
           title: 'Sign in to drive',
           description: 'Sign in to manage your rides and earnings.',
           footer: TextButton(

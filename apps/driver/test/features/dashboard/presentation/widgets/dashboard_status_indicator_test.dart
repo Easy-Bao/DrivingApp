@@ -28,13 +28,15 @@ void main() {
     expect(find.byType(AppIcon), findsNothing);
   });
 
-  testWidgets('shows a three-wheeler until the vehicle is known', (
-    tester,
-  ) async {
+  testWidgets('shows a Bao Bao until the vehicle is known', (tester) async {
     await show(tester, isOnline: false);
 
-    expect(find.byType(AppVehiclePicture), findsNothing);
-    expect(tester.widget<AppIcon>(find.byType(AppIcon)).icon, AppIcons.tuktuk);
+    expect(find.byType(AppVehiclePicture), findsOneWidget);
+    expect(find.byType(AppIcon), findsNothing);
+    expect(
+      tester.widget<AppSvg>(find.byType(AppSvg)).asset,
+      'vehicles/bao_bao',
+    );
   });
 
   testWidgets('shows the request signal while online', (tester) async {

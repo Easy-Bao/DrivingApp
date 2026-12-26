@@ -116,11 +116,7 @@ class const DashboardStatusIndicator({
                               color: onlineColor,
                             )
                           : AppVehiclePicture.of(vehicleType, width: 44) ??
-                                AppIcon(
-                                  AppIcons.tuktuk,
-                                  size: 32,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
+                                AppVehiclePicture.of('baobao', width: 44)!,
                     ),
                   ),
                 ),
