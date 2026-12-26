@@ -8,7 +8,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class SessionStore({FlutterSecureStorage? storage, this._preferences})
     implements SessionTokenStore {
-  static const _defaultStorage = FlutterSecureStorage();
+  static const _defaultStorage = FlutterSecureStorage(
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
+  );
 
   final FlutterSecureStorage _storage;
   final SharedPreferences? _preferences;

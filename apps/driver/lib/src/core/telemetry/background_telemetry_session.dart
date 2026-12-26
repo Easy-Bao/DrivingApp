@@ -8,7 +8,6 @@ import 'package:driver/src/core/telemetry/location_point_mapper.dart';
 import 'package:driver/src/core/telemetry/location_spool.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:foundation/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -32,8 +31,7 @@ class DriverBackgroundTelemetrySession {
     this._clearSessionFallback,
     this._onUpdateNotification,
     DateTime Function()? now,
-  }) : _sessionStore =
-           sessionStore ?? SessionStore(storage: const FlutterSecureStorage()),
+  }) : _sessionStore = sessionStore ?? SessionStore(),
        _locationSpool =
            locationSpool ??
            LocationSpool(storageKey: LocationSpool.backgroundStorageKey),

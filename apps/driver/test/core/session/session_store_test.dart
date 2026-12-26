@@ -1,5 +1,6 @@
 import 'package:driver/src/core/session/session_store.dart';
 import 'package:driver/src/core/session/storage_keys.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -8,6 +9,37 @@ import 'package:shared_preferences/shared_preferences.dart';
 class MockFlutterSecureStorage extends Mock implements FlutterSecureStorage {}
 
 void main() {
+  testWidgets('keeps iPhone tokens on the device that signed in', (
+    tester,
+  ) async {
+    const channel = MethodChannel(
+      'plugins.it_nomads.com/flutter_secure_storage',
+    );
+    final accessibility = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      final arguments = call.arguments as Map<Object?, Object?>;
+      final options = arguments['options']! as Map<Object?, Object?>;
+      accessibility.add(options['accessibility']);
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+
+    await SessionStore().saveToken('access');
+    await SessionStore().readToken();
+
+    expect(accessibility, [
+      'first_unlock_this_device',
+      'first_unlock_this_device',
+    ]);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   late MockFlutterSecureStorage storage;
   late SessionStore sessionService;
 

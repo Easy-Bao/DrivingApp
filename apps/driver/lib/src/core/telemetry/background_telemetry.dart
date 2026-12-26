@@ -7,7 +7,6 @@ import 'package:driver/src/core/telemetry/background_telemetry_session.dart';
 import 'package:driver/src/core/telemetry/notification_permission.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_background_service/flutter_background_service.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:foundation/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -222,8 +221,7 @@ class BackgroundTelemetry({
 void backgroundTelemetryOnStart(ServiceInstance service) {
   DartPluginRegistrant.ensureInitialized();
 
-  final storage = const FlutterSecureStorage();
-  final sessionStore = SessionStore(storage: storage);
+  final sessionStore = SessionStore();
   DriverBackgroundTelemetrySession(
     service: service,
     sessionStore: sessionStore,
@@ -232,10 +230,7 @@ void backgroundTelemetryOnStart(ServiceInstance service) {
       try {
         preferences = await SharedPreferences.getInstance();
       } catch (_) {}
-      await SessionStore(
-        storage: storage,
-        preferences: preferences,
-      ).clearSession();
+      await SessionStore(preferences: preferences).clearSession();
     },
   ).start();
 }

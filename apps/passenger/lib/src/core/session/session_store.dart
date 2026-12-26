@@ -14,7 +14,11 @@ typedef PendingBidSessionCreation = ({
 
 class SessionStore({FlutterSecureStorage? storage})
     implements SessionTokenStore {
-  static const _defaultStorage = FlutterSecureStorage();
+  static const _defaultStorage = FlutterSecureStorage(
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
+  );
   static const _sessionKeys = [
     StorageKeys.accessToken,
     StorageKeys.refreshToken,

@@ -5,7 +5,6 @@ import 'dart:ui';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_background_service/flutter_background_service.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:foundation/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:passenger/src/core/session/session_store.dart';
@@ -180,8 +179,7 @@ class BackgroundTelemetrySession {
     Dio Function(Uri baseUri)? createHttpClient,
     Future<Position> Function()? readCurrentPosition,
     Future<void> Function()? clearProfileCache,
-  }) : _sessionStore =
-           sessionStore ?? SessionStore(storage: const FlutterSecureStorage()),
+  }) : _sessionStore = sessionStore ?? SessionStore(),
        _createHttpClient = createHttpClient ?? _defaultTelemetryHttpClient,
        _readCurrentPosition =
            readCurrentPosition ?? _defaultReadCurrentPosition,
