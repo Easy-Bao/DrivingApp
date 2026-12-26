@@ -110,14 +110,14 @@ describe('ProfilePage', () => {
     wrapper.unmount()
   })
 
-  it('locks the session through the router', async () => {
+  it('logs out the session through the router', async () => {
     startSessionForTesting()
     installFakeAccountServer()
     const wrapper = mount(ProfilePage)
     await flushPromises()
     await wrapper
       .findAll('button')
-      .find((item) => item.text() === 'Lock Session')!
+      .find((item) => item.text() === 'Log out')!
       .trigger('click')
     expect(mockPush).toHaveBeenCalledWith({
       name: ROUTE_NAMES.login,

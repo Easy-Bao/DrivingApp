@@ -1,9 +1,41 @@
 import { defineComponent, h } from 'vue'
 import { config } from '@vue/test-utils'
 import { afterEach, beforeEach, vi } from 'vitest'
-import { startSessionForTesting } from '@/core/auth/auth-session'
-import { resetNotificationStateForTesting } from '@/app/navigation/use-notification-state'
-import { resetSharedLiveResourcesForTesting } from '@/shared/composables/use-live-resource'
+
+function createMemoryStorage(): Storage {
+  const entries = new Map<string, string>()
+  return {
+    get length() {
+      return entries.size
+    },
+    clear() {
+      entries.clear()
+    },
+    getItem(key: string) {
+      return entries.has(key) ? (entries.get(key) ?? null) : null
+    },
+    key(index: number) {
+      return Array.from(entries.keys())[index] ?? null
+    },
+    removeItem(key: string) {
+      entries.delete(key)
+    },
+    setItem(key: string, value: string) {
+      entries.set(key, String(value))
+    },
+  }
+}
+
+Object.defineProperty(window, 'localStorage', {
+  value: createMemoryStorage(),
+  writable: true,
+  configurable: true,
+})
+
+const { startSessionForTesting } = await import('@/core/auth/auth-session')
+const { resetNotificationStateForTesting } = await import('@/app/navigation/use-notification-state')
+const { resetSharedLiveResourcesForTesting } =
+  await import('@/shared/composables/use-live-resource')
 
 const RouterLinkStub = defineComponent({
   name: 'RouterLink',
@@ -65,6 +97,7 @@ beforeEach(() => {
       async () => new Response(JSON.stringify({ message: 'Offline in tests.' }), { status: 503 }),
     ),
   )
+  window.localStorage.clear()
   window.sessionStorage.clear()
   resetNotificationStateForTesting()
   startSessionForTesting()

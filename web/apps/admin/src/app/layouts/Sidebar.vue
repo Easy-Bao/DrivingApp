@@ -116,9 +116,9 @@ const openProfileFlyout = (event: Event) => {
         onSelect: () => navigateTo('/account/profile'),
       },
       {
-        id: 'lock-session',
-        label: 'Lock Session',
-        icon: 'lucide:lock',
+        id: 'log-out',
+        label: 'Log out',
+        icon: 'lucide:log-out',
         isActive: false,
         onSelect: () => {
           activeFlyout.value = null
@@ -158,7 +158,7 @@ const hideButtonTooltip = () => {
 }
 
 const activeRoleLabel = computed(() => {
-  return hasConsoleAccess(authSession.value.role) ? 'Admin' : 'Locked'
+  return hasConsoleAccess(authSession.value.role) ? 'Admin' : 'Signed out'
 })
 
 const operatorInitials = computed(() => getInitials(authSession.value.operatorName, 'OP'))
@@ -722,20 +722,20 @@ const hasNoSearchMatches = computed(
           v-if="!effectivelyCollapsed"
           type="button"
           class="size-8 flex items-center justify-center text-neutral-400 hover:text-neutral-900 hover:bg-white transition-colors cursor-pointer"
-          title="Lock session"
-          aria-label="Lock session"
+          title="Log out"
+          aria-label="Log out"
           @click="showSignOutConfirm = true"
         >
-          <Icon icon="lucide:lock" class="text-[15px]" aria-hidden="true" />
+          <Icon icon="lucide:log-out" class="text-[15px]" aria-hidden="true" />
         </button>
       </div>
     </div>
 
     <ConfirmDialog
       v-model:open="showSignOutConfirm"
-      title="Lock Session?"
-      description="Locks your session and returns to login."
-      confirm-label="Lock Session"
+      title="Log out?"
+      description="Signs you out of the admin console and returns to login."
+      confirm-label="Log out"
       tone="neutral"
       @confirm="confirmSignOut"
     />

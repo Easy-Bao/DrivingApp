@@ -99,7 +99,7 @@ const confirmPasswordError = computed(() => {
   return ''
 })
 
-function lockConsoleSession() {
+function logOutConsoleSession() {
   void signOut()
   void router.push({ name: ROUTE_NAMES.login, query: { redirect: '/account/profile' } })
 }
@@ -199,9 +199,9 @@ async function submitPasswordChange() {
         <button
           type="button"
           class="h-8 px-3 bg-white border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 rounded-lg cursor-pointer press"
-          @click="lockConsoleSession"
+          @click="logOutConsoleSession"
         >
-          Lock Session
+          Log out
         </button>
       </template>
     </PageHeader>

@@ -105,14 +105,14 @@ describe('Sidebar', () => {
     const profileFlyout = wrapper.find('[data-test="collapsed-flyout"]')
     expect(profileFlyout.exists()).toBe(true)
     expect(profileFlyout.text()).toContain('Profile')
-    expect(profileFlyout.text()).toContain('Lock Session')
+    expect(profileFlyout.text()).toContain('Log out')
 
-    const lockOption = profileFlyout
+    const logOutOption = profileFlyout
       .findAll('button[role="menuitem"]')
-      .find((btn) => btn.text().includes('Lock Session'))
-    expect(lockOption).toBeDefined()
-    await lockOption!.trigger('click')
-    expect(wrapper.text()).toContain('Lock Session?')
+      .find((btn) => btn.text().includes('Log out'))
+    expect(logOutOption).toBeDefined()
+    await logOutOption!.trigger('click')
+    expect(wrapper.text()).toContain('Log out?')
   })
 
   it('navigates when pinned Overview or independent config item is clicked and supports expand-all toggle', async () => {
@@ -149,9 +149,9 @@ describe('Sidebar', () => {
     await clearBtn.trigger('click')
     expect(wrapper.text()).toContain('Overview')
 
-    const lockBtn = wrapper.find('button[aria-label="Lock session"]')
-    await lockBtn.trigger('click')
-    expect(wrapper.text()).toContain('Lock Session?')
+    const logOutBtn = wrapper.find('button[aria-label="Log out"]')
+    await logOutBtn.trigger('click')
+    expect(wrapper.text()).toContain('Log out?')
   })
 
   it('shows the admin label and every group', async () => {

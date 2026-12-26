@@ -35,14 +35,43 @@ function emptySession(previous?: Partial<AuthSession>): AuthSession {
   }
 }
 
+function localStore(): Storage | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const store = window.localStorage
+    if (store && typeof store.getItem === 'function' && typeof store.setItem === 'function') {
+      return store
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
+function sessionStore(): Storage | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const store = window.sessionStorage
+    if (store && typeof store.getItem === 'function' && typeof store.setItem === 'function') {
+      return store
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
 function storage(): Storage | null {
-  if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return null
-  return window.sessionStorage
+  return localStore() ?? sessionStore()
 }
 
 function persistSession(session: AuthSession): void {
   try {
     storage()?.setItem(STORAGE_KEY, JSON.stringify(session))
+    const fallback = sessionStore()
+    if (fallback && fallback !== storage()) {
+      fallback.removeItem(STORAGE_KEY)
+    }
   } catch {
     return
   }
@@ -52,44 +81,64 @@ function nonEmpty(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0
 }
 
+function parseStoredSession(raw: string): AuthSession | null {
+  const parsed = JSON.parse(raw) as unknown
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return null
+  }
+  const record = parsed as Partial<AuthSession>
+  if (
+    record.locked !== true &&
+    nonEmpty(record.token) &&
+    record.token.trim().length >= 16 &&
+    nonEmpty(record.refreshToken) &&
+    nonEmpty(record.userId) &&
+    nonEmpty(record.operatorEmail) &&
+    typeof record.operatorName === 'string' &&
+    typeof record.role === 'string' &&
+    VALID_ROLES.has(record.role as OperatorRole) &&
+    typeof record.expiresAt === 'number' &&
+    Number.isFinite(record.expiresAt)
+  ) {
+    return {
+      token: record.token.trim(),
+      refreshToken: record.refreshToken.trim(),
+      userId: record.userId.trim(),
+      operatorName: record.operatorName.trim(),
+      operatorEmail: record.operatorEmail.trim(),
+      role: record.role as OperatorRole,
+      expiresAt: record.expiresAt,
+      locked: false,
+    }
+  }
+  return emptySession(record)
+}
+
 function loadInitialSession(): AuthSession {
   const store = storage()
   if (!store) return emptySession()
   try {
-    for (const key of LEGACY_STORAGE_KEYS) store.removeItem(key)
-    const raw = store.getItem(STORAGE_KEY)
+    for (const key of LEGACY_STORAGE_KEYS) {
+      store.removeItem(key)
+      sessionStore()?.removeItem(key)
+    }
+    let raw = store.getItem(STORAGE_KEY)
+    const fallback = sessionStore()
+    if (!raw && fallback && fallback !== store) {
+      const legacySessionRaw = fallback.getItem(STORAGE_KEY)
+      if (legacySessionRaw) {
+        raw = legacySessionRaw
+        store.setItem(STORAGE_KEY, legacySessionRaw)
+        fallback.removeItem(STORAGE_KEY)
+      }
+    }
     if (!raw) return emptySession()
-    const parsed = JSON.parse(raw) as unknown
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    const restored = parseStoredSession(raw)
+    if (!restored) {
       store.removeItem(STORAGE_KEY)
       return emptySession()
     }
-    const record = parsed as Partial<AuthSession>
-    if (
-      record.locked !== true &&
-      nonEmpty(record.token) &&
-      record.token.trim().length >= 16 &&
-      nonEmpty(record.refreshToken) &&
-      nonEmpty(record.userId) &&
-      nonEmpty(record.operatorEmail) &&
-      typeof record.operatorName === 'string' &&
-      typeof record.role === 'string' &&
-      VALID_ROLES.has(record.role as OperatorRole) &&
-      typeof record.expiresAt === 'number' &&
-      Number.isFinite(record.expiresAt)
-    ) {
-      return {
-        token: record.token.trim(),
-        refreshToken: record.refreshToken.trim(),
-        userId: record.userId.trim(),
-        operatorName: record.operatorName.trim(),
-        operatorEmail: record.operatorEmail.trim(),
-        role: record.role as OperatorRole,
-        expiresAt: record.expiresAt,
-        locked: false,
-      }
-    }
-    return emptySession(record)
+    return restored
   } catch {
     store.removeItem(STORAGE_KEY)
     return emptySession()
@@ -98,6 +147,13 @@ function loadInitialSession(): AuthSession {
 
 const sessionState = ref<AuthSession>(loadInitialSession())
 let refreshInFlight: Promise<boolean> | null = null
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEY && event.key !== null) return
+    sessionState.value = loadInitialSession()
+  })
+}
 
 export function getAuthSession(): AuthSession {
   return sessionState.value

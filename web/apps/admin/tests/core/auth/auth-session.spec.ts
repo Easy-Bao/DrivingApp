@@ -4,8 +4,8 @@ import { installFakeAuthServer } from '../../support/fake-auth-server'
 const SESSION_STORAGE_KEY = 'easyride_console_session_v2'
 
 describe('auth session', () => {
-  it('fails closed into a locked session when persisted session JSON is corrupt', async () => {
-    window.sessionStorage.setItem(SESSION_STORAGE_KEY, '{corrupt-json')
+  it('fails closed into a signed-out session when persisted session JSON is corrupt', async () => {
+    window.localStorage.setItem(SESSION_STORAGE_KEY, '{corrupt-json')
     vi.resetModules()
 
     const auth = await import('@/core/auth/auth-session')
@@ -14,7 +14,7 @@ describe('auth session', () => {
   })
 
   it('rejects stored sessions without a refresh token or with short tokens', async () => {
-    window.sessionStorage.setItem(
+    window.localStorage.setItem(
       SESSION_STORAGE_KEY,
       JSON.stringify({
         token: 'short',
@@ -30,6 +30,28 @@ describe('auth session', () => {
 
     const auth = await import('@/core/auth/auth-session')
     expect(auth.isSessionAuthenticated()).toBe(false)
+  })
+
+  it('persists authenticated sessions in localStorage across reloads and migrates sessionStorage', async () => {
+    window.localStorage.clear()
+    const stored = JSON.stringify({
+      token: 'persisted-access-token-1234',
+      refreshToken: 'persisted-refresh-token-1234',
+      userId: '9',
+      role: 'admin',
+      operatorName: 'Ops Admin',
+      operatorEmail: 'ops@example.test',
+      expiresAt: Date.now() + 60_000,
+      locked: false,
+    })
+    window.sessionStorage.setItem(SESSION_STORAGE_KEY, stored)
+    vi.resetModules()
+
+    const auth = await import('@/core/auth/auth-session')
+    expect(auth.isSessionAuthenticated()).toBe(true)
+    expect(auth.getAuthSession().operatorEmail).toBe('ops@example.test')
+    expect(window.localStorage.getItem(SESSION_STORAGE_KEY)).toBe(stored)
+    expect(window.sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull()
   })
 
   it('signs in with the admin login and loads the operator from the server', async () => {
