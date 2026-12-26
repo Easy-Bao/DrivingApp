@@ -155,6 +155,42 @@ void main() {
     },
   );
 
+  testWidgets('shows the illustrated empty view when no places match', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.main,
+        home: MapPinPage(
+          flow: MapPinFlow.destination,
+          initialLatitude: 7.828,
+          initialLongitude: 123.434,
+          placeFromCoordinates: (_, _) async => null,
+          mapBuilder: (_, _) => const ColoredBox(color: Colors.transparent),
+          searchPlaces: (query, {latitude, longitude}) async =>
+              const Ok<List<Place>, PlaceFailure>(<Place>[]),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('map-pin-search')),
+      'NoSuchPlaceXYZ',
+    );
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+
+    final emptyView = tester.widget<AppEmptyView>(find.byType(AppEmptyView));
+    expect(emptyView.illustration, AppIllustration.search);
+    expect(find.text('No places found'), findsOneWidget);
+    expect(
+      find.text('Check the spelling or try another name.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the search keeps focus when the keyboard opens and the map '
       'reports a camera change', (tester) async {
     addTearDown(tester.view.resetViewInsets);

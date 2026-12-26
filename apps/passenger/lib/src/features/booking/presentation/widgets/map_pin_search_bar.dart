@@ -158,12 +158,11 @@ class MapPinSearchBar extends StatelessWidget {
     }
 
     if (results.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Text(
-          'No matching places found. Try another search or move the map.',
-          style: textStyles.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-        ),
+      return const AppEmptyView(
+        illustration: AppIllustration.search,
+        title: 'No places found',
+        message: 'Check the spelling or try another name.',
+        padding: EdgeInsets.all(AppSpacing.lg),
       );
     }
 
