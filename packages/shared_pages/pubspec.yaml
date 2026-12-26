@@ -13,6 +13,7 @@ dependencies:
   material_ui: ^1.12.0
   design_system:
     path: ../design_system
+  url_launcher: ^6.3.1
 
 dev_dependencies:
   flutter_test:

@@ -10,6 +10,8 @@ import 'package:passenger/src/features/profile/presentation/widgets/profile_avat
 import 'package:passenger/src/features/profile/profile_routes.dart';
 import 'package:passenger/src/features/saved_places/saved_places_routes.dart';
 import 'package:passenger/src/features/settings/settings_routes.dart';
+import 'package:passenger/src/features/settings/website_pages.dart';
+import 'package:shared_pages/shared_pages.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class AccountPage extends StatelessWidget {
@@ -150,7 +152,10 @@ class AccountPage extends StatelessWidget {
                             title: 'Help and support',
                             subtitle: 'Common questions and contact',
                             onTap: () => unawaited(
-                              const HelpAndSupportRoute().push<void>(context),
+                              openWebsitePage(
+                                context,
+                                AppWebsitePage.passengerHelp,
+                              ),
                             ),
                           ),
                           AppSettingsNavigationTile(
@@ -158,7 +163,7 @@ class AccountPage extends StatelessWidget {
                             title: 'Terms of Service',
                             subtitle: 'Rules for using RideCo',
                             onTap: () => unawaited(
-                              const TermsOfServiceRoute().push<void>(context),
+                              openWebsitePage(context, AppWebsitePage.terms),
                             ),
                           ),
                           AppSettingsNavigationTile(
@@ -166,7 +171,7 @@ class AccountPage extends StatelessWidget {
                             title: 'Privacy Policy',
                             subtitle: 'What is collected and why',
                             onTap: () => unawaited(
-                              const PrivacyPolicyRoute().push<void>(context),
+                              openWebsitePage(context, AppWebsitePage.privacy),
                             ),
                           ),
                         ],

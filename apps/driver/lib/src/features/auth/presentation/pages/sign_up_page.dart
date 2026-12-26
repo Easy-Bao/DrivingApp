@@ -11,12 +11,13 @@ import 'package:driver/src/features/auth/presentation/validation/auth_form_valid
 import 'package:driver/src/features/auth/presentation/widgets/password_checklist.dart';
 import 'package:driver/src/features/auth/presentation/widgets/vehicle_type_choice.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
-import 'package:driver/src/features/settings/settings_routes.dart';
+import 'package:driver/src/features/settings/website_pages.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:foundation/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_pages/shared_pages.dart';
 
 class const SignUpPage({super.key, required this.cubit, this.googleDraft})
     extends StatelessWidget {
@@ -479,9 +480,7 @@ class _SignUpFormState extends State<_SignUpForm> {
           key: const ValueKey<String>('driver-signup-terms'),
           style: linkStyle,
           onPressed: enabled
-              ? () => unawaited(
-                  const DriverTermsOfServiceRoute().push<void>(context),
-                )
+              ? () => unawaited(openWebsitePage(context, AppWebsitePage.terms))
               : null,
           child: const Text('Terms of Service'),
         ),
@@ -490,9 +489,8 @@ class _SignUpFormState extends State<_SignUpForm> {
           key: const ValueKey<String>('driver-signup-privacy'),
           style: linkStyle,
           onPressed: enabled
-              ? () => unawaited(
-                  const DriverPrivacyPolicyRoute().push<void>(context),
-                )
+              ? () =>
+                    unawaited(openWebsitePage(context, AppWebsitePage.privacy))
               : null,
           child: const Text('Privacy Policy'),
         ),

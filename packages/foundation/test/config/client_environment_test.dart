@@ -122,16 +122,25 @@ void main() {
     );
   });
 
-  test('support email is used only when it looks like an address', () {
-    ClientEnvironment withEmail(String value) => ClientEnvironment(
-      environment: {'SUPPORT_EMAIL': value},
-      buildValues: const {},
-      allowInsecureHttp: true,
-      isAndroid: false,
-    );
+  test('website address is used only when it is a safe web address', () {
+    Uri? website(String value, {bool allowInsecureHttp = false}) =>
+        ClientEnvironment(
+          environment: {'WEBSITE_URL': value},
+          buildValues: const {},
+          allowInsecureHttp: allowInsecureHttp,
+          isAndroid: true,
+        ).websiteUri;
 
-    expect(withEmail(' help@example.test ').supportEmail, 'help@example.test');
-    expect(withEmail('').supportEmail, isNull);
-    expect(withEmail('not an address').supportEmail, isNull);
+    expect(
+      website(' https://rides.example.test/ '),
+      Uri.parse('https://rides.example.test'),
+    );
+    expect(website(''), isNull);
+    expect(website('not an address'), isNull);
+    expect(website('http://rides.example.test'), isNull);
+    expect(
+      website('http://localhost:5173', allowInsecureHttp: true),
+      Uri.parse('http://10.0.2.2:5173'),
+    );
   });
 }

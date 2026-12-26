@@ -4,7 +4,7 @@ import BrandLogo from '@/shared/components/BrandLogo.vue'
 
 interface FooterLink {
   label: string
-  to: '/' | '/drive' | '/download' | '/architecture'
+  to: '/' | '/drive' | '/download' | '/architecture' | '/help' | '/terms' | '/privacy'
 }
 
 const FOOTER_LINKS: FooterLink[] = [
@@ -12,6 +12,9 @@ const FOOTER_LINKS: FooterLink[] = [
   { label: 'Drive', to: '/drive' },
   { label: 'Download', to: '/download' },
   { label: 'Architecture', to: '/architecture' },
+  { label: 'Help', to: '/help' },
+  { label: 'Terms', to: '/terms' },
+  { label: 'Privacy', to: '/privacy' },
 ]
 </script>
 

@@ -143,18 +143,6 @@ void main() {
       const DriverPerformanceRoute().location,
     );
     expect(
-      router.namedLocation(SettingsRoutes.terms),
-      const DriverTermsOfServiceRoute().location,
-    );
-    expect(
-      router.namedLocation(SettingsRoutes.privacy),
-      const DriverPrivacyPolicyRoute().location,
-    );
-    expect(
-      router.namedLocation(SettingsRoutes.help),
-      const DriverHelpAndSupportRoute().location,
-    );
-    expect(
       router.namedLocation(SettingsRoutes.changePassword),
       const DriverChangePasswordRoute().location,
     );

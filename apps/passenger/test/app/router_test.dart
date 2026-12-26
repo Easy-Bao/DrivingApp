@@ -158,18 +158,6 @@ void main() {
       const TripCompletionRoute().location,
     );
     expect(
-      router.namedLocation(SettingsRoutes.terms),
-      const TermsOfServiceRoute().location,
-    );
-    expect(
-      router.namedLocation(SettingsRoutes.privacy),
-      const PrivacyPolicyRoute().location,
-    );
-    expect(
-      router.namedLocation(SettingsRoutes.help),
-      const HelpAndSupportRoute().location,
-    );
-    expect(
       router.namedLocation(SettingsRoutes.changePassword),
       const ChangePasswordRoute().location,
     );

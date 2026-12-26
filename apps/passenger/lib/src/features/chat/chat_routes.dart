@@ -10,7 +10,8 @@ import 'package:passenger/src/app/navigation/safe_navigation.dart';
 import 'package:passenger/src/core/config/env_config.dart';
 import 'package:passenger/src/features/driver_profile/presentation/widgets/driver_photo.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
-import 'package:passenger/src/features/settings/settings_routes.dart';
+import 'package:passenger/src/features/settings/website_pages.dart';
+import 'package:shared_pages/shared_pages.dart';
 
 part 'chat_routes.g.dart';
 
@@ -86,7 +87,7 @@ class DriverChatRoute extends GoRouteData with $DriverChatRoute {
                 DriverPhoto(driverId: peerId, size: 38, fallback: initials),
             onBack: () => context.popOrGoRoute(const HomeRoute()),
             onContactSupport: () =>
-                const HelpAndSupportRoute().push<void>(context),
+                openWebsitePage(context, AppWebsitePage.passengerHelp),
           );
 
     return AppTransitionPage<void>.push(

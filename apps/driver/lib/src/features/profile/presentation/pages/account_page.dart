@@ -12,8 +12,10 @@ import 'package:driver/src/features/profile/presentation/bloc/account/account_st
 import 'package:driver/src/features/profile/presentation/widgets/account_profile_header.dart';
 import 'package:driver/src/features/profile/profile_routes.dart';
 import 'package:driver/src/features/settings/settings_routes.dart';
+import 'package:driver/src/features/settings/website_pages.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_pages/shared_pages.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class const AccountPage({super.key, required this.onLogout})
@@ -189,24 +191,29 @@ class _AccountPageState extends State<AccountPage> {
                                   icon: AppIcons.lifeBuoy,
                                   title: 'Help and support',
                                   onTap: () => unawaited(
-                                    const DriverHelpAndSupportRoute()
-                                        .push<void>(context),
+                                    openWebsitePage(
+                                      context,
+                                      AppWebsitePage.driverHelp,
+                                    ),
                                   ),
                                 ),
                                 AppSettingsNavigationTile(
                                   icon: AppIcons.fileText,
                                   title: 'Terms of Service',
                                   onTap: () => unawaited(
-                                    const DriverTermsOfServiceRoute()
-                                        .push<void>(context),
+                                    openWebsitePage(
+                                      context,
+                                      AppWebsitePage.terms,
+                                    ),
                                   ),
                                 ),
                                 AppSettingsNavigationTile(
                                   icon: AppIcons.shield,
                                   title: 'Privacy Policy',
                                   onTap: () => unawaited(
-                                    const DriverPrivacyPolicyRoute().push<void>(
+                                    openWebsitePage(
                                       context,
+                                      AppWebsitePage.privacy,
                                     ),
                                   ),
                                 ),

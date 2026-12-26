@@ -39,18 +39,10 @@ void main() {
       driverRouteRequiresLocationAccess(ProfileRoutes.fullDocumentsPath),
       isFalse,
     );
-    for (final settingsPath in [
-      SettingsRoutes.termsPath,
-      SettingsRoutes.privacyPath,
-      SettingsRoutes.helpPath,
-      SettingsRoutes.changePasswordPath,
-    ]) {
-      expect(
-        driverRouteRequiresLocationAccess('/driver/$settingsPath'),
-        isFalse,
-        reason: settingsPath,
-      );
-    }
+    expect(
+      driverRouteRequiresLocationAccess(SettingsRoutes.fullChangePasswordPath),
+      isFalse,
+    );
   });
 
   testWidgets('the location overlay follows navigation', (tester) async {
@@ -71,7 +63,7 @@ void main() {
           builder: (context, state) => const SizedBox.shrink(),
         ),
         GoRoute(
-          path: SettingsRoutes.fullTermsPath,
+          path: SettingsRoutes.fullChangePasswordPath,
           builder: (context, state) => const SizedBox.shrink(),
         ),
         GoRoute(
@@ -96,7 +88,7 @@ void main() {
     await tester.pump();
     expect(overlayEnabled(), isFalse);
 
-    router.go(const DriverTermsOfServiceRoute().location);
+    router.go(const DriverChangePasswordRoute().location);
     await tester.pump();
     await tester.pump();
     expect(overlayEnabled(), isFalse);

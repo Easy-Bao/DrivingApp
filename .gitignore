@@ -61,6 +61,7 @@ app.*.map.json
 !/apps/passenger/.env.example
 !/apps/driver/.env.example
 !/web/admin/.env.example
+!/web/apps/landing/.env.example
 
 #Metadata
 .metadata

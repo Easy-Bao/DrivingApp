@@ -4,7 +4,7 @@ import 'package:passenger/src/features/profile/profile_routes.dart';
 import 'package:passenger/src/features/settings/settings_routes.dart';
 
 void main() {
-  test('registers profile info and the security, help and legal routes', () {
+  test('registers profile info and the security routes', () {
     final profileRouteNames = profileRoutes
         .whereType<GoRoute>()
         .map((route) => route.name)
@@ -16,9 +16,6 @@ void main() {
 
     expect(profileRouteNames, [ProfileRoutes.profileInfo]);
     expect(settingsRouteNames, [
-      SettingsRoutes.terms,
-      SettingsRoutes.privacy,
-      SettingsRoutes.help,
       SettingsRoutes.changePassword,
       SettingsRoutes.deleteAccount,
     ]);

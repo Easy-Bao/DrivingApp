@@ -28,10 +28,14 @@ class ClientEnvironment {
 
   String get sentryDsn => value('SENTRY_DSN') ?? '';
 
-  String? get supportEmail {
-    final email = value('SUPPORT_EMAIL')?.trim() ?? '';
-    final plausible = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
-    return plausible ? email : null;
+  Uri? get websiteUri {
+    final rawUrl = value('WEBSITE_URL')?.trim() ?? '';
+    if (rawUrl.isEmpty) return null;
+    try {
+      return _resolveOrigin(rawUrl);
+    } on FormatException {
+      return null;
+    }
   }
 
   bool get isPhysicalDevice => flag('PHYSICAL_DEVICE');
@@ -52,14 +56,7 @@ class ClientEnvironment {
     }
 
     try {
-      return resolveMobileApiBaseUri(
-        rawUrl: rawUrl,
-        allowInsecureHttp: allowInsecureHttp,
-        isAndroid: isAndroid,
-        isPhysicalDevice: isPhysicalDevice,
-        usesAdbReverse: usesAdbReverse,
-        androidEmulatorLoopbackHost: value('ANDROID_EMULATOR_LOOPBACK_HOST'),
-      );
+      return _resolveOrigin(rawUrl);
     } on FormatException catch (error) {
       throw ConfigurationException(error.message);
     }
@@ -69,6 +66,15 @@ class ClientEnvironment {
     final uri = apiBaseUri;
     return uri.replace(scheme: uri.scheme == 'https' ? 'wss' : 'ws');
   }
+
+  Uri _resolveOrigin(String rawUrl) => resolveMobileApiBaseUri(
+    rawUrl: rawUrl,
+    allowInsecureHttp: allowInsecureHttp,
+    isAndroid: isAndroid,
+    isPhysicalDevice: isPhysicalDevice,
+    usesAdbReverse: usesAdbReverse,
+    androidEmulatorLoopbackHost: value('ANDROID_EMULATOR_LOOPBACK_HOST'),
+  );
 
   bool flag(String key, {bool defaultValue = false}) {
     final configured = value(key);

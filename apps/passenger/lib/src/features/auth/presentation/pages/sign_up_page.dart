@@ -12,7 +12,8 @@ import 'package:passenger/src/features/auth/presentation/bloc/session/session_bl
 import 'package:passenger/src/features/auth/presentation/bloc/sign_up/sign_up_bloc.dart';
 import 'package:passenger/src/features/auth/presentation/validation/auth_form_validator.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
-import 'package:passenger/src/features/settings/settings_routes.dart';
+import 'package:passenger/src/features/settings/website_pages.dart';
+import 'package:shared_pages/shared_pages.dart';
 
 class const SignUpPage({super.key, required this.signUpBloc, this.googleDraft})
     extends StatelessWidget {
@@ -180,7 +181,7 @@ class _SignupPageContentState extends State<_SignupPageContent> {
               : 'Add your mobile number to finish signing up with Google.',
           footer: TextButton(
             onPressed: () =>
-                unawaited(const TermsOfServiceRoute().push<void>(context)),
+                unawaited(openWebsitePage(context, AppWebsitePage.terms)),
             child: Text.rich(
               TextSpan(
                 text: 'By creating an account, you agree to the RideCo ',

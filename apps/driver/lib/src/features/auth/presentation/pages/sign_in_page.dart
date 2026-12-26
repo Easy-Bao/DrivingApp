@@ -5,10 +5,11 @@ import 'package:driver/src/features/auth/auth_routes.dart';
 import 'package:driver/src/features/auth/presentation/bloc/sign_in/sign_in_bloc.dart';
 import 'package:driver/src/features/auth/presentation/validation/auth_form_validator.dart';
 import 'package:driver/src/features/dashboard/dashboard_routes.dart';
-import 'package:driver/src/features/settings/settings_routes.dart';
+import 'package:driver/src/features/settings/website_pages.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_pages/shared_pages.dart';
 
 class SignInPage extends StatelessWidget {
   const SignInPage({
@@ -134,9 +135,8 @@ class _SigninPageContentState extends State<_SigninPageContent> {
           title: 'Sign in to drive',
           description: 'Sign in to manage your rides and earnings.',
           footer: TextButton(
-            onPressed: () => unawaited(
-              const DriverTermsOfServiceRoute().push<void>(context),
-            ),
+            onPressed: () =>
+                unawaited(openWebsitePage(context, AppWebsitePage.terms)),
             child: Text.rich(
               TextSpan(
                 text: 'By signing in, you agree to the RideCo ',

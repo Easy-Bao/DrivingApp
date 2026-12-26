@@ -8,6 +8,9 @@ const ROUTE_TITLES: Record<string, string> = {
   '/drive': 'RideCo — Drive',
   '/download': 'RideCo — Download',
   '/architecture': 'RideCo — Architecture',
+  '/help': 'RideCo — Help',
+  '/terms': 'RideCo — Terms of Service',
+  '/privacy': 'RideCo — Privacy Policy',
 }
 
 const applicationRouter = createRouter({

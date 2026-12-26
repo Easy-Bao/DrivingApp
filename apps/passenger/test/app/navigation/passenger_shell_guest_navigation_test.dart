@@ -8,12 +8,12 @@ import 'package:passenger/src/app/navigation/guest_action_bar.dart';
 import 'package:passenger/src/app/navigation/guest_help_bottom_sheet.dart';
 import 'package:passenger/src/features/auth/auth_routes.dart';
 import 'package:passenger/src/features/home/home_routes.dart';
-import 'package:passenger/src/features/settings/settings_routes.dart';
 
 void main() {
   testWidgets('guest auth and help actions open the expected routes', (
     tester,
   ) async {
+    var openedTerms = 0;
     Future<void> openHelp(BuildContext context) async {
       final action = await showGuestHelpBottomSheet(context);
       if (!context.mounted || action == null) return;
@@ -21,7 +21,7 @@ void main() {
         case GuestHelpAction.resetPassword:
           unawaited(const ForgotPasswordRoute().push<void>(context));
         case GuestHelpAction.termsOfService:
-          unawaited(const TermsOfServiceRoute().push<void>(context));
+          openedTerms++;
       }
     }
 
@@ -51,10 +51,6 @@ void main() {
         GoRoute(
           path: const ForgotPasswordRoute().location,
           builder: (_, _) => const Text('Forgot password screen'),
-        ),
-        GoRoute(
-          path: const TermsOfServiceRoute().location,
-          builder: (_, _) => const Text('Terms screen'),
         ),
       ],
     );
@@ -88,7 +84,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Terms of Service'));
     await tester.pumpAndSettle();
-    expect(find.text('Terms screen'), findsOneWidget);
+    expect(openedTerms, 1);
 
     router.dispose();
   });

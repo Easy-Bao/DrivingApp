@@ -26,7 +26,8 @@ import 'package:passenger/src/features/chat/chat_routes.dart';
 import 'package:passenger/src/features/inbox/domain/entities/inbox_notification.dart';
 import 'package:passenger/src/features/inbox/presentation/bloc/inbox_cubit.dart';
 import 'package:passenger/src/features/profile/presentation/bloc/profile_cubit.dart';
-import 'package:passenger/src/features/settings/settings_routes.dart';
+import 'package:passenger/src/features/settings/website_pages.dart';
+import 'package:shared_pages/shared_pages.dart';
 
 class TabBranchContainer extends StatelessWidget {
   const TabBranchContainer({
@@ -461,7 +462,7 @@ class _ShellLayoutState extends State<ShellLayout> {
       case GuestHelpAction.resetPassword:
         unawaited(const ForgotPasswordRoute().push<void>(context));
       case GuestHelpAction.termsOfService:
-        unawaited(const TermsOfServiceRoute().push<void>(context));
+        unawaited(openWebsitePage(context, AppWebsitePage.terms));
     }
   }
 

@@ -291,7 +291,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('reaches security, help and legal pages', (tester) async {
+  testWidgets('reaches the security pages', (tester) async {
     final opened = <String>[];
     final routes = [
       (
@@ -299,15 +299,6 @@ void main() {
         location: const ChangePasswordRoute().location,
       ),
       (title: 'Delete account', location: const DeleteAccountRoute().location),
-      (
-        title: 'Help and support',
-        location: const HelpAndSupportRoute().location,
-      ),
-      (
-        title: 'Terms of Service',
-        location: const TermsOfServiceRoute().location,
-      ),
-      (title: 'Privacy Policy', location: const PrivacyPolicyRoute().location),
     ];
     final router = GoRouter(
       routes: [
