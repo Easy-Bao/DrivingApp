@@ -6,7 +6,7 @@ const NOT_FOUND_TITLE = 'RideCo — Page not found'
 
 const ROUTE_TITLES: Record<string, string> = {
   '/': 'RideCo — Pagadian Rides',
-  '/drive': 'RideCo — Drive',
+  '/drive': 'RideCo — Drivers',
   '/download': 'RideCo — Download',
   '/architecture': 'RideCo — Architecture',
   '/help': 'RideCo — Help',

@@ -9,7 +9,7 @@ interface FooterLink {
 
 const FOOTER_LINKS: FooterLink[] = [
   { label: 'Ride', to: '/' },
-  { label: 'Drive', to: '/drive' },
+  { label: 'Drivers', to: '/drive' },
   { label: 'Download', to: '/download' },
   { label: 'Architecture', to: '/architecture' },
   { label: 'Help', to: '/help' },

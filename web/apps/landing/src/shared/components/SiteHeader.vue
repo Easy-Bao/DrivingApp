@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from 'motion-v'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import BrandLogo from '@/shared/components/BrandLogo.vue'
+import NavRouteLine from '@/shared/components/NavRouteLine.vue'
+import PartnerMenu from '@/shared/components/PartnerMenu.vue'
 
 interface NavLinkItem {
   label: string
@@ -12,12 +14,11 @@ interface NavLinkItem {
 
 const NAV_LINKS: NavLinkItem[] = [
   { label: 'Ride', note: 'Fares and vehicles in Pagadian', to: '/' },
-  { label: 'Drive', note: 'Earn with your own vehicle', to: '/drive' },
+  { label: 'RideCo Drivers', note: 'Partner with us and earn', to: '/drive' },
   { label: 'Help', note: 'Answers for passengers and drivers', to: '/help' },
 ]
 
 const EASE = [0.22, 1, 0.36, 1] as const
-const ROUTE_SPRING = { type: 'spring', stiffness: 420, damping: 38 } as const
 
 const route = useRoute()
 const header = ref<HTMLElement | null>(null)
@@ -75,43 +76,25 @@ onBeforeUnmount(() => {
       </RouterLink>
 
       <nav aria-label="Main navigation" class="ml-12 hidden items-center gap-9 md:flex">
-        <RouterLink
-          v-for="item in NAV_LINKS"
-          :key="item.to"
-          :to="item.to"
-          class="relative rounded-sm py-3 text-[0.9375rem] transition-colors duration-150"
-          :class="
-            isActiveLink(item.to)
-              ? 'font-bold text-neutral-950'
-              : 'text-neutral-500 hover:text-neutral-950'
-          "
-        >
-          <span class="block">{{ item.label }}</span>
-          <span class="invisible block h-0 overflow-hidden font-bold" aria-hidden="true">
-            {{ item.label }}
-          </span>
-          <span
-            v-if="isActiveLink(item.to)"
-            class="absolute inset-x-0 bottom-1 flex h-[7px] items-center"
-            aria-hidden="true"
+        <template v-for="item in NAV_LINKS" :key="item.to">
+          <PartnerMenu v-if="item.to === '/drive'" />
+          <RouterLink
+            v-else
+            :to="item.to"
+            class="relative rounded-sm py-3 text-[0.9375rem] transition-colors duration-150"
+            :class="
+              isActiveLink(item.to)
+                ? 'font-bold text-neutral-950'
+                : 'text-neutral-500 hover:text-neutral-950'
+            "
           >
-            <motion.span
-              layout-id="nav-route-line"
-              :transition="ROUTE_SPRING"
-              class="absolute inset-x-[3px] h-[2.5px] bg-neutral-950"
-            />
-            <motion.span
-              layout-id="nav-route-start"
-              :transition="ROUTE_SPRING"
-              class="absolute left-0 size-[7px] rounded-full border-2 border-neutral-950 bg-white"
-            />
-            <motion.span
-              layout-id="nav-route-end"
-              :transition="ROUTE_SPRING"
-              class="absolute right-0 size-[7px] rounded-full bg-emerald-600"
-            />
-          </span>
-        </RouterLink>
+            <span class="block">{{ item.label }}</span>
+            <span class="invisible block h-0 overflow-hidden font-bold" aria-hidden="true">
+              {{ item.label }}
+            </span>
+            <NavRouteLine v-if="isActiveLink(item.to)" />
+          </RouterLink>
+        </template>
       </nav>
 
       <RouterLink
