@@ -399,7 +399,7 @@ class const _NotificationRow({
 IconData _notificationIcon(String type) => switch (type) {
   'credit_top_up' => AppIcons.wallet,
   'document' => AppIcons.fileText,
-  'chat' || 'message' || 'passenger_message' => AppIcons.messageCircle,
+  'chat' => AppIcons.messageCircle,
   _ => AppIcons.bell,
 };
 
@@ -415,9 +415,7 @@ String? _notificationSvgAsset(DriverNotification notification) {
       'assets/notifications/document-rejected-icon.svg',
     'credit_top_up' when title.contains('approved') && !title.contains('not') =>
       'assets/credits/credits-topup-icon.svg',
-    'chat' ||
-    'message' ||
-    'passenger_message' => 'assets/notifications/passenger-message-icon.svg',
+    'chat' => 'assets/notifications/passenger-message-icon.svg',
     _ => null,
   };
 }
