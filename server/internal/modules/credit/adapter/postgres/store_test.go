@@ -130,6 +130,8 @@ func TestTopUpFromRecordMapsOptionalTimestamps(t *testing.T) {
 		Reference:        "TU-12345678",
 		DriverID:         9,
 		Amount:           500,
+		PriceAmount:      42_000,
+		CommissionAmount: 7_000,
 		PaymentMethod:    string(domain.PaymentMethodBankQR),
 		PayerReference:   "REF-9",
 		ProofStorageKey:  "minio/v1/abc",
@@ -140,6 +142,9 @@ func TestTopUpFromRecordMapsOptionalTimestamps(t *testing.T) {
 	})
 	if approved.ID != 15 || approved.DriverID != 9 || approved.Status != domain.TopUpApproved || approved.PaymentMethod != domain.PaymentMethodBankQR {
 		t.Fatalf("topUp = %+v", approved)
+	}
+	if approved.PriceAmount != 42_000 || approved.CommissionAmount != 7_000 {
+		t.Fatalf("price = (%d, %d), want (42000, 7000)", approved.PriceAmount, approved.CommissionAmount)
 	}
 	if approved.ReviewedAt == nil || !approved.ReviewedAt.Equal(reviewedAt) || !approved.CreatedAt.Equal(createdAt) {
 		t.Fatalf("timestamps = (reviewed=%v, created=%v), want (%v, %v)", approved.ReviewedAt, approved.CreatedAt, reviewedAt, createdAt)

@@ -41,6 +41,8 @@ export function toTopUpRecord(payload: TopUpPayload): TopUpRecord {
     id: payload.id,
     reference: payload.reference,
     amount: payload.amount,
+    priceCentavos: payload.price_amount,
+    commissionCentavos: payload.commission_amount,
     payerReference: payload.payer_reference,
     status: payload.status,
     rejectionReason: payload.rejection_reason,

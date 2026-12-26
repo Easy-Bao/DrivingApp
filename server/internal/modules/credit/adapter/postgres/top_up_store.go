@@ -125,6 +125,7 @@ func (store *Store) CreateTopUp(ctx context.Context, topUp creditapp.NewTopUp) (
 	if pending >= domain.MaxPendingTopUps {
 		return domain.TopUp{}, domain.ErrTooManyPendingTopUps
 	}
+	price := domain.PriceTopUp(topUp.Request.Amount)
 	created, err := queries.CreateCreditTopUp(ctx, databasepostgres.CreateCreditTopUpParams{
 		Reference:        topUp.Reference,
 		DriverID:         dbDriverID,
@@ -133,6 +134,8 @@ func (store *Store) CreateTopUp(ctx context.Context, topUp creditapp.NewTopUp) (
 		PayerReference:   topUp.Request.PayerReference,
 		ProofStorageKey:  topUp.Proof.StorageKey,
 		ProofContentType: topUp.Proof.ContentType,
+		PriceAmount:      price.TotalAmount,
+		CommissionAmount: price.CommissionAmount,
 	})
 	if constraint, ok := pgutil.UniqueConstraint(err); ok && constraint == _topUpReferenceConstraint {
 		return domain.TopUp{}, creditapp.ErrReferenceTaken
@@ -221,6 +224,8 @@ func (store *Store) adminTopUps(ctx context.Context, id int64, query creditapp.A
 			RejectionReason:  row.RejectionReason,
 			ReviewedAt:       row.ReviewedAt,
 			CreatedAt:        row.CreatedAt,
+			PriceAmount:      row.PriceAmount,
+			CommissionAmount: row.CommissionAmount,
 		})
 		topUp.DriverName = row.DriverName
 		topUp.DriverPhone = row.DriverPhone
@@ -297,6 +302,8 @@ func topUpFromRecord(record databasepostgres.CreditTopUp) domain.TopUp {
 		Reference:        record.Reference,
 		DriverID:         int(record.DriverID),
 		Amount:           record.Amount,
+		PriceAmount:      record.PriceAmount,
+		CommissionAmount: record.CommissionAmount,
 		PaymentMethod:    domain.PaymentMethod(record.PaymentMethod),
 		PayerReference:   record.PayerReference,
 		ProofStorageKey:  record.ProofStorageKey,

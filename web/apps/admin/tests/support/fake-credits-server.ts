@@ -6,6 +6,8 @@ export function topUpPayload(overrides: Partial<TopUpPayload> = {}): TopUpPayloa
     id: 5,
     reference: 'TU-ABCD2345',
     amount: 200,
+    price_amount: 16_800,
+    commission_amount: 2_800,
     payment_method: 'bank_qr',
     payer_reference: 'BDO-778',
     status: 'pending',

@@ -280,10 +280,11 @@ class _TopUpPageState extends State<TopUpPage> {
           children: [
             const TopUpStageHeading(
               title: 'How many credits do you need?',
-              subtitle: '1 credit equals ₱1 for booking fees.',
+              subtitle: 'Credits pay for your bookings.',
             ),
             const SizedBox(height: AppSpacing.lg),
             TopUpAmountCard(
+              details: details,
               amount: state.amount,
               isCustomAmount: state.isCustomAmount,
               hasValidAmount: state.hasValidAmount,
@@ -313,6 +314,7 @@ class _TopUpPageState extends State<TopUpPage> {
             const SizedBox(height: AppSpacing.lg),
             TopUpAmountBanner(
               amount: state.amount,
+              totalPesos: state.totalPesos,
               enabled: !state.isSubmitting,
               onEditAmount: () => cubit.goToStep(TopUpStep.amount),
             ),
@@ -343,6 +345,7 @@ class _TopUpPageState extends State<TopUpPage> {
             const SizedBox(height: AppSpacing.lg),
             TopUpAmountBanner(
               amount: state.amount,
+              totalPesos: state.totalPesos,
               bankName: details.bankName,
               enabled: !state.isSubmitting,
               onEditAmount: () => cubit.goToStep(TopUpStep.amount),
@@ -389,10 +392,17 @@ class _TopUpPageState extends State<TopUpPage> {
                     children: [
                       const TopUpStageHeading(
                         title: 'How many credits do you need?',
-                        subtitle: '1 credit equals ₱1 for booking fees.',
+                        subtitle: 'Credits pay for your bookings.',
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       TopUpAmountCard(
+                        details: const CreditPaymentDetails(
+                          bankName: 'Bank',
+                          accountName: 'Account',
+                          accountNumber: '0000',
+                          creditPriceCentavos: 100,
+                          commissionBps: 0,
+                        ),
                         amount: 100,
                         isCustomAmount: false,
                         hasValidAmount: true,
@@ -437,17 +447,17 @@ class const _TopUpStageActionBar({
     switch (state.step) {
       case TopUpStep.amount:
         summaryText = state.hasValidAmount
-            ? '${formatPesoAmount(state.amount.toDouble())} · ${state.amount} credits'
+            ? '${formatPesoAmount(state.totalPesos)} · ${state.amount} credits'
             : 'Enter 50 to 5,000 credits to continue';
         showReadyPill = false;
       case TopUpStep.payment:
         summaryText =
-            'Transfer ${formatPesoAmount(state.amount.toDouble())}, then upload receipt';
+            'Transfer ${formatPesoAmount(state.totalPesos)}, then upload receipt';
         showReadyPill = false;
       case TopUpStep.proof:
         summaryText = state.proof == null
             ? 'Add your payment screenshot to submit'
-            : '${formatPesoAmount(state.amount.toDouble())} · ${state.amount} credits';
+            : '${formatPesoAmount(state.totalPesos)} · ${state.amount} credits';
         showReadyPill = state.canSubmit;
     }
 

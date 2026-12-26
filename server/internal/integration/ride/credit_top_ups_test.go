@@ -61,6 +61,9 @@ func TestApprovedTopUpAddsCreditsOnce(t *testing.T) {
 	if topUp.Status != creditdomain.TopUpPending {
 		t.Fatalf("new top-up status = %q", topUp.Status)
 	}
+	if topUp.PriceAmount != 16_800 || topUp.CommissionAmount != 2_800 {
+		t.Fatalf("new top-up price = (%d, %d), want (16800, 2800)", topUp.PriceAmount, topUp.CommissionAmount)
+	}
 
 	var wait sync.WaitGroup
 	results := make([]error, 2)

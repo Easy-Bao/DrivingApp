@@ -27,6 +27,24 @@ func TestNewTopUpRequestChecksAmountAndReference(t *testing.T) {
 	}
 }
 
+func TestPriceTopUpAddsCommissionToTheBasePrice(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		credits int64
+		want    TopUpPrice
+	}{
+		{credits: MinTopUpAmount, want: TopUpPrice{BaseAmount: 3_500, CommissionAmount: 700, TotalAmount: 4_200}},
+		{credits: 100, want: TopUpPrice{BaseAmount: 7_000, CommissionAmount: 1_400, TotalAmount: 8_400}},
+		{credits: MaxTopUpAmount, want: TopUpPrice{BaseAmount: 350_000, CommissionAmount: 70_000, TotalAmount: 420_000}},
+	}
+	for _, test := range tests {
+		if got := PriceTopUp(test.credits); got != test.want {
+			t.Errorf("PriceTopUp(%d) = %+v, want %+v", test.credits, got, test.want)
+		}
+	}
+}
+
 func TestRejectTopUpNeedsAShortReason(t *testing.T) {
 	t.Parallel()
 

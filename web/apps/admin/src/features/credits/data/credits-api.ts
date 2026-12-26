@@ -8,6 +8,8 @@ export interface TopUpPayload {
   id: number
   reference: string
   amount: number
+  price_amount: number
+  commission_amount: number
   payment_method: string
   payer_reference: string
   status: TopUpStatusPayload

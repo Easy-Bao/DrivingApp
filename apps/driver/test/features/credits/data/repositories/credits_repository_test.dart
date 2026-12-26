@@ -169,6 +169,7 @@ void main() {
         'id': 4,
         'reference': 'TU-ABCD2345',
         'amount': 200,
+        'price_amount': 16800,
         'payment_method': 'bank_qr',
         'status': 'pending',
         'rejection_reason': '',

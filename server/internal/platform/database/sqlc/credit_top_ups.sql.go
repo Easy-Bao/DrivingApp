@@ -28,12 +28,12 @@ func (q *Queries) CountPendingCreditTopUps(ctx context.Context, driverID int32) 
 const createCreditTopUp = `-- name: CreateCreditTopUp :one
 INSERT INTO credit_top_ups (
     reference, driver_id, amount, payment_method, payer_reference,
-    proof_storage_key, proof_content_type
+    proof_storage_key, proof_content_type, price_amount, commission_amount
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING id, reference, driver_id, amount, payment_method, payer_reference,
     proof_storage_key, proof_content_type, status, rejection_reason,
-    reviewed_by, reviewed_at, created_at
+    reviewed_by, reviewed_at, created_at, price_amount, commission_amount
 `
 
 type CreateCreditTopUpParams struct {
@@ -44,6 +44,8 @@ type CreateCreditTopUpParams struct {
 	PayerReference   string `db:"payer_reference"`
 	ProofStorageKey  string `db:"proof_storage_key"`
 	ProofContentType string `db:"proof_content_type"`
+	PriceAmount      int64  `db:"price_amount"`
+	CommissionAmount int64  `db:"commission_amount"`
 }
 
 func (q *Queries) CreateCreditTopUp(ctx context.Context, arg CreateCreditTopUpParams) (CreditTopUp, error) {
@@ -55,6 +57,8 @@ func (q *Queries) CreateCreditTopUp(ctx context.Context, arg CreateCreditTopUpPa
 		arg.PayerReference,
 		arg.ProofStorageKey,
 		arg.ProofContentType,
+		arg.PriceAmount,
+		arg.CommissionAmount,
 	)
 	var i CreditTopUp
 	err := row.Scan(
@@ -71,6 +75,8 @@ func (q *Queries) CreateCreditTopUp(ctx context.Context, arg CreateCreditTopUpPa
 		&i.ReviewedBy,
 		&i.ReviewedAt,
 		&i.CreatedAt,
+		&i.PriceAmount,
+		&i.CommissionAmount,
 	)
 	return i, err
 }
@@ -114,6 +120,7 @@ SELECT top_up.id, top_up.reference, top_up.driver_id, top_up.amount,
     top_up.payment_method, top_up.payer_reference, top_up.proof_storage_key,
     top_up.proof_content_type,
     top_up.status, top_up.rejection_reason, top_up.reviewed_at, top_up.created_at,
+    top_up.price_amount, top_up.commission_amount,
     COALESCE(driver.name, '')::text AS driver_name,
     COALESCE(driver.phone, '')::text AS driver_phone,
     COALESCE(reviewer.name, '')::text AS reviewer_name,
@@ -157,6 +164,8 @@ type ListAdminCreditTopUpsRow struct {
 	RejectionReason  string             `db:"rejection_reason"`
 	ReviewedAt       pgtype.Timestamptz `db:"reviewed_at"`
 	CreatedAt        pgtype.Timestamptz `db:"created_at"`
+	PriceAmount      int64              `db:"price_amount"`
+	CommissionAmount int64              `db:"commission_amount"`
 	DriverName       string             `db:"driver_name"`
 	DriverPhone      string             `db:"driver_phone"`
 	ReviewerName     string             `db:"reviewer_name"`
@@ -191,6 +200,8 @@ func (q *Queries) ListAdminCreditTopUps(ctx context.Context, arg ListAdminCredit
 			&i.RejectionReason,
 			&i.ReviewedAt,
 			&i.CreatedAt,
+			&i.PriceAmount,
+			&i.CommissionAmount,
 			&i.DriverName,
 			&i.DriverPhone,
 			&i.ReviewerName,
@@ -209,7 +220,7 @@ func (q *Queries) ListAdminCreditTopUps(ctx context.Context, arg ListAdminCredit
 const listDriverCreditTopUps = `-- name: ListDriverCreditTopUps :many
 SELECT id, reference, driver_id, amount, payment_method, payer_reference,
     proof_storage_key, proof_content_type, status, rejection_reason,
-    reviewed_by, reviewed_at, created_at
+    reviewed_by, reviewed_at, created_at, price_amount, commission_amount
 FROM credit_top_ups
 WHERE driver_id = $1
   AND ($2::bigint IS NULL OR id < $2::bigint)
@@ -246,6 +257,8 @@ func (q *Queries) ListDriverCreditTopUps(ctx context.Context, arg ListDriverCred
 			&i.ReviewedBy,
 			&i.ReviewedAt,
 			&i.CreatedAt,
+			&i.PriceAmount,
+			&i.CommissionAmount,
 		); err != nil {
 			return nil, err
 		}
@@ -279,7 +292,7 @@ func (q *Queries) LockCreditPaymentSettingsQRCode(ctx context.Context) (LockCred
 const lockCreditTopUp = `-- name: LockCreditTopUp :one
 SELECT id, reference, driver_id, amount, payment_method, payer_reference,
     proof_storage_key, proof_content_type, status, rejection_reason,
-    reviewed_by, reviewed_at, created_at
+    reviewed_by, reviewed_at, created_at, price_amount, commission_amount
 FROM credit_top_ups
 WHERE id = $1
 FOR UPDATE
@@ -302,6 +315,8 @@ func (q *Queries) LockCreditTopUp(ctx context.Context, id int64) (CreditTopUp, e
 		&i.ReviewedBy,
 		&i.ReviewedAt,
 		&i.CreatedAt,
+		&i.PriceAmount,
+		&i.CommissionAmount,
 	)
 	return i, err
 }

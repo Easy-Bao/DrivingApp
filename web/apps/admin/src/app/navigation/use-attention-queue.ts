@@ -9,7 +9,7 @@ import {
   useSosAlerts,
 } from '@/features/trips'
 import { useDriverApplications } from '@/features/users'
-import { formatCentavos, formatPhp, formatTimestamp } from '@/shared'
+import { formatCentavos, formatTimestamp } from '@/shared'
 
 export type AttentionTone = 'danger' | 'warning' | 'neutral'
 
@@ -215,7 +215,7 @@ export function useAttentionQueue() {
     topUps.pendingTopUps.value.slice(0, MAX_QUEUE_ENTRIES).map((topUp) => ({
       id: `topup-${topUp.id}`,
       title: topUp.driverName,
-      subtitle: formatPhp(topUp.amount),
+      subtitle: formatCentavos(topUp.priceCentavos),
       badge: formatCredits(topUp.amount),
       badgeTone: 'neutral',
       timestamp: formatTimestamp(topUp.createdAt),

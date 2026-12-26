@@ -50,15 +50,18 @@ func (store *stubTopUpStore) SavePaymentDetails(context.Context, domain.PaymentD
 
 func (store *stubTopUpStore) CreateTopUp(_ context.Context, topUp creditapp.NewTopUp) (domain.TopUp, error) {
 	store.created = append(store.created, topUp)
+	price := domain.PriceTopUp(topUp.Request.Amount)
 	return domain.TopUp{
-		ID:             5,
-		Reference:      topUp.Reference,
-		DriverID:       topUp.Request.DriverID,
-		Amount:         topUp.Request.Amount,
-		PaymentMethod:  domain.PaymentMethodBankQR,
-		PayerReference: topUp.Request.PayerReference,
-		Status:         domain.TopUpPending,
-		CreatedAt:      time.Date(2026, 12, 16, 3, 0, 0, 0, time.UTC),
+		ID:               5,
+		Reference:        topUp.Reference,
+		DriverID:         topUp.Request.DriverID,
+		Amount:           topUp.Request.Amount,
+		PriceAmount:      price.TotalAmount,
+		CommissionAmount: price.CommissionAmount,
+		PaymentMethod:    domain.PaymentMethodBankQR,
+		PayerReference:   topUp.Request.PayerReference,
+		Status:           domain.TopUpPending,
+		CreatedAt:        time.Date(2026, 12, 16, 3, 0, 0, 0, time.UTC),
 	}, nil
 }
 
@@ -159,8 +162,20 @@ func TestDriverRequestsATopUpWithProof(t *testing.T) {
 	if topUp.Reference != "TU-ABCD2345" || topUp.Amount != 200 || topUp.Status != "pending" || topUp.PaymentMethod != "bank_qr" {
 		t.Fatalf("top-up = %+v", topUp)
 	}
+	if topUp.PriceAmount != 16_800 || topUp.CommissionAmount != 2_800 {
+		t.Fatalf("price = (%d, %d), want (16800, 2800)", topUp.PriceAmount, topUp.CommissionAmount)
+	}
 	if len(store.created) != 1 || store.created[0].Request.DriverID != 41 || store.created[0].Request.PayerReference != "BDO-778" {
 		t.Fatalf("created = %+v", store.created)
+	}
+}
+
+func TestPaymentDetailsTellTheDriverTheCreditPrice(t *testing.T) {
+	t.Parallel()
+
+	details := NewPaymentDetailsResponse(domain.PaymentDetails{BankName: "BDO"})
+	if details.CreditBasePriceAmount != 70 || details.CommissionBPS != 2_000 {
+		t.Fatalf("price = (%d, %d), want (70, 2000)", details.CreditBasePriceAmount, details.CommissionBPS)
 	}
 }
 

@@ -26,6 +26,8 @@ const _details = CreditPaymentDetails(
   bankName: 'BDO',
   accountName: 'Drive Ops',
   accountNumber: '0012 3456',
+  creditPriceCentavos: 70,
+  commissionBps: 2000,
 );
 
 void main() {
@@ -45,6 +47,7 @@ void main() {
       id: 4,
       reference: 'TU-ABCD2345',
       amount: 200,
+      priceCentavos: 16800,
       status: CreditTopUpStatus.pending,
       createdAt: DateTime.utc(2026, 12, 16),
     );

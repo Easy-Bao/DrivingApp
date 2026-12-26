@@ -116,6 +116,8 @@ type CreditTopUp struct {
 	ReviewedBy       pgtype.Int4        `db:"reviewed_by"`
 	ReviewedAt       pgtype.Timestamptz `db:"reviewed_at"`
 	CreatedAt        pgtype.Timestamptz `db:"created_at"`
+	PriceAmount      int64              `db:"price_amount"`
+	CommissionAmount int64              `db:"commission_amount"`
 }
 
 type DriverCreditAccount struct {

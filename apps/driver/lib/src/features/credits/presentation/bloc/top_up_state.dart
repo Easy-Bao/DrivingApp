@@ -39,6 +39,8 @@ abstract class TopUpState with _$TopUpState {
 
   const TopUpState._();
 
+  double get totalPesos => (details?.totalPriceFor(amount) ?? 0) / 100;
+
   bool get hasValidAmount =>
       amountErrorMessage == null &&
       amount >= CreditTopUp.minAmount &&

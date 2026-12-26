@@ -14,7 +14,7 @@ import {
   StatusBadge,
   TablePagination,
   exportToCsv,
-  formatPhp,
+  formatCentavos,
   formatTimestamp,
   isInteractiveTarget,
   useDataTable,
@@ -115,7 +115,8 @@ function exportHistoryCsv() {
       'Top-up ID',
       'Driver',
       'Phone',
-      'Amount PHP',
+      'Paid PHP',
+      'Commission PHP',
       'Credits Added',
       'Bank Reference',
       'Status',
@@ -128,7 +129,8 @@ function exportHistoryCsv() {
       topUp.reference,
       topUp.driverName,
       topUp.driverPhone,
-      topUp.amount.toFixed(2),
+      (topUp.priceCentavos / 100).toFixed(2),
+      (topUp.commissionCentavos / 100).toFixed(2),
       topUp.status === 'approved' ? topUp.amount : 0,
       topUp.payerReference,
       TOP_UP_STATUS_LABELS[topUp.status],
@@ -246,7 +248,7 @@ function exportHistoryCsv() {
             </td>
             <td data-label="Amount" class="py-3 px-4 text-end tabular-nums">
               <div class="font-semibold text-neutral-900">
-                {{ formatPhp(topUp.amount) }}
+                {{ formatCentavos(topUp.priceCentavos) }}
               </div>
               <div
                 class="text-[11px]"
@@ -336,7 +338,9 @@ function exportHistoryCsv() {
         >
           <span class="font-medium text-neutral-800">{{ inspected.driverName }}</span>
           <span v-if="inspected.driverPhone">{{ inspected.driverPhone }}</span>
-          <span class="font-semibold text-neutral-900">{{ formatPhp(inspected.amount) }}</span>
+          <span class="font-semibold text-neutral-900">{{
+            formatCentavos(inspected.priceCentavos)
+          }}</span>
         </div>
       </template>
 
@@ -380,6 +384,15 @@ function exportHistoryCsv() {
               <dt class="text-[11px] text-neutral-500">Credits</dt>
               <dd class="font-semibold tabular-nums text-neutral-900">
                 {{ formatCredits(inspected.amount) }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-[11px] text-neutral-500">Paid</dt>
+              <dd class="font-semibold tabular-nums text-neutral-900">
+                {{ formatCentavos(inspected.priceCentavos) }}
+              </dd>
+              <dd class="text-[11px] tabular-nums text-neutral-500">
+                Commission {{ formatCentavos(inspected.commissionCentavos) }}
               </dd>
             </div>
             <div class="min-w-0">

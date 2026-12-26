@@ -4,6 +4,8 @@ export interface TopUpRecord {
   id: number
   reference: string
   amount: number
+  priceCentavos: number
+  commissionCentavos: number
   payerReference: string
   status: TopUpStatus
   rejectionReason: string

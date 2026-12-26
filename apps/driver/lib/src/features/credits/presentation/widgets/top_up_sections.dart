@@ -280,6 +280,7 @@ class const TopUpStageHeading({
 
 class const TopUpAmountCard({
   super.key,
+  required this.details,
   required this.amount,
   required this.isCustomAmount,
   required this.hasValidAmount,
@@ -289,6 +290,7 @@ class const TopUpAmountCard({
   required this.onSelectPresetOrCustom,
   required this.onCustomAmountChanged,
 }) extends StatelessWidget {
+  final CreditPaymentDetails details;
   final int amount;
   final bool isCustomAmount;
   final bool hasValidAmount;
@@ -320,7 +322,9 @@ class const TopUpAmountCard({
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    hasValidAmount ? formatPesoAmount(amount.toDouble()) : '₱—',
+                    hasValidAmount
+                        ? formatPesoAmount(details.totalPriceFor(amount) / 100)
+                        : '₱—',
                     style: textStyles.displaySmall?.tabular.copyWith(
                       letterSpacing: -0.8,
                       color: colorScheme.onSurface,
@@ -339,7 +343,7 @@ class const TopUpAmountCard({
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Text(
-                  hasValidAmount ? '$amount credits' : '₱1 = 1 credit',
+                  hasValidAmount ? '$amount credits' : '— credits',
                   style: textStyles.labelMedium?.tabular.copyWith(
                     color: colorScheme.onPrimary,
                     fontWeight: AppFontWeight.strong,
@@ -368,7 +372,7 @@ class const TopUpAmountCard({
                         chipKey: ValueKey<String>(
                           'driver-top-up-amount-$preset',
                         ),
-                        label: '₱$preset',
+                        label: '$preset',
                         semanticsLabel: '$preset credits',
                         selected: selectedPreset == preset,
                         enabled: enabled,
@@ -413,7 +417,7 @@ class const TopUpAmountCard({
                       decoration: InputDecoration(
                         labelText: 'Custom credits',
                         hintText: '50 to 5,000',
-                        prefixText: '₱ ',
+                        suffixText: 'credits',
                         errorText: amountErrorMessage,
                         counterText: '',
                       ),
@@ -424,9 +428,10 @@ class const TopUpAmountCard({
           const SizedBox(height: AppSpacing.md),
           Text(
             hasValidAmount
-                ? 'Send ${formatPesoAmount(amount.toDouble())} for '
-                      '$amount credits.'
-                : 'Enter 50 to 5,000 credits (₱1 per credit).',
+                ? '${formatPesoAmount(details.basePriceFor(amount) / 100)} + '
+                      '${formatPesoAmount(details.commissionFor(amount) / 100)} '
+                      'commission (${details.commissionPercentLabel})'
+                : 'Enter 50 to 5,000 credits.',
             key: const ValueKey<String>('driver-top-up-amount-note'),
             style: textStyles.bodySmall?.tabular.copyWith(
               color: colorScheme.onSurfaceVariant,
@@ -460,7 +465,7 @@ class const TopUpHowItWorksCard({super.key}) extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           const _HowItWorksRow(
             icon: AppIcons.wallet,
-            text: 'Pick an amount from ₱50 to ₱5,000 (₱1 per credit).',
+            text: 'Choose from 50 to 5,000 credits.',
           ),
           const SizedBox(height: AppSpacing.sm),
           const _HowItWorksRow(
@@ -589,11 +594,13 @@ class const _AmountChip({
 class const TopUpAmountBanner({
   super.key,
   required this.amount,
+  required this.totalPesos,
   this.bankName,
   required this.enabled,
   required this.onEditAmount,
 }) extends StatelessWidget {
   final int amount;
+  final double totalPesos;
   final String? bankName;
   final bool enabled;
   final VoidCallback onEditAmount;
@@ -628,7 +635,7 @@ class const TopUpAmountBanner({
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Transfer exactly ${formatPesoAmount(amount.toDouble())}',
+                  'Transfer exactly ${formatPesoAmount(totalPesos)}',
                   style: textStyles.labelLarge?.tabular.copyWith(
                     color: semantic.onInfoContainer,
                   ),
@@ -1116,7 +1123,7 @@ class const TopUpCompletionSummaryCard({super.key, required this.topUp})
           _PaymentDetailRow(
             label: 'Amount',
             value:
-                '${formatPesoAmount(topUp.amount.toDouble())} · ${topUp.amount} credits',
+                '${formatPesoAmount(topUp.priceCentavos / 100)} · ${topUp.amount} credits',
           ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),

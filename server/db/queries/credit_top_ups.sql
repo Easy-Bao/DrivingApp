@@ -41,17 +41,17 @@ WHERE driver_id = $1
 -- name: CreateCreditTopUp :one
 INSERT INTO credit_top_ups (
     reference, driver_id, amount, payment_method, payer_reference,
-    proof_storage_key, proof_content_type
+    proof_storage_key, proof_content_type, price_amount, commission_amount
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING id, reference, driver_id, amount, payment_method, payer_reference,
     proof_storage_key, proof_content_type, status, rejection_reason,
-    reviewed_by, reviewed_at, created_at;
+    reviewed_by, reviewed_at, created_at, price_amount, commission_amount;
 
 -- name: ListDriverCreditTopUps :many
 SELECT id, reference, driver_id, amount, payment_method, payer_reference,
     proof_storage_key, proof_content_type, status, rejection_reason,
-    reviewed_by, reviewed_at, created_at
+    reviewed_by, reviewed_at, created_at, price_amount, commission_amount
 FROM credit_top_ups
 WHERE driver_id = sqlc.arg('driver_id')
   AND (sqlc.narg('before_id')::bigint IS NULL OR id < sqlc.narg('before_id')::bigint)
@@ -63,6 +63,7 @@ SELECT top_up.id, top_up.reference, top_up.driver_id, top_up.amount,
     top_up.payment_method, top_up.payer_reference, top_up.proof_storage_key,
     top_up.proof_content_type,
     top_up.status, top_up.rejection_reason, top_up.reviewed_at, top_up.created_at,
+    top_up.price_amount, top_up.commission_amount,
     COALESCE(driver.name, '')::text AS driver_name,
     COALESCE(driver.phone, '')::text AS driver_phone,
     COALESCE(reviewer.name, '')::text AS reviewer_name,
@@ -87,7 +88,7 @@ LIMIT sqlc.arg('row_limit')::int;
 -- name: LockCreditTopUp :one
 SELECT id, reference, driver_id, amount, payment_method, payer_reference,
     proof_storage_key, proof_content_type, status, rejection_reason,
-    reviewed_by, reviewed_at, created_at
+    reviewed_by, reviewed_at, created_at, price_amount, commission_amount
 FROM credit_top_ups
 WHERE id = $1
 FOR UPDATE;

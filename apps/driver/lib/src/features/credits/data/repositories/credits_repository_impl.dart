@@ -166,6 +166,7 @@ CreditTopUp parseCreditTopUp(Map<String, dynamic> json) {
     id: _readInt(json, 'id'),
     reference: reference,
     amount: _readInt(json, 'amount'),
+    priceCentavos: _readInt(json, 'price_amount'),
     status: status,
     createdAt: _readTime(json, 'created_at'),
     rejectionReason: SafeParse.toStringValue(json['rejection_reason']).trim(),
@@ -177,10 +178,14 @@ CreditPaymentDetails parsePaymentDetails(Map<String, dynamic> json) {
     bankName: SafeParse.toStringValue(json['bank_name']).trim(),
     accountName: SafeParse.toStringValue(json['account_name']).trim(),
     accountNumber: SafeParse.toStringValue(json['account_number']).trim(),
+    creditPriceCentavos: _readInt(json, 'credit_base_price_amount'),
+    commissionBps: _readInt(json, 'commission_bps'),
   );
   if (details.bankName.isEmpty ||
       details.accountName.isEmpty ||
-      details.accountNumber.isEmpty) {
+      details.accountNumber.isEmpty ||
+      details.creditPriceCentavos <= 0 ||
+      details.commissionBps < 0) {
     throw const DataParsingException(message: 'Payment details are invalid.');
   }
   return details;

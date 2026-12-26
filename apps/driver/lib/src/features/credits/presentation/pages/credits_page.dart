@@ -218,7 +218,7 @@ class const CreditsPage({super.key, this.onBack, this.onTopUp})
         ),
       const SizedBox(height: AppSpacing.xl),
       Text(
-        '1 credit = ₱1 · ${summary.bookingFee} credits per booking.',
+        '${summary.bookingFee} credits per booking.',
         textAlign: TextAlign.center,
         style: textStyles.bodySmall?.tabular.copyWith(
           color: colorScheme.onSurfaceVariant,

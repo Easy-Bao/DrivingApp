@@ -39,9 +39,16 @@ CREATE TABLE credit_top_ups (
     reviewed_by integer,
     reviewed_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    price_amount bigint NOT NULL,
+    commission_amount bigint NOT NULL,
     CONSTRAINT credit_top_ups_reference_key UNIQUE (reference),
     CONSTRAINT credit_top_ups_reference_check CHECK (reference ~ '^TU-[2-9A-HJ-NP-Z]{8}$'),
     CONSTRAINT credit_top_ups_amount_check CHECK (amount BETWEEN 50 AND 5000),
+    CONSTRAINT credit_top_ups_price_check CHECK (
+        price_amount > 0
+        AND commission_amount >= 0
+        AND commission_amount < price_amount
+    ),
     CONSTRAINT credit_top_ups_payment_method_check CHECK (payment_method IN ('bank_qr')),
     CONSTRAINT credit_top_ups_payer_reference_check CHECK (length(payer_reference) <= 64),
     CONSTRAINT credit_top_ups_proof_storage_key_check CHECK (length(proof_storage_key) > 0),

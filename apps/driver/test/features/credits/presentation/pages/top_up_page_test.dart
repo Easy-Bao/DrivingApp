@@ -103,6 +103,8 @@ void main() {
           bankName: 'BDO',
           accountName: 'Drive Ops',
           accountNumber: '0012 3456',
+          creditPriceCentavos: 70,
+          commissionBps: 2000,
         ),
       ),
     );
@@ -121,6 +123,7 @@ void main() {
           id: 4,
           reference: 'TU-ABCD2345',
           amount: 200,
+          priceCentavos: 16800,
           status: CreditTopUpStatus.pending,
           createdAt: DateTime.utc(2026, 12, 16),
         ),
@@ -177,7 +180,7 @@ void main() {
       find.byKey(const ValueKey<String>('driver-top-up-amount-200')),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('for 200 credits'), findsOneWidget);
+    expect(find.text('₱140.00 + ₱28.00 commission (20%)'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey<String>('driver-top-up-next')));
     await tester.pumpAndSettle();
@@ -187,7 +190,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Step 2 of 3 · Payment'), findsOneWidget);
-    expect(find.text('Transfer exactly ₱200.00'), findsOneWidget);
+    expect(find.text('Transfer exactly ₱168.00'), findsOneWidget);
     expect(find.text('BDO'), findsOneWidget);
     expect(find.text('Drive Ops'), findsOneWidget);
     expect(find.text('0012 3456'), findsOneWidget);
@@ -243,6 +246,8 @@ void main() {
             bankName: 'BDO',
             accountName: 'Drive Ops',
             accountNumber: '0012 3456',
+            creditPriceCentavos: 70,
+            commissionBps: 2000,
           ),
         ),
       );
@@ -262,6 +267,7 @@ void main() {
             id: 5,
             reference: 'TU-CUSTOM35',
             amount: 350,
+            priceCentavos: 29400,
             status: CreditTopUpStatus.pending,
             createdAt: DateTime.utc(2026, 12, 16),
           ),
@@ -310,7 +316,7 @@ void main() {
         '350',
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('for 350 credits'), findsOneWidget);
+      expect(find.text('₱245.00 + ₱49.00 commission (20%)'), findsOneWidget);
 
       await tester.tap(
         find.byKey(const ValueKey<String>('driver-top-up-next')),
@@ -367,6 +373,8 @@ void main() {
           bankName: 'Bank of the Philippine Islands',
           accountName: 'RideCo Mobility Operations Inc.',
           accountNumber: '0012 3456 7890',
+          creditPriceCentavos: 70,
+          commissionBps: 2000,
         ),
       ),
     );

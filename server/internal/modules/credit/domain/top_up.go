@@ -12,6 +12,8 @@ import (
 const (
 	MinTopUpAmount           int64 = 50
 	MaxTopUpAmount           int64 = 5000
+	CreditBasePriceAmount    int64 = 70
+	TopUpCommissionBPS       int64 = 2_000
 	MaxPendingTopUps               = 3
 	MaxPayerReferenceLength        = 64
 	MaxRejectionReasonLength       = 500
@@ -66,11 +68,25 @@ type PaymentMethod string
 
 const PaymentMethodBankQR PaymentMethod = "bank_qr"
 
+type TopUpPrice struct {
+	BaseAmount       int64
+	CommissionAmount int64
+	TotalAmount      int64
+}
+
+func PriceTopUp(credits int64) TopUpPrice {
+	base := credits * CreditBasePriceAmount
+	commission := base * TopUpCommissionBPS / 10_000
+	return TopUpPrice{BaseAmount: base, CommissionAmount: commission, TotalAmount: base + commission}
+}
+
 type TopUp struct {
 	ID               int64
 	Reference        string
 	DriverID         int
 	Amount           int64
+	PriceAmount      int64
+	CommissionAmount int64
 	PaymentMethod    PaymentMethod
 	PayerReference   string
 	ProofStorageKey  string

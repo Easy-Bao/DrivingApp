@@ -16,7 +16,7 @@ import {
   TablePagination,
   ToastBanner,
   exportToCsv,
-  formatPhp,
+  formatCentavos,
   formatTimestamp,
   isInteractiveTarget,
   useDataTable,
@@ -116,7 +116,9 @@ function exportTopUpsCsv() {
       'Top-up ID',
       'Driver',
       'Phone',
-      'Amount PHP',
+      'Credits',
+      'Paid PHP',
+      'Commission PHP',
       'Bank Reference',
       'Status',
       'Rejection Reason',
@@ -128,7 +130,9 @@ function exportTopUpsCsv() {
       topUp.reference,
       topUp.driverName,
       topUp.driverPhone,
-      topUp.amount.toFixed(2),
+      topUp.amount,
+      (topUp.priceCentavos / 100).toFixed(2),
+      (topUp.commissionCentavos / 100).toFixed(2),
       topUp.payerReference,
       TOP_UP_STATUS_LABELS[topUp.status],
       topUp.rejectionReason,
@@ -305,11 +309,11 @@ async function rejectReviewed() {
                 </span>
               </div>
             </td>
-            <td
-              data-label="Amount"
-              class="py-3 px-4 text-end font-semibold tabular-nums text-neutral-900"
-            >
-              {{ formatPhp(topUp.amount) }}
+            <td data-label="Amount" class="py-3 px-4 text-end tabular-nums">
+              <div class="font-semibold text-neutral-900">
+                {{ formatCentavos(topUp.priceCentavos) }}
+              </div>
+              <div class="text-[11px] text-neutral-500">{{ formatCredits(topUp.amount) }}</div>
             </td>
             <td
               data-label="Bank Reference"
@@ -423,7 +427,9 @@ async function rejectReviewed() {
         >
           <span class="font-medium text-neutral-800">{{ reviewed.driverName }}</span>
           <span v-if="reviewed.driverPhone">{{ reviewed.driverPhone }}</span>
-          <span class="font-semibold text-neutral-900">{{ formatPhp(reviewed.amount) }}</span>
+          <span class="font-semibold text-neutral-900">{{
+            formatCentavos(reviewed.priceCentavos)
+          }}</span>
         </div>
       </template>
 
@@ -443,6 +449,15 @@ async function rejectReviewed() {
               <dt class="text-[11px] text-neutral-500">Credits</dt>
               <dd class="font-semibold tabular-nums text-neutral-900">
                 {{ formatCredits(reviewed.amount) }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-[11px] text-neutral-500">Paid</dt>
+              <dd class="font-semibold tabular-nums text-neutral-900">
+                {{ formatCentavos(reviewed.priceCentavos) }}
+              </dd>
+              <dd class="text-[11px] tabular-nums text-neutral-500">
+                Commission {{ formatCentavos(reviewed.commissionCentavos) }}
               </dd>
             </div>
             <div class="min-w-0">
@@ -502,7 +517,9 @@ async function rejectReviewed() {
                   :disabled="submitting"
                   class="accent-neutral-900"
                 />
-                <span class="text-neutral-800">Amount is {{ formatPhp(reviewed.amount) }}</span>
+                <span class="text-neutral-800"
+                  >Amount is {{ formatCentavos(reviewed.priceCentavos) }}</span
+                >
               </label>
             </div>
 

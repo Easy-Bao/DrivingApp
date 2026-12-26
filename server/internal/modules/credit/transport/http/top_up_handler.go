@@ -31,10 +31,12 @@ func NewTopUpHandler(service *creditapp.TopUpService) *TopUpHandler {
 }
 
 type PaymentDetailsResponse struct {
-	BankName      string    `json:"bank_name"`
-	AccountName   string    `json:"account_name"`
-	AccountNumber string    `json:"account_number"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	BankName              string    `json:"bank_name"`
+	AccountName           string    `json:"account_name"`
+	AccountNumber         string    `json:"account_number"`
+	UpdatedAt             time.Time `json:"updated_at"`
+	CreditBasePriceAmount int64     `json:"credit_base_price_amount"`
+	CommissionBPS         int64     `json:"commission_bps"`
 }
 
 type AdminPaymentDetailsResponse struct {
@@ -43,15 +45,17 @@ type AdminPaymentDetailsResponse struct {
 }
 
 type TopUpResponse struct {
-	ID              int64      `json:"id"`
-	Reference       string     `json:"reference"`
-	Amount          int64      `json:"amount"`
-	PaymentMethod   string     `json:"payment_method"`
-	PayerReference  string     `json:"payer_reference"`
-	Status          string     `json:"status"`
-	RejectionReason string     `json:"rejection_reason"`
-	ReviewedAt      *time.Time `json:"reviewed_at"`
-	CreatedAt       time.Time  `json:"created_at"`
+	ID               int64      `json:"id"`
+	Reference        string     `json:"reference"`
+	Amount           int64      `json:"amount"`
+	PriceAmount      int64      `json:"price_amount"`
+	CommissionAmount int64      `json:"commission_amount"`
+	PaymentMethod    string     `json:"payment_method"`
+	PayerReference   string     `json:"payer_reference"`
+	Status           string     `json:"status"`
+	RejectionReason  string     `json:"rejection_reason"`
+	ReviewedAt       *time.Time `json:"reviewed_at"`
+	CreatedAt        time.Time  `json:"created_at"`
 }
 
 type TopUpDriverResponse struct {
@@ -84,10 +88,12 @@ type rejectTopUpRequest struct {
 
 func NewPaymentDetailsResponse(details domain.PaymentDetails) PaymentDetailsResponse {
 	return PaymentDetailsResponse{
-		BankName:      details.BankName,
-		AccountName:   details.AccountName,
-		AccountNumber: details.AccountNumber,
-		UpdatedAt:     details.UpdatedAt.UTC(),
+		BankName:              details.BankName,
+		AccountName:           details.AccountName,
+		AccountNumber:         details.AccountNumber,
+		UpdatedAt:             details.UpdatedAt.UTC(),
+		CreditBasePriceAmount: domain.CreditBasePriceAmount,
+		CommissionBPS:         domain.TopUpCommissionBPS,
 	}
 }
 
@@ -98,15 +104,17 @@ func NewTopUpResponse(topUp domain.TopUp) TopUpResponse {
 		reviewedAt = &value
 	}
 	return TopUpResponse{
-		ID:              topUp.ID,
-		Reference:       topUp.Reference,
-		Amount:          topUp.Amount,
-		PaymentMethod:   string(topUp.PaymentMethod),
-		PayerReference:  topUp.PayerReference,
-		Status:          string(topUp.Status),
-		RejectionReason: topUp.RejectionReason,
-		ReviewedAt:      reviewedAt,
-		CreatedAt:       topUp.CreatedAt.UTC(),
+		ID:               topUp.ID,
+		Reference:        topUp.Reference,
+		Amount:           topUp.Amount,
+		PriceAmount:      topUp.PriceAmount,
+		CommissionAmount: topUp.CommissionAmount,
+		PaymentMethod:    string(topUp.PaymentMethod),
+		PayerReference:   topUp.PayerReference,
+		Status:           string(topUp.Status),
+		RejectionReason:  topUp.RejectionReason,
+		ReviewedAt:       reviewedAt,
+		CreatedAt:        topUp.CreatedAt.UTC(),
 	}
 }
 

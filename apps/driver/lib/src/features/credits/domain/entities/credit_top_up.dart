@@ -26,6 +26,7 @@ abstract class CreditTopUp with _$CreditTopUp {
     required int id,
     required String reference,
     required int amount,
+    required int priceCentavos,
     required CreditTopUpStatus status,
     required DateTime createdAt,
     @Default('') String rejectionReason,
@@ -43,5 +44,24 @@ abstract class CreditPaymentDetails with _$CreditPaymentDetails {
     required String bankName,
     required String accountName,
     required String accountNumber,
+    required int creditPriceCentavos,
+    required int commissionBps,
   }) = _CreditPaymentDetails;
+
+  const CreditPaymentDetails._();
+
+  int basePriceFor(int credits) => credits * creditPriceCentavos;
+
+  int commissionFor(int credits) =>
+      basePriceFor(credits) * commissionBps ~/ 10000;
+
+  int totalPriceFor(int credits) =>
+      basePriceFor(credits) + commissionFor(credits);
+
+  String get commissionPercentLabel {
+    final percent = commissionBps / 100;
+    return percent == percent.roundToDouble()
+        ? '${percent.round()}%'
+        : '$percent%';
+  }
 }

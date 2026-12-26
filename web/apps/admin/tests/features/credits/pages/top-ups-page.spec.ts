@@ -17,7 +17,7 @@ describe('TopUpsPage', () => {
 
     expect(wrapper.text()).toContain('TU-ABCD2345')
     expect(wrapper.text()).toContain('Rodelio Cruz')
-    expect(wrapper.text()).toContain('₱200.00')
+    expect(wrapper.text()).toContain('₱168.00')
     expect(wrapper.text()).toContain('BDO-778')
     expect(server.calls[0]?.search.get('status')).toBe('pending')
 

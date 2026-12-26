@@ -17,6 +17,7 @@ mixin _$CreditTopUp {
   int get id;
   String get reference;
   int get amount;
+  int get priceCentavos;
   CreditTopUpStatus get status;
   DateTime get createdAt;
   String get rejectionReason;
@@ -39,6 +40,8 @@ mixin _$CreditTopUp {
                 other.reference == _this.reference) &&
             (identical(other.amount, _this.amount) ||
                 other.amount == _this.amount) &&
+            (identical(other.priceCentavos, _this.priceCentavos) ||
+                other.priceCentavos == _this.priceCentavos) &&
             (identical(other.status, _this.status) ||
                 other.status == _this.status) &&
             (identical(other.createdAt, _this.createdAt) ||
@@ -55,6 +58,7 @@ mixin _$CreditTopUp {
       _this.id,
       _this.reference,
       _this.amount,
+      _this.priceCentavos,
       _this.status,
       _this.createdAt,
       _this.rejectionReason,
@@ -64,7 +68,7 @@ mixin _$CreditTopUp {
   @override
   String toString() {
     final _this = this as CreditTopUp;
-    return 'CreditTopUp(id: ${_this.id}, reference: ${_this.reference}, amount: ${_this.amount}, status: ${_this.status}, createdAt: ${_this.createdAt}, rejectionReason: ${_this.rejectionReason})';
+    return 'CreditTopUp(id: ${_this.id}, reference: ${_this.reference}, amount: ${_this.amount}, priceCentavos: ${_this.priceCentavos}, status: ${_this.status}, createdAt: ${_this.createdAt}, rejectionReason: ${_this.rejectionReason})';
   }
 }
 
@@ -79,6 +83,7 @@ abstract mixin class $CreditTopUpCopyWith<$Res> {
     int id,
     String reference,
     int amount,
+    int priceCentavos,
     CreditTopUpStatus status,
     DateTime createdAt,
     String rejectionReason,
@@ -100,6 +105,7 @@ class _$CreditTopUpCopyWithImpl<$Res> implements $CreditTopUpCopyWith<$Res> {
     Object? id = null,
     Object? reference = null,
     Object? amount = null,
+    Object? priceCentavos = null,
     Object? status = null,
     Object? createdAt = null,
     Object? rejectionReason = null,
@@ -117,6 +123,10 @@ class _$CreditTopUpCopyWithImpl<$Res> implements $CreditTopUpCopyWith<$Res> {
         amount: null == amount
             ? _self.amount
             : amount // ignore: cast_nullable_to_non_nullable
+                  as int,
+        priceCentavos: null == priceCentavos
+            ? _self.priceCentavos
+            : priceCentavos // ignore: cast_nullable_to_non_nullable
                   as int,
         status: null == status
             ? _self.status
@@ -142,6 +152,7 @@ class _CreditTopUp implements CreditTopUp {
     required this.id,
     required this.reference,
     required this.amount,
+    required this.priceCentavos,
     required this.status,
     required this.createdAt,
     this.rejectionReason = '',
@@ -153,6 +164,8 @@ class _CreditTopUp implements CreditTopUp {
   final String reference;
   @override
   final int amount;
+  @override
+  final int priceCentavos;
   @override
   final CreditTopUpStatus status;
   @override
@@ -178,6 +191,8 @@ class _CreditTopUp implements CreditTopUp {
             (identical(other.reference, reference) ||
                 other.reference == reference) &&
             (identical(other.amount, amount) || other.amount == amount) &&
+            (identical(other.priceCentavos, priceCentavos) ||
+                other.priceCentavos == priceCentavos) &&
             (identical(other.status, status) || other.status == status) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
@@ -192,6 +207,7 @@ class _CreditTopUp implements CreditTopUp {
       id,
       reference,
       amount,
+      priceCentavos,
       status,
       createdAt,
       rejectionReason,
@@ -200,7 +216,7 @@ class _CreditTopUp implements CreditTopUp {
 
   @override
   String toString() {
-    return 'CreditTopUp(id: $id, reference: $reference, amount: $amount, status: $status, createdAt: $createdAt, rejectionReason: $rejectionReason)';
+    return 'CreditTopUp(id: $id, reference: $reference, amount: $amount, priceCentavos: $priceCentavos, status: $status, createdAt: $createdAt, rejectionReason: $rejectionReason)';
   }
 }
 
@@ -217,6 +233,7 @@ abstract mixin class _$CreditTopUpCopyWith<$Res>
     int id,
     String reference,
     int amount,
+    int priceCentavos,
     CreditTopUpStatus status,
     DateTime createdAt,
     String rejectionReason,
@@ -238,6 +255,7 @@ class __$CreditTopUpCopyWithImpl<$Res> implements _$CreditTopUpCopyWith<$Res> {
     Object? id = null,
     Object? reference = null,
     Object? amount = null,
+    Object? priceCentavos = null,
     Object? status = null,
     Object? createdAt = null,
     Object? rejectionReason = null,
@@ -255,6 +273,10 @@ class __$CreditTopUpCopyWithImpl<$Res> implements _$CreditTopUpCopyWith<$Res> {
         amount: null == amount
             ? _self.amount
             : amount // ignore: cast_nullable_to_non_nullable
+                  as int,
+        priceCentavos: null == priceCentavos
+            ? _self.priceCentavos
+            : priceCentavos // ignore: cast_nullable_to_non_nullable
                   as int,
         status: null == status
             ? _self.status
@@ -278,6 +300,8 @@ mixin _$CreditPaymentDetails {
   String get bankName;
   String get accountName;
   String get accountNumber;
+  int get creditPriceCentavos;
+  int get commissionBps;
 
   /// Create a copy of CreditPaymentDetails
   /// with the given fields replaced by the non-null parameter values.
@@ -300,7 +324,11 @@ mixin _$CreditPaymentDetails {
             (identical(other.accountName, _this.accountName) ||
                 other.accountName == _this.accountName) &&
             (identical(other.accountNumber, _this.accountNumber) ||
-                other.accountNumber == _this.accountNumber));
+                other.accountNumber == _this.accountNumber) &&
+            (identical(other.creditPriceCentavos, _this.creditPriceCentavos) ||
+                other.creditPriceCentavos == _this.creditPriceCentavos) &&
+            (identical(other.commissionBps, _this.commissionBps) ||
+                other.commissionBps == _this.commissionBps));
   }
 
   @override
@@ -311,13 +339,15 @@ mixin _$CreditPaymentDetails {
       _this.bankName,
       _this.accountName,
       _this.accountNumber,
+      _this.creditPriceCentavos,
+      _this.commissionBps,
     );
   }
 
   @override
   String toString() {
     final _this = this as CreditPaymentDetails;
-    return 'CreditPaymentDetails(bankName: ${_this.bankName}, accountName: ${_this.accountName}, accountNumber: ${_this.accountNumber})';
+    return 'CreditPaymentDetails(bankName: ${_this.bankName}, accountName: ${_this.accountName}, accountNumber: ${_this.accountNumber}, creditPriceCentavos: ${_this.creditPriceCentavos}, commissionBps: ${_this.commissionBps})';
   }
 }
 
@@ -328,7 +358,13 @@ abstract mixin class $CreditPaymentDetailsCopyWith<$Res> {
     $Res Function(CreditPaymentDetails) _then,
   ) = _$CreditPaymentDetailsCopyWithImpl;
   @useResult
-  $Res call({String bankName, String accountName, String accountNumber});
+  $Res call({
+    String bankName,
+    String accountName,
+    String accountNumber,
+    int creditPriceCentavos,
+    int commissionBps,
+  });
 }
 
 /// @nodoc
@@ -347,6 +383,8 @@ class _$CreditPaymentDetailsCopyWithImpl<$Res>
     Object? bankName = null,
     Object? accountName = null,
     Object? accountNumber = null,
+    Object? creditPriceCentavos = null,
+    Object? commissionBps = null,
   }) {
     return _then(
       CreditPaymentDetails(
@@ -362,6 +400,14 @@ class _$CreditPaymentDetailsCopyWithImpl<$Res>
             ? _self.accountNumber
             : accountNumber // ignore: cast_nullable_to_non_nullable
                   as String,
+        creditPriceCentavos: null == creditPriceCentavos
+            ? _self.creditPriceCentavos
+            : creditPriceCentavos // ignore: cast_nullable_to_non_nullable
+                  as int,
+        commissionBps: null == commissionBps
+            ? _self.commissionBps
+            : commissionBps // ignore: cast_nullable_to_non_nullable
+                  as int,
       ),
     );
   }
@@ -369,12 +415,14 @@ class _$CreditPaymentDetailsCopyWithImpl<$Res>
 
 /// @nodoc
 
-class _CreditPaymentDetails implements CreditPaymentDetails {
+class _CreditPaymentDetails extends CreditPaymentDetails {
   const _CreditPaymentDetails({
     required this.bankName,
     required this.accountName,
     required this.accountNumber,
-  });
+    required this.creditPriceCentavos,
+    required this.commissionBps,
+  }) : super._();
 
   @override
   final String bankName;
@@ -382,6 +430,10 @@ class _CreditPaymentDetails implements CreditPaymentDetails {
   final String accountName;
   @override
   final String accountNumber;
+  @override
+  final int creditPriceCentavos;
+  @override
+  final int commissionBps;
 
   /// Create a copy of CreditPaymentDetails
   /// with the given fields replaced by the non-null parameter values.
@@ -404,17 +456,28 @@ class _CreditPaymentDetails implements CreditPaymentDetails {
             (identical(other.accountName, accountName) ||
                 other.accountName == accountName) &&
             (identical(other.accountNumber, accountNumber) ||
-                other.accountNumber == accountNumber));
+                other.accountNumber == accountNumber) &&
+            (identical(other.creditPriceCentavos, creditPriceCentavos) ||
+                other.creditPriceCentavos == creditPriceCentavos) &&
+            (identical(other.commissionBps, commissionBps) ||
+                other.commissionBps == commissionBps));
   }
 
   @override
   int get hashCode {
-    return Object.hash(runtimeType, bankName, accountName, accountNumber);
+    return Object.hash(
+      runtimeType,
+      bankName,
+      accountName,
+      accountNumber,
+      creditPriceCentavos,
+      commissionBps,
+    );
   }
 
   @override
   String toString() {
-    return 'CreditPaymentDetails(bankName: $bankName, accountName: $accountName, accountNumber: $accountNumber)';
+    return 'CreditPaymentDetails(bankName: $bankName, accountName: $accountName, accountNumber: $accountNumber, creditPriceCentavos: $creditPriceCentavos, commissionBps: $commissionBps)';
   }
 }
 
@@ -427,7 +490,13 @@ abstract mixin class _$CreditPaymentDetailsCopyWith<$Res>
   ) = __$CreditPaymentDetailsCopyWithImpl;
   @override
   @useResult
-  $Res call({String bankName, String accountName, String accountNumber});
+  $Res call({
+    String bankName,
+    String accountName,
+    String accountNumber,
+    int creditPriceCentavos,
+    int commissionBps,
+  });
 }
 
 /// @nodoc
@@ -446,6 +515,8 @@ class __$CreditPaymentDetailsCopyWithImpl<$Res>
     Object? bankName = null,
     Object? accountName = null,
     Object? accountNumber = null,
+    Object? creditPriceCentavos = null,
+    Object? commissionBps = null,
   }) {
     return _then(
       _CreditPaymentDetails(
@@ -461,6 +532,14 @@ class __$CreditPaymentDetailsCopyWithImpl<$Res>
             ? _self.accountNumber
             : accountNumber // ignore: cast_nullable_to_non_nullable
                   as String,
+        creditPriceCentavos: null == creditPriceCentavos
+            ? _self.creditPriceCentavos
+            : creditPriceCentavos // ignore: cast_nullable_to_non_nullable
+                  as int,
+        commissionBps: null == commissionBps
+            ? _self.commissionBps
+            : commissionBps // ignore: cast_nullable_to_non_nullable
+                  as int,
       ),
     );
   }
