@@ -10,7 +10,7 @@ import {
   findPeakBucketIndex,
 } from '@/features/dashboard/domain/chart-geometry'
 import type { ChartMetric, VolumeBucket } from '@/features/dashboard/types'
-import { SegmentedToggle, formatPhp } from '@/shared'
+import { RollingCounter, SegmentedToggle, formatPhp } from '@/shared'
 
 const props = defineProps<{
   series: readonly VolumeBucket[]
@@ -114,9 +114,15 @@ const trendStrokeColor = computed(() => (activeMetric.value === 'trips' ? '#1f7a
           <div
             class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-neutral-500 mt-1 tabular-nums"
           >
-            <span>{{ totalTrips.toLocaleString() }} trips</span>
-            <span>{{ formatPhp(totalRevenuePhp) }}</span>
-            <span>Avg {{ formatPhp(averageTripFare) }}</span>
+            <span class="inline-flex items-baseline gap-1">
+              <RollingCounter :value="totalTrips.toLocaleString()" :stagger="0.024" />
+              <span>trips</span>
+            </span>
+            <RollingCounter :value="formatPhp(totalRevenuePhp)" :stagger="0.024" />
+            <span class="inline-flex items-baseline gap-1">
+              <span>Avg</span>
+              <RollingCounter :value="formatPhp(averageTripFare)" :stagger="0.024" />
+            </span>
           </div>
         </div>
 

@@ -1,6 +1,7 @@
 export { default as ConfirmDialog } from '@/shared/dialogs/ConfirmDialog.vue'
 export { default as ModalDialog, type ModalSize } from '@/shared/dialogs/ModalDialog.vue'
 export { default as BookingIdCell } from '@/shared/display/BookingIdCell.vue'
+export { default as RollingCounter } from '@/shared/display/RollingCounter.vue'
 export { default as RouteTimeline } from '@/shared/display/RouteTimeline.vue'
 export { default as StatTile } from '@/shared/display/StatTile.vue'
 export { default as FloatingToast } from '@/shared/feedback/FloatingToast.vue'

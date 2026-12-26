@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
-import { MotionConfig, motion } from 'motion-v'
+import { MotionConfig } from 'motion-v'
 import {
   FleetDistributionCard,
   TripVolumeChart,
@@ -16,6 +16,7 @@ import {
   EmptyTableRow,
   LoadErrorBanner,
   PageHeader,
+  RollingCounter,
   SegmentedToggle,
   StatusBadge,
   TablePagination,
@@ -107,24 +108,19 @@ function openTripRow(event: Event, trip: TripRecord) {
               class="text-xs font-medium tabular-nums"
               :class="kpi.change.startsWith('-') ? 'text-rose-700' : 'text-emerald-700'"
             >
-              {{ kpi.change }}
+              <RollingCounter :value="kpi.change" :stagger="0.024" />
             </span>
           </div>
-          <motion.div
-            :key="`${timeframe}-${kpi.value}`"
-            :initial="{ opacity: 0, y: 4 }"
-            :animate="{ opacity: 1, y: 0 }"
-            :transition="{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }"
-          >
+          <div>
             <div
               class="text-2xl font-semibold tracking-tight leading-none tabular-nums text-neutral-950"
             >
-              {{ hasData ? kpi.value : '—' }}
+              <RollingCounter :value="hasData ? kpi.value : '—'" />
             </div>
             <div class="text-xs mt-1.5 text-neutral-500">
               {{ kpi.comparisonLabel }}
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
 

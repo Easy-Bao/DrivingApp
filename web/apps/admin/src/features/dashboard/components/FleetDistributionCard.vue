@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { MotionConfig, motion } from 'motion-v'
+import { MotionConfig } from 'motion-v'
+import { RollingCounter } from '@/shared'
 import type {
   BookingSlice,
   BookingSliceKey,
@@ -32,8 +33,9 @@ const STATUS_BAR_CLASSES: Record<StatusOutcomeKey, string> = {
       <div class="space-y-4">
         <div class="flex items-baseline justify-between gap-2">
           <h2 class="font-semibold text-sm text-neutral-900">Dispatch Breakdown</h2>
-          <span class="text-xs text-neutral-500 tabular-nums">
-            {{ totalTrips.toLocaleString() }} trips
+          <span class="inline-flex items-baseline gap-1 text-xs text-neutral-500 tabular-nums">
+            <RollingCounter :value="totalTrips.toLocaleString()" :stagger="0.024" />
+            <span>trips</span>
           </span>
         </div>
 
@@ -48,16 +50,14 @@ const STATUS_BAR_CLASSES: Record<StatusOutcomeKey, string> = {
               <span class="text-neutral-800 font-medium truncate">{{ mode.label }}</span>
             </div>
             <div class="flex items-center gap-3 shrink-0 tabular-nums">
-              <span class="text-neutral-500">{{ mode.count.toLocaleString() }}</span>
-              <motion.span
-                :key="`${mode.label}-${mode.percent}`"
-                :initial="{ opacity: 0.35, y: 2 }"
-                :animate="{ opacity: 1, y: 0 }"
-                :transition="{ duration: 0.2 }"
-                class="w-10 text-end text-neutral-900 font-semibold"
-              >
-                {{ mode.percent }}%
-              </motion.span>
+              <RollingCounter
+                class="text-neutral-500"
+                :value="mode.count.toLocaleString()"
+                :stagger="0.024"
+              />
+              <span class="w-10 text-end text-neutral-900 font-semibold">
+                <RollingCounter :value="`${mode.percent}%`" :stagger="0.024" />
+              </span>
             </div>
           </div>
         </div>
@@ -80,15 +80,9 @@ const STATUS_BAR_CLASSES: Record<StatusOutcomeKey, string> = {
               />
               <span class="truncate">{{ item.label }}</span>
             </span>
-            <motion.span
-              :key="`${item.label}-${item.share}`"
-              :initial="{ opacity: 0.35, y: 2 }"
-              :animate="{ opacity: 1, y: 0 }"
-              :transition="{ duration: 0.2 }"
-              class="font-semibold text-neutral-900 tabular-nums"
-            >
-              {{ item.share }}
-            </motion.span>
+            <span class="font-semibold text-neutral-900 tabular-nums">
+              <RollingCounter :value="item.share" :stagger="0.024" />
+            </span>
           </div>
         </div>
       </div>
