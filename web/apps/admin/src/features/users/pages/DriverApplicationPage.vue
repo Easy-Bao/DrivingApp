@@ -42,11 +42,14 @@ const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useT
 
 const viewingDoc = ref<ApplicationDocument | null>(null)
 const viewingExpiry = ref('')
+const viewingExpiryTouched = ref(false)
 const rejectingDoc = ref<ApplicationDocument | null>(null)
 const rejectionGround = ref('')
 const rejectionNote = ref('')
+const rejectionTouched = ref(false)
 const showApproveDialog = ref(false)
 const expiryDates = reactive<Record<number, string>>({})
+const expiryTouched = reactive<Record<number, boolean>>({})
 const submitting = ref(false)
 const minExpiryDate = ref(todayIsoDate())
 
@@ -61,9 +64,9 @@ const canApprove = computed(
     !submitting.value,
 )
 
-function expiryValidationMessage(value: string): string | null {
+function expiryValidationMessage(value: string, touched = false): string | null {
   const trimmed = value.trim()
-  if (!trimmed) return null
+  if (!trimmed) return touched ? 'Enter the expiry date.' : null
   if (!parseIsoDateParts(trimmed)) return 'Enter a valid date.'
   if (isIsoDateExpired(trimmed)) return 'Expiry date cannot be in the past.'
   return null
@@ -78,7 +81,9 @@ const approvalReady = computed(() =>
 )
 
 const viewingExpiryError = computed(() =>
-  viewingDoc.value?.needsExpiry ? expiryValidationMessage(viewingExpiry.value) : null,
+  viewingDoc.value?.needsExpiry
+    ? expiryValidationMessage(viewingExpiry.value, viewingExpiryTouched.value)
+    : null,
 )
 const canApproveViewingDoc = computed(() => {
   const doc = viewingDoc.value
@@ -89,6 +94,10 @@ const canApproveViewingDoc = computed(() => {
 
 const rejectionReason = computed(() =>
   [rejectionGround.value.trim(), rejectionNote.value.trim()].filter(Boolean).join('. '),
+)
+
+const rejectionError = computed(() =>
+  rejectionTouched.value && !rejectionReason.value ? 'Choose a reason or add details.' : '',
 )
 
 function getStatusTone(status: DriverApplication['status']): BadgeTone {
@@ -116,6 +125,7 @@ function openDocument(document: ApplicationDocument) {
   minExpiryDate.value = todayIsoDate()
   viewingDoc.value = document
   viewingExpiry.value = expiryDates[document.id] ?? ''
+  viewingExpiryTouched.value = false
   void preview.open(document.id)
 }
 
@@ -123,6 +133,7 @@ function closeDocument() {
   if (submitting.value) return
   viewingDoc.value = null
   viewingExpiry.value = ''
+  viewingExpiryTouched.value = false
   preview.release()
 }
 
@@ -130,20 +141,24 @@ function openReject(document: ApplicationDocument) {
   if (submitting.value) return
   viewingDoc.value = null
   viewingExpiry.value = ''
+  viewingExpiryTouched.value = false
   preview.release()
   rejectingDoc.value = document
   rejectionGround.value = ''
   rejectionNote.value = ''
+  rejectionTouched.value = false
 }
 
 function closeReject() {
   if (submitting.value) return
   rejectingDoc.value = null
+  rejectionTouched.value = false
 }
 
 function openApprove() {
   minExpiryDate.value = todayIsoDate()
   for (const key of Object.keys(expiryDates)) delete expiryDates[Number(key)]
+  for (const key of Object.keys(expiryTouched)) delete expiryTouched[Number(key)]
   showApproveDialog.value = true
 }
 
@@ -416,9 +431,22 @@ async function handleReject() {
             required
             :min="minExpiryDate"
             :disabled="submitting"
-            class="h-9 px-2.5 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:bg-neutral-100"
+            :aria-invalid="Boolean(viewingExpiryError) || undefined"
+            :aria-describedby="viewingExpiryError ? 'viewing-expiry-error' : undefined"
+            class="h-9 px-2.5 border rounded-lg bg-white text-neutral-900 focus:outline-none focus:ring-1 disabled:bg-neutral-100"
+            :class="
+              viewingExpiryError
+                ? 'border-rose-400 focus:border-rose-700 focus:ring-rose-700'
+                : 'border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900'
+            "
+            @blur="viewingExpiryTouched = true"
           />
-          <span v-if="viewingExpiryError" role="alert" class="text-[11px] text-rose-700">
+          <span
+            v-if="viewingExpiryError"
+            id="viewing-expiry-error"
+            role="alert"
+            class="text-[11px] text-rose-700"
+          >
             {{ viewingExpiryError }}
           </span>
         </label>
@@ -482,14 +510,50 @@ async function handleReject() {
             required
             :min="minExpiryDate"
             :disabled="submitting"
-            class="h-9 px-2.5 border border-neutral-300 rounded-lg bg-white text-neutral-900 disabled:bg-neutral-100"
+            :aria-invalid="
+              Boolean(
+                expiryValidationMessage(
+                  expiryDates[document.id] ?? '',
+                  Boolean(expiryTouched[document.id]),
+                ),
+              ) || undefined
+            "
+            :aria-describedby="
+              expiryValidationMessage(
+                expiryDates[document.id] ?? '',
+                Boolean(expiryTouched[document.id]),
+              )
+                ? `expiry-${document.id}-error`
+                : undefined
+            "
+            class="h-9 px-2.5 border rounded-lg bg-white text-neutral-900 focus:outline-none focus:ring-1 disabled:bg-neutral-100"
+            :class="
+              expiryValidationMessage(
+                expiryDates[document.id] ?? '',
+                Boolean(expiryTouched[document.id]),
+              )
+                ? 'border-rose-400 focus:border-rose-700 focus:ring-rose-700'
+                : 'border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900'
+            "
+            @blur="expiryTouched[document.id] = true"
           />
           <span
-            v-if="expiryValidationMessage(expiryDates[document.id] ?? '')"
+            v-if="
+              expiryValidationMessage(
+                expiryDates[document.id] ?? '',
+                Boolean(expiryTouched[document.id]),
+              )
+            "
+            :id="`expiry-${document.id}-error`"
             role="alert"
             class="text-[11px] text-rose-700"
           >
-            {{ expiryValidationMessage(expiryDates[document.id] ?? '') }}
+            {{
+              expiryValidationMessage(
+                expiryDates[document.id] ?? '',
+                Boolean(expiryTouched[document.id]),
+              )
+            }}
           </span>
         </label>
       </div>
@@ -556,9 +620,25 @@ async function handleReject() {
           rows="2"
           maxlength="300"
           :disabled="submitting"
+          :aria-invalid="Boolean(rejectionError) || undefined"
+          :aria-describedby="rejectionError ? 'application-rejection-error' : undefined"
           placeholder="Add details for the driver (optional)"
-          class="w-full px-2.5 py-2 border border-neutral-300 rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-100 disabled:cursor-not-allowed"
+          class="w-full px-2.5 py-2 border rounded-lg bg-white text-neutral-900 focus:outline-none focus:ring-1 disabled:bg-neutral-100 disabled:cursor-not-allowed"
+          :class="
+            rejectionError
+              ? 'border-rose-400 focus:border-rose-700 focus:ring-rose-700'
+              : 'border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900'
+          "
+          @blur="rejectionTouched = true"
         />
+        <p
+          v-if="rejectionError"
+          id="application-rejection-error"
+          role="alert"
+          class="text-[11px] text-rose-700"
+        >
+          {{ rejectionError }}
+        </p>
       </div>
       <template #footer>
         <button

@@ -49,7 +49,9 @@ const reviewedDocument = ref<DriverDocumentRecord | null>(null)
 const rejectingMode = ref(false)
 const rejectionGround = ref('')
 const rejectionNote = ref('')
+const rejectionTouched = ref(false)
 const expiresOn = ref('')
+const expiryTouched = ref(false)
 const submitting = ref(false)
 const checklist = reactive<VerificationChecklist>({
   clearScan: false,
@@ -85,7 +87,7 @@ const { currentPage, itemsPerPage, paginatedItems } = useDataTable(filteredDocs,
 const expiryError = computed(() => {
   if (!reviewedDocument.value?.needsExpiry) return null
   const trimmed = expiresOn.value.trim()
-  if (!trimmed) return null
+  if (!trimmed) return expiryTouched.value ? 'Enter the expiry date.' : null
   if (!parseIsoDateParts(trimmed)) return 'Enter a valid expiry date.'
   if (isDocumentExpired(trimmed)) return 'Expiry date cannot be in the past.'
   return null
@@ -113,9 +115,18 @@ const rejectionReason = computed(() =>
   [rejectionGround.value.trim(), rejectionNote.value.trim()].filter(Boolean).join('. '),
 )
 
+const rejectionError = computed(() =>
+  rejectionTouched.value && !rejectionReason.value ? 'Choose a reason or add details.' : '',
+)
+
 function resetFilters() {
   searchQuery.value = ''
   docTypeFilter.value = 'ALL'
+}
+
+function setRejectingMode(next: boolean) {
+  rejectingMode.value = next
+  rejectionTouched.value = false
 }
 
 function openReview(doc: DriverDocumentRecord) {
@@ -124,7 +135,9 @@ function openReview(doc: DriverDocumentRecord) {
   rejectingMode.value = false
   rejectionGround.value = ''
   rejectionNote.value = ''
+  rejectionTouched.value = false
   expiresOn.value = ''
+  expiryTouched.value = false
   checklist.clearScan = false
   checklist.nameMatches = false
   checklist.notEdited = false
@@ -393,9 +406,22 @@ async function rejectReviewedDocument() {
                 required
                 :min="minExpiryDate"
                 :disabled="submitting"
-                class="h-9 px-2.5 border border-neutral-300 rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-100 disabled:cursor-not-allowed"
+                :aria-invalid="Boolean(expiryError) || undefined"
+                :aria-describedby="expiryError ? 'document-expiry-error' : undefined"
+                class="h-9 px-2.5 border rounded-lg bg-white text-neutral-900 focus:outline-none focus:ring-1 disabled:bg-neutral-100 disabled:cursor-not-allowed"
+                :class="
+                  expiryError
+                    ? 'border-rose-400 focus:border-rose-700 focus:ring-rose-700'
+                    : 'border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900'
+                "
+                @blur="expiryTouched = true"
               />
-              <span v-if="expiryError" role="alert" class="text-[11px] text-rose-700">
+              <span
+                v-if="expiryError"
+                id="document-expiry-error"
+                role="alert"
+                class="text-[11px] text-rose-700"
+              >
                 {{ expiryError }}
               </span>
             </label>
@@ -423,9 +449,21 @@ async function rejectReviewedDocument() {
                 rows="2"
                 maxlength="300"
                 :disabled="submitting"
+                :aria-invalid="Boolean(rejectionError) || undefined"
+                :aria-describedby="rejectionError ? 'document-rejection-error' : undefined"
                 placeholder="Add details for the driver (optional)"
-                class="w-full px-2.5 py-2 border border-rose-200 rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-rose-700 focus:ring-1 focus:ring-rose-700 disabled:bg-neutral-100 disabled:cursor-not-allowed"
+                class="w-full px-2.5 py-2 border rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-rose-700 focus:ring-1 focus:ring-rose-700 disabled:bg-neutral-100 disabled:cursor-not-allowed"
+                :class="rejectionError ? 'border-rose-500' : 'border-rose-200'"
+                @blur="rejectionTouched = true"
               />
+              <p
+                v-if="rejectionError"
+                id="document-rejection-error"
+                role="alert"
+                class="text-[11px] text-rose-700"
+              >
+                {{ rejectionError }}
+              </p>
             </div>
           </div>
         </div>
@@ -438,7 +476,7 @@ async function rejectReviewedDocument() {
             type="button"
             :disabled="submitting"
             class="h-8 px-3 rounded-lg border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium cursor-pointer press"
-            @click="rejectingMode = true"
+            @click="setRejectingMode(true)"
           >
             Reject Document
           </button>
@@ -447,7 +485,7 @@ async function rejectReviewedDocument() {
             type="button"
             :disabled="submitting"
             class="h-8 px-3 rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium cursor-pointer press"
-            @click="rejectingMode = false"
+            @click="setRejectingMode(false)"
           >
             Back to Approval
           </button>

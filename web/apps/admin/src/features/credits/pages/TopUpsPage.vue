@@ -72,6 +72,7 @@ const reviewed = ref<TopUpRecord | null>(null)
 const rejectingMode = ref(false)
 const rejectionGround = ref('')
 const rejectionNote = ref('')
+const rejectionTouched = ref(false)
 const submitting = ref(false)
 const checklist = reactive({ received: false, amountMatches: false })
 
@@ -94,6 +95,9 @@ const canApprove = computed(
 )
 const rejectionReason = computed(() =>
   [rejectionGround.value.trim(), rejectionNote.value.trim()].filter(Boolean).join('. '),
+)
+const rejectionError = computed(() =>
+  rejectionTouched.value && !rejectionReason.value ? 'Choose a reason or add details.' : '',
 )
 const balanceAfterApproval = computed(() =>
   reviewed.value ? reviewed.value.driverBalance + reviewed.value.amount : 0,
@@ -135,11 +139,17 @@ function exportTopUpsCsv() {
   )
 }
 
+function setRejectingMode(next: boolean) {
+  rejectingMode.value = next
+  rejectionTouched.value = false
+}
+
 function openReview(topUp: TopUpRecord) {
   reviewed.value = topUp
   rejectingMode.value = false
   rejectionGround.value = ''
   rejectionNote.value = ''
+  rejectionTouched.value = false
   checklist.received = false
   checklist.amountMatches = false
   void proof.open(topUp.id)
@@ -153,6 +163,7 @@ function openRow(event: Event, topUp: TopUpRecord) {
 function forceCloseReview() {
   reviewed.value = null
   rejectingMode.value = false
+  rejectionTouched.value = false
   proof.release()
 }
 
@@ -516,11 +527,23 @@ async function rejectReviewed() {
                 id="top-up-rejection-note"
                 v-model="rejectionNote"
                 :disabled="submitting"
+                :aria-invalid="Boolean(rejectionError) || undefined"
+                :aria-describedby="rejectionError ? 'top-up-rejection-error' : undefined"
                 rows="2"
                 maxlength="300"
                 placeholder="Add details for the driver (optional)"
-                class="w-full px-2.5 py-2 border border-rose-200 rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-rose-700 focus:ring-1 focus:ring-rose-700 disabled:opacity-60 disabled:cursor-not-allowed"
+                class="w-full px-2.5 py-2 border rounded-lg bg-white text-neutral-900 focus:outline-none focus:border-rose-700 focus:ring-1 focus:ring-rose-700 disabled:opacity-60 disabled:cursor-not-allowed"
+                :class="rejectionError ? 'border-rose-500' : 'border-rose-200'"
+                @blur="rejectionTouched = true"
               />
+              <p
+                v-if="rejectionError"
+                id="top-up-rejection-error"
+                role="alert"
+                class="text-[11px] text-rose-700"
+              >
+                {{ rejectionError }}
+              </p>
             </div>
           </template>
         </div>
@@ -533,7 +556,7 @@ async function rejectReviewed() {
             type="button"
             :disabled="submitting"
             class="h-8 px-3 rounded-lg border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium cursor-pointer press"
-            @click="rejectingMode = true"
+            @click="setRejectingMode(true)"
           >
             Reject Top-up
           </button>
@@ -542,7 +565,7 @@ async function rejectReviewed() {
             type="button"
             :disabled="submitting"
             class="h-8 px-3 rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium cursor-pointer press"
-            @click="rejectingMode = false"
+            @click="setRejectingMode(false)"
           >
             Back to Approval
           </button>

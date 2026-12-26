@@ -56,8 +56,14 @@ const reviewingCase = ref<CancellationCase | null>(null)
 const inspectingTrip = ref<TripRecord | null>(null)
 const decision = ref<ReviewableResponsibility>('no_fault')
 const auditNote = ref('')
+const noteTouched = ref(false)
+const auditNoteInput = ref<HTMLTextAreaElement | null>(null)
 const formError = ref('')
 const saving = ref(false)
+
+const noteError = computed(() =>
+  noteTouched.value && !auditNote.value.trim() ? 'Enter a note explaining your decision.' : '',
+)
 
 const responsibilityOptions: { label: string; value: ReviewableResponsibility }[] = [
   { label: 'No Fault', value: 'no_fault' },
@@ -164,6 +170,7 @@ function openResolutionModal(item: CancellationCase) {
     ? (item.responsibility as ReviewableResponsibility)
     : 'no_fault'
   auditNote.value = ''
+  noteTouched.value = false
   formError.value = ''
 }
 
@@ -185,6 +192,11 @@ function openTripDetails(trip: TripRecord) {
 async function applyResolution() {
   const target = reviewingCase.value
   if (!target || saving.value) return
+  noteTouched.value = true
+  if (!auditNote.value.trim()) {
+    auditNoteInput.value?.focus()
+    return
+  }
   saving.value = true
   formError.value = ''
   try {
@@ -386,6 +398,7 @@ async function applyResolution() {
       <form
         v-if="reviewingCase"
         id="dispute-resolution-form"
+        novalidate
         class="space-y-3.5 text-xs"
         @submit.prevent="applyResolution"
       >
@@ -447,17 +460,34 @@ async function applyResolution() {
           </div>
           <textarea
             id="dispute-audit-note"
+            ref="auditNoteInput"
             v-model="auditNote"
             :disabled="saving"
-            :aria-invalid="Boolean(formError) || undefined"
-            :aria-describedby="formError ? 'dispute-form-error' : undefined"
+            :aria-invalid="Boolean(noteError || formError) || undefined"
+            :aria-describedby="
+              noteError ? 'dispute-audit-note-error' : formError ? 'dispute-form-error' : undefined
+            "
             rows="3"
             required
             maxlength="500"
             placeholder="What you checked and why you decided this"
-            class="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:opacity-60 disabled:cursor-not-allowed"
+            class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-1 disabled:bg-neutral-50 disabled:opacity-60 disabled:cursor-not-allowed"
+            :class="
+              noteError || formError
+                ? 'border-rose-400 focus:border-rose-700 focus:ring-rose-700'
+                : 'border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900'
+            "
             @input="formError = ''"
+            @blur="noteTouched = true"
           />
+          <p
+            v-if="noteError"
+            id="dispute-audit-note-error"
+            role="alert"
+            class="mt-1 text-[11px] text-rose-700"
+          >
+            {{ noteError }}
+          </p>
         </div>
         <p v-if="formError" id="dispute-form-error" role="alert" class="text-rose-700">
           {{ formError }}

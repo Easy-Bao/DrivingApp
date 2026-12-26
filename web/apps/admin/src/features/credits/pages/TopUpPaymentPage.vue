@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
 import {
   ConfirmDialog,
   LoadErrorBanner,
@@ -28,12 +28,21 @@ const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useT
 const bankName = ref('')
 const accountName = ref('')
 const accountNumber = ref('')
+const touched = reactive({
+  bankName: false,
+  accountName: false,
+  accountNumber: false,
+  qrCode: false,
+})
 const qrFile = ref<File | null>(null)
 const qrPreview = ref<string | null>(null)
 const fileError = ref('')
 const previewBroken = ref(false)
 const saving = ref(false)
 const confirmOverwrite = ref(false)
+const bankNameInput = ref<HTMLInputElement | null>(null)
+const accountNameInput = ref<HTMLInputElement | null>(null)
+const accountNumberInput = ref<HTMLInputElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 
 watch(
@@ -42,6 +51,10 @@ watch(
     bankName.value = current?.bankName ?? ''
     accountName.value = current?.accountName ?? ''
     accountNumber.value = current?.accountNumber ?? ''
+    touched.bankName = false
+    touched.accountName = false
+    touched.accountNumber = false
+    touched.qrCode = false
   },
   { immediate: true },
 )
@@ -63,6 +76,7 @@ function clearSelectedFile() {
 function chooseFile(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0] ?? null
+  touched.qrCode = true
   fileError.value = ''
   if (!file) return
   if (file.type !== 'image/png' && file.type !== 'image/jpeg') {
@@ -95,6 +109,22 @@ const trimmed = computed(() => ({
   accountName: accountName.value.trim(),
   accountNumber: accountNumber.value.trim(),
 }))
+
+const bankNameError = computed(() =>
+  touched.bankName && !trimmed.value.bankName ? 'Enter the bank name.' : '',
+)
+const accountNameError = computed(() =>
+  touched.accountName && !trimmed.value.accountName ? 'Enter the account name.' : '',
+)
+const accountNumberError = computed(() =>
+  touched.accountNumber && !trimmed.value.accountNumber ? 'Enter the account number.' : '',
+)
+const qrError = computed(() => {
+  if (fileError.value) return fileError.value
+  if (touched.qrCode && !details.value && !qrFile.value) return 'Upload a QR code image.'
+  return ''
+})
+
 const hasChanges = computed(() => {
   const current = details.value
   return (
@@ -122,7 +152,30 @@ watch(shownQrCode, () => {
 })
 
 function requestSubmit() {
+  touched.bankName = true
+  touched.accountName = true
+  touched.accountNumber = true
+  touched.qrCode = true
+  if (bankNameError.value) {
+    bankNameInput.value?.focus()
+    return
+  }
+  if (accountNameError.value) {
+    accountNameInput.value?.focus()
+    return
+  }
+  if (accountNumberError.value) {
+    accountNumberInput.value?.focus()
+    return
+  }
+  if (!details.value && qrError.value) {
+    fileInput.value?.focus()
+    return
+  }
   if (!canSave.value) return
+  if (details.value && !qrFile.value) {
+    fileError.value = ''
+  }
   if (details.value) {
     confirmOverwrite.value = true
     return
@@ -198,49 +251,103 @@ async function executeSave() {
 
     <form
       v-else-if="showForm"
+      novalidate
       class="surface-card p-5 grid gap-6 md:grid-cols-[1fr_16rem]"
       @submit.prevent="requestSubmit"
     >
       <div class="space-y-4 text-xs">
-        <label class="flex flex-col gap-1.5">
-          <span class="font-medium text-neutral-700">Bank name</span>
+        <div class="flex flex-col gap-1.5">
+          <label for="top-up-bank-name" class="font-medium text-neutral-700">Bank name</label>
           <input
             id="top-up-bank-name"
+            ref="bankNameInput"
             v-model="bankName"
             required
             :disabled="saving"
             maxlength="80"
             autocomplete="off"
             placeholder="BDO Unibank"
-            class="h-9 px-3 border border-neutral-300 rounded-lg bg-white text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:opacity-60 disabled:cursor-not-allowed"
+            :aria-invalid="Boolean(bankNameError) || undefined"
+            :aria-describedby="bankNameError ? 'top-up-bank-name-error' : undefined"
+            class="h-9 px-3 border rounded-lg bg-white text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-1 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+            :class="
+              bankNameError
+                ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-600'
+                : 'border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900'
+            "
+            @blur="touched.bankName = true"
           />
-        </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="font-medium text-neutral-700">Account name</span>
+          <p
+            v-if="bankNameError"
+            id="top-up-bank-name-error"
+            role="alert"
+            class="text-[11px] font-medium text-rose-700"
+          >
+            {{ bankNameError }}
+          </p>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="top-up-account-name" class="font-medium text-neutral-700">Account name</label>
           <input
             id="top-up-account-name"
+            ref="accountNameInput"
             v-model="accountName"
             required
             :disabled="saving"
             maxlength="80"
             autocomplete="off"
             placeholder="RideCo Operations"
-            class="h-9 px-3 border border-neutral-300 rounded-lg bg-white text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:opacity-60 disabled:cursor-not-allowed"
+            :aria-invalid="Boolean(accountNameError) || undefined"
+            :aria-describedby="accountNameError ? 'top-up-account-name-error' : undefined"
+            class="h-9 px-3 border rounded-lg bg-white text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-1 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+            :class="
+              accountNameError
+                ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-600'
+                : 'border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900'
+            "
+            @blur="touched.accountName = true"
           />
-        </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="font-medium text-neutral-700">Account number</span>
+          <p
+            v-if="accountNameError"
+            id="top-up-account-name-error"
+            role="alert"
+            class="text-[11px] font-medium text-rose-700"
+          >
+            {{ accountNameError }}
+          </p>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="top-up-account-number" class="font-medium text-neutral-700">
+            Account number
+          </label>
           <input
             id="top-up-account-number"
+            ref="accountNumberInput"
             v-model="accountNumber"
             required
             :disabled="saving"
             maxlength="40"
             autocomplete="off"
             placeholder="0012 3456 7890"
-            class="h-9 px-3 border border-neutral-300 rounded-lg bg-white font-mono text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:opacity-60 disabled:cursor-not-allowed"
+            :aria-invalid="Boolean(accountNumberError) || undefined"
+            :aria-describedby="accountNumberError ? 'top-up-account-number-error' : undefined"
+            class="h-9 px-3 border rounded-lg bg-white font-mono text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-1 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+            :class="
+              accountNumberError
+                ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-600'
+                : 'border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900'
+            "
+            @blur="touched.accountNumber = true"
           />
-        </label>
+          <p
+            v-if="accountNumberError"
+            id="top-up-account-number-error"
+            role="alert"
+            class="text-[11px] font-medium text-rose-700"
+          >
+            {{ accountNumberError }}
+          </p>
+        </div>
         <div class="flex flex-col gap-1.5">
           <label
             for="top-up-qr-code"
@@ -255,14 +362,20 @@ async function executeSave() {
             type="file"
             accept="image/png,image/jpeg"
             :disabled="saving"
-            :aria-invalid="Boolean(fileError) || undefined"
-            :aria-describedby="fileError ? 'top-up-qr-help' : undefined"
+            :aria-invalid="Boolean(qrError) || undefined"
+            :aria-describedby="qrError ? 'top-up-qr-help' : undefined"
             class="text-neutral-700 disabled:opacity-60"
             @change="chooseFile"
+            @blur="touched.qrCode = true"
           />
-          <div v-if="fileError || qrFile" class="flex flex-wrap items-center justify-between gap-2">
-            <span v-if="fileError" id="top-up-qr-help" role="alert" class="text-rose-700">
-              {{ fileError }}
+          <div v-if="qrError || qrFile" class="flex flex-wrap items-center justify-between gap-2">
+            <span
+              v-if="qrError"
+              id="top-up-qr-help"
+              role="alert"
+              class="text-[11px] font-medium text-rose-700"
+            >
+              {{ qrError }}
             </span>
             <button
               v-if="qrFile"

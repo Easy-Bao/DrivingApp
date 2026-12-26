@@ -35,6 +35,10 @@ describe('SafetyReportsPage', () => {
       .find((b) => b.text() === 'Review')!
       .trigger('click')
     expect(wrapper.text()).toContain('Driver was speeding on the highway.')
+    await wrapper.find('#safety-moderation-note').trigger('blur')
+    expect(wrapper.find('#safety-moderation-note-error').text()).toBe(
+      'Enter a note explaining what was checked.',
+    )
     await wrapper.find('#safety-moderation-note').setValue('Warned the driver by phone.')
     await wrapper.find('button[aria-label="Updated moderation status"]').trigger('click')
     await wrapper

@@ -74,8 +74,16 @@ const inspectedReport = ref<SafetyReportRecord | null>(null)
 const draftStatus = ref<ModerateReportInput['status']>('under_review')
 const saving = ref(false)
 const moderationNote = ref('')
+const noteTouched = ref(false)
+const moderationNoteInput = ref<HTMLTextAreaElement | null>(null)
 const modalError = ref<string | null>(null)
 const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useToast('success')
+
+const noteError = computed(() =>
+  noteTouched.value && !moderationNote.value.trim()
+    ? 'Enter a note explaining what was checked.'
+    : '',
+)
 
 const filteredReports = computed(() =>
   reports.value.filter(
@@ -111,6 +119,7 @@ const openModerationModal = (report: SafetyReportRecord) => {
   inspectedReport.value = report
   draftStatus.value = report.status === 'submitted' ? 'under_review' : report.status
   moderationNote.value = report.moderationNote
+  noteTouched.value = false
   modalError.value = null
 }
 
@@ -122,11 +131,17 @@ function openReportRow(event: Event, report: SafetyReportRecord) {
 const closeModerationModal = () => {
   if (saving.value) return
   inspectedReport.value = null
+  noteTouched.value = false
   modalError.value = null
 }
 
 const saveModerationDecision = async () => {
   if (!inspectedReport.value || saving.value) return
+  noteTouched.value = true
+  if (!moderationNote.value.trim()) {
+    moderationNoteInput.value?.focus()
+    return
+  }
   const target = inspectedReport.value
   const targetId = target.id
   saving.value = true
@@ -446,17 +461,38 @@ const exportReports = () => {
           </div>
           <textarea
             id="safety-moderation-note"
+            ref="moderationNoteInput"
             v-model="moderationNote"
             :disabled="saving"
             required
-            :aria-invalid="Boolean(modalError) || undefined"
-            :aria-describedby="modalError ? 'safety-modal-error' : undefined"
+            :aria-invalid="Boolean(noteError || modalError) || undefined"
+            :aria-describedby="
+              noteError
+                ? 'safety-moderation-note-error'
+                : modalError
+                  ? 'safety-modal-error'
+                  : undefined
+            "
             rows="3"
             maxlength="1000"
             placeholder="What you checked and what was done"
-            class="w-full px-3 py-2 rounded-lg border border-neutral-300 text-xs bg-white text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:text-neutral-500 disabled:cursor-not-allowed"
+            class="w-full px-3 py-2 rounded-lg border text-xs bg-white text-neutral-900 focus:outline-none focus:ring-1 disabled:bg-neutral-50 disabled:text-neutral-500 disabled:cursor-not-allowed"
+            :class="
+              noteError || modalError
+                ? 'border-rose-400 focus:border-rose-700 focus:ring-rose-700'
+                : 'border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900'
+            "
             @input="modalError = null"
+            @blur="noteTouched = true"
           />
+          <p
+            v-if="noteError"
+            id="safety-moderation-note-error"
+            role="alert"
+            class="mt-1 text-[11px] text-rose-700"
+          >
+            {{ noteError }}
+          </p>
         </div>
 
         <p

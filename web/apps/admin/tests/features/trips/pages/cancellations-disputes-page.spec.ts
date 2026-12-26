@@ -48,6 +48,12 @@ describe('CancellationsDisputesPage', () => {
     const save = wrapper.findAll('button').find((b) => b.text() === 'Save Decision')!
     expect(save.attributes('disabled')).toBeDefined()
 
+    await wrapper.find('#dispute-audit-note').trigger('blur')
+    expect(wrapper.find('#dispute-audit-note-error').text()).toBe(
+      'Enter a note explaining your decision.',
+    )
+    expect(wrapper.find('#dispute-audit-note').attributes('aria-invalid')).toBe('true')
+
     expect(wrapper.find('#dispute-credit-outcome').text()).toBe(
       'No 10-credit driver penalty applies, and the 5-credit booking fee is not refunded. Clears this cancellation from the rider’s booking pause.',
     )

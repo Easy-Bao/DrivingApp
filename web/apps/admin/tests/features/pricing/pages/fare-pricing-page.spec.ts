@@ -54,7 +54,15 @@ describe('config/fare-pricing page', () => {
     await flushPromises()
 
     await wrapper.find('#pricing-discountPhp').setValue('30')
-    expect(wrapper.text()).toContain('Discount must be at least ₱0 and below the base fare.')
+    await wrapper.find('#pricing-commissionPercent').setValue('80')
+    expect(wrapper.find('#pricing-discountPhp-error').text()).toBe(
+      'Discount must be at least ₱0 and below the base fare.',
+    )
+    expect(wrapper.find('#pricing-commissionPercent-error').text()).toBe(
+      'Commission must be between 0% and 50%.',
+    )
+    expect(wrapper.find('#pricing-discountPhp').attributes('aria-invalid')).toBe('true')
+    expect(wrapper.find('#pricing-commissionPercent').attributes('aria-invalid')).toBe('true')
     expect(button(wrapper, 'Save Prices')!.attributes('disabled')).toBeDefined()
 
     await button(wrapper, 'Undo Changes')!.trigger('click')

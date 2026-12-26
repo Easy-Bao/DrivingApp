@@ -14,6 +14,12 @@ describe('TopUpPaymentPage', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('Drivers cannot top up until you add the bank details')
+    await wrapper.find('form').trigger('submit')
+    expect(wrapper.find('#top-up-bank-name-error').text()).toBe('Enter the bank name.')
+    expect(wrapper.find('#top-up-account-name-error').text()).toBe('Enter the account name.')
+    expect(wrapper.find('#top-up-account-number-error').text()).toBe('Enter the account number.')
+    expect(wrapper.find('#top-up-qr-help').text()).toBe('Upload a QR code image.')
+
     await wrapper.find('#top-up-bank-name').setValue('BDO')
     await wrapper.find('#top-up-account-name').setValue('Drive Ops')
     await wrapper.find('#top-up-account-number').setValue('0012 3456')

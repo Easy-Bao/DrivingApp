@@ -18,6 +18,8 @@ import {
   sameFareValues,
   toFareForm,
   usePricing,
+  validateFareFields,
+  type FareFieldErrors,
   type FareForm,
   type FareValues,
 } from '@/features/pricing'
@@ -93,8 +95,11 @@ const saving = ref(false)
 
 const current = computed(() => snapshot.value?.pricing ?? null)
 const timings = computed(() => snapshot.value?.timings ?? null)
+const fieldErrors = computed<FareFieldErrors>(() =>
+  form.value ? validateFareFields(form.value) : {},
+)
+const hasFieldErrors = computed(() => Object.keys(fieldErrors.value).length > 0)
 const parsed = computed(() => (form.value ? parseFareForm(form.value) : null))
-const formError = computed(() => (parsed.value && !parsed.value.ok ? parsed.value.error : null))
 const draftValues = computed<FareValues | null>(() =>
   parsed.value && parsed.value.ok ? parsed.value.values : null,
 )
@@ -146,6 +151,13 @@ function resetForm() {
 }
 
 function requestSave() {
+  if (hasFieldErrors.value) {
+    const firstKey = Object.keys(fieldErrors.value)[0]
+    if (firstKey && typeof document !== 'undefined') {
+      document.getElementById(`pricing-${firstKey}`)?.focus()
+    }
+    return
+  }
   if (canSave.value) confirmOpen.value = true
 }
 
@@ -192,7 +204,12 @@ async function confirmSave() {
     </div>
 
     <template v-if="current && form">
-      <form class="surface-card" aria-labelledby="fare-heading" @submit.prevent="requestSave">
+      <form
+        novalidate
+        class="surface-card"
+        aria-labelledby="fare-heading"
+        @submit.prevent="requestSave"
+      >
         <div
           class="px-5 py-4 border-b border-neutral-100 flex flex-wrap items-baseline justify-between gap-2"
         >
@@ -222,12 +239,29 @@ async function confirmSave() {
                 :disabled="saving"
                 inputmode="decimal"
                 :title="fieldTooltip(field)"
-                class="w-full h-9 px-3 bg-white border border-neutral-300 rounded-lg text-neutral-900 tabular-nums focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:cursor-not-allowed"
+                :aria-invalid="Boolean(fieldErrors[field.key]) || undefined"
+                :aria-describedby="
+                  fieldErrors[field.key] ? `pricing-${field.key}-error` : undefined
+                "
+                class="w-full h-9 px-3 bg-white border rounded-lg text-neutral-900 tabular-nums focus:outline-none focus:ring-1 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:cursor-not-allowed transition-colors"
+                :class="
+                  fieldErrors[field.key]
+                    ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-600'
+                    : 'border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900'
+                "
               />
               <span v-if="field.unit !== '₱'" class="text-neutral-500">
                 {{ field.unit }}
               </span>
             </div>
+            <p
+              v-if="fieldErrors[field.key]"
+              :id="`pricing-${field.key}-error`"
+              role="alert"
+              class="mt-1 text-[11px] font-medium text-rose-700"
+            >
+              {{ fieldErrors[field.key] }}
+            </p>
           </div>
         </div>
 
@@ -253,10 +287,16 @@ async function confirmSave() {
         >
           <p
             class="text-xs"
-            :class="formError ? 'text-rose-700' : 'text-neutral-500'"
-            :role="formError ? 'alert' : 'status'"
+            :class="hasFieldErrors ? 'text-rose-700' : 'text-neutral-500'"
+            role="status"
           >
-            {{ formError ?? (dirty ? 'You have unsaved changes.' : 'No changes.') }}
+            {{
+              hasFieldErrors
+                ? 'Fix the highlighted fields before saving.'
+                : dirty
+                  ? 'You have unsaved changes.'
+                  : 'No changes.'
+            }}
           </p>
           <div class="flex items-center gap-2">
             <button

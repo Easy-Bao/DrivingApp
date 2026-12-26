@@ -61,9 +61,10 @@ function inRange(value: number, min: number, max: number): boolean {
 }
 
 export type FareFormResult = { ok: true; values: FareValues } | { ok: false; error: string }
+export type FareFieldErrors = Partial<Record<keyof FareForm, string>>
 
-export function parseFareForm(form: FareForm): FareFormResult {
-  const values: FareValues = {
+function buildFareValues(form: FareForm): FareValues {
+  return {
     baseFareCentavos: toCentavos(form.baseFarePhp),
     baseDistanceKm: form.baseDistanceKm === null ? Number.NaN : Number(form.baseDistanceKm),
     perKilometerCentavos: toCentavos(form.perKilometerPhp),
@@ -73,27 +74,44 @@ export function parseFareForm(form: FareForm): FareFormResult {
     commissionBps:
       form.commissionPercent === null ? Number.NaN : Math.round(form.commissionPercent * 100),
   }
+}
+
+export function validateFareFields(form: FareForm): FareFieldErrors {
+  const values = buildFareValues(form)
+  const errors: FareFieldErrors = {}
   if (!inRange(values.baseFareCentavos, 1, PRICING_LIMITS.maxBaseFareCentavos)) {
-    return { ok: false, error: 'Base fare must be between ₱0.01 and ₱1,000.' }
+    errors.baseFarePhp = 'Base fare must be between ₱0.01 and ₱1,000.'
   }
   if (!inRange(values.baseDistanceKm, 0, PRICING_LIMITS.maxDistanceKm)) {
-    return { ok: false, error: 'Included distance must be between 0 and 50 km.' }
+    errors.baseDistanceKm = 'Included distance must be between 0 and 50 km.'
   }
   if (!inRange(values.perKilometerCentavos, 0, PRICING_LIMITS.maxPerKilometerCentavos)) {
-    return { ok: false, error: 'Per kilometer rate must be between ₱0 and ₱500.' }
+    errors.perKilometerPhp = 'Per kilometer rate must be between ₱0 and ₱500.'
   }
   if (!inRange(values.perMinuteCentavos, 0, PRICING_LIMITS.maxPerMinuteCentavos)) {
-    return { ok: false, error: 'Per minute rate must be between ₱0 and ₱100.' }
+    errors.perMinutePhp = 'Per minute rate must be between ₱0 and ₱100.'
   }
   if (!inRange(values.airportSurchargeCentavos, 0, PRICING_LIMITS.maxAirportSurchargeCentavos)) {
-    return { ok: false, error: 'Airport surcharge must be between ₱0 and ₱1,000.' }
+    errors.airportSurchargePhp = 'Airport surcharge must be between ₱0 and ₱1,000.'
   }
-  if (!inRange(values.discountCentavos, 0, values.baseFareCentavos - 1)) {
-    return { ok: false, error: 'Discount must be at least ₱0 and below the base fare.' }
+  if (
+    !Number.isFinite(values.discountCentavos) ||
+    values.discountCentavos < 0 ||
+    (Number.isFinite(values.baseFareCentavos) && values.discountCentavos >= values.baseFareCentavos)
+  ) {
+    errors.discountPhp = 'Discount must be at least ₱0 and below the base fare.'
   }
   if (!inRange(values.commissionBps, 0, PRICING_LIMITS.maxCommissionBps)) {
-    return { ok: false, error: 'Commission must be between 0% and 50%.' }
+    errors.commissionPercent = 'Commission must be between 0% and 50%.'
   }
+  return errors
+}
+
+export function parseFareForm(form: FareForm): FareFormResult {
+  const values = buildFareValues(form)
+  const errors = validateFareFields(form)
+  const firstError = Object.values(errors)[0]
+  if (firstError) return { ok: false, error: firstError }
   return { ok: true, values }
 }
 

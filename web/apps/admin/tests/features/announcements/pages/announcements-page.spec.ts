@@ -55,6 +55,10 @@ describe('admin/announcements page', () => {
 
     await wrapper.find('#announcement-form').trigger('submit')
     expect(wrapper.find('[role="alert"]').text()).toBe('Write a title.')
+    expect(wrapper.find('#announcement-title-error').text()).toBe('Write a title.')
+    expect(wrapper.find('#announcement-body-error').text()).toBe('Write a message.')
+    expect(wrapper.find('#announcement-title').attributes('aria-invalid')).toBe('true')
+    expect(wrapper.find('#announcement-body').attributes('aria-invalid')).toBe('true')
     expect(dialogButton('Send Now')).toBeUndefined()
 
     await wrapper.find('input[value="everyone"]').setValue(true)

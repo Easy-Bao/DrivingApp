@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import {
   ConfirmDialog,
   DataTable,
@@ -27,12 +27,36 @@ const { message: toastMessage, tone: toastTone, showToast, dismissToast } = useT
 
 const emptyDraft = (): AnnouncementDraft => ({ audience: 'drivers', title: '', body: '' })
 const draft = ref<AnnouncementDraft>(emptyDraft())
+const touched = reactive({ title: false, body: false })
 const formError = ref('')
 const confirming = ref(false)
 const sending = ref(false)
+const titleInput = ref<HTMLInputElement | null>(null)
+const bodyInput = ref<HTMLTextAreaElement | null>(null)
 
 const titleLength = computed(() => characterCount(normalizeAnnouncementTitle(draft.value.title)))
 const bodyLength = computed(() => characterCount(normalizeAnnouncementBody(draft.value.body)))
+
+const titleError = computed(() => {
+  if (!touched.title) return ''
+  const title = normalizeAnnouncementTitle(draft.value.title)
+  if (!title) return 'Write a title.'
+  if (characterCount(title) > MAX_ANNOUNCEMENT_TITLE_LENGTH) {
+    return `Keep the title to ${MAX_ANNOUNCEMENT_TITLE_LENGTH} characters or fewer.`
+  }
+  return ''
+})
+
+const bodyError = computed(() => {
+  if (!touched.body) return ''
+  const body = normalizeAnnouncementBody(draft.value.body)
+  if (!body) return 'Write a message.'
+  if (characterCount(body) > MAX_ANNOUNCEMENT_BODY_LENGTH) {
+    return `Keep the message to ${MAX_ANNOUNCEMENT_BODY_LENGTH} characters or fewer.`
+  }
+  return ''
+})
+
 const confirmDescription = computed(
   () =>
     `“${normalizeAnnouncementTitle(draft.value.title)}” goes to the app inbox of ${audienceRecipients(draft.value.audience)}. It can't be taken back.`,
@@ -40,6 +64,16 @@ const confirmDescription = computed(
 
 function reviewBeforeSending() {
   formError.value = ''
+  touched.title = true
+  touched.body = true
+  if (titleError.value) {
+    titleInput.value?.focus()
+    return
+  }
+  if (bodyError.value) {
+    bodyInput.value?.focus()
+    return
+  }
   const checked = validateAnnouncementDraft(draft.value)
   if (!checked.ok) {
     formError.value = checked.error
@@ -59,6 +93,8 @@ async function confirmSend() {
       return
     }
     draft.value = emptyDraft()
+    touched.title = false
+    touched.body = false
     showToast(result.message, 'success')
   } finally {
     sending.value = false
@@ -75,6 +111,7 @@ async function confirmSend() {
 
     <form
       id="announcement-form"
+      novalidate
       class="surface-card p-5 space-y-4 text-xs"
       @submit.prevent="reviewBeforeSending"
     >
@@ -119,13 +156,30 @@ async function confirmSend() {
         </div>
         <input
           id="announcement-title"
+          ref="titleInput"
           v-model="draft.title"
           type="text"
           :disabled="sending"
           placeholder="Pilot starts Monday"
-          class="w-full h-9 px-3 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+          :aria-invalid="Boolean(titleError) || undefined"
+          :aria-describedby="titleError ? 'announcement-title-error' : undefined"
+          class="w-full h-9 px-3 border rounded-lg focus:outline-none focus:ring-1 disabled:bg-neutral-50 disabled:cursor-not-allowed transition-colors"
+          :class="
+            titleError
+              ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-600'
+              : 'border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900'
+          "
           @input="formError = ''"
+          @blur="touched.title = true"
         />
+        <p
+          v-if="titleError"
+          id="announcement-title-error"
+          role="alert"
+          class="mt-1 text-[11px] font-medium text-rose-700"
+        >
+          {{ titleError }}
+        </p>
       </div>
 
       <div>
@@ -142,16 +196,33 @@ async function confirmSend() {
         </div>
         <textarea
           id="announcement-body"
+          ref="bodyInput"
           v-model="draft.body"
           rows="4"
           :disabled="sending"
-          class="w-full px-3 py-2 border border-neutral-300 rounded-lg resize-y focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+          :aria-invalid="Boolean(bodyError) || undefined"
+          :aria-describedby="bodyError ? 'announcement-body-error' : undefined"
+          class="w-full px-3 py-2 border rounded-lg resize-y focus:outline-none focus:ring-1 disabled:bg-neutral-50 disabled:cursor-not-allowed transition-colors"
+          :class="
+            bodyError
+              ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-600'
+              : 'border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900'
+          "
           @input="formError = ''"
+          @blur="touched.body = true"
         />
+        <p
+          v-if="bodyError"
+          id="announcement-body-error"
+          role="alert"
+          class="mt-1 text-[11px] font-medium text-rose-700"
+        >
+          {{ bodyError }}
+        </p>
       </div>
 
       <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
-        <p v-if="formError" role="alert" class="text-rose-600 font-medium">{{ formError }}</p>
+        <p v-if="formError" role="alert" class="text-rose-700 font-medium">{{ formError }}</p>
         <span v-else />
         <button
           type="submit"

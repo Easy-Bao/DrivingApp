@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import ModalDialog from '@/shared/dialogs/ModalDialog.vue'
 
 const props = withDefaults(
@@ -42,6 +42,21 @@ const emit = defineEmits<{
 }>()
 
 const reasonInputId = useId()
+const reasonErrorId = useId()
+const reasonTouched = ref(false)
+
+watch(
+  () => props.open,
+  () => {
+    reasonTouched.value = false
+  },
+)
+
+const reasonError = computed(() =>
+  props.requireReason && reasonTouched.value && !props.reason.trim()
+    ? 'Enter a reason to continue.'
+    : '',
+)
 
 const canConfirm = computed(() => {
   if (props.submitting) return false
@@ -115,12 +130,23 @@ function handleConfirm() {
           :disabled="submitting"
           :required="requireReason"
           :aria-required="requireReason || undefined"
+          :aria-invalid="Boolean(reasonError) || undefined"
+          :aria-describedby="reasonError ? reasonErrorId : undefined"
           :maxlength="reasonMaxLength"
           rows="3"
           :placeholder="reasonPlaceholder"
-          class="w-full px-3 py-2 text-xs bg-white border border-neutral-200 rounded-lg placeholder:text-neutral-500 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 disabled:bg-neutral-50 disabled:text-neutral-500 disabled:cursor-not-allowed"
+          class="w-full px-3 py-2 text-xs bg-white border rounded-lg placeholder:text-neutral-500 focus:outline-none focus:ring-1 disabled:bg-neutral-50 disabled:text-neutral-500 disabled:cursor-not-allowed"
+          :class="
+            reasonError
+              ? 'border-rose-400 focus:border-rose-700 focus:ring-rose-700'
+              : 'border-neutral-200 focus:border-neutral-900 focus:ring-neutral-900'
+          "
           @input="emit('update:reason', ($event.target as HTMLTextAreaElement).value)"
+          @blur="reasonTouched = true"
         />
+        <p v-if="reasonError" :id="reasonErrorId" role="alert" class="text-[11px] text-rose-700">
+          {{ reasonError }}
+        </p>
       </div>
     </div>
 

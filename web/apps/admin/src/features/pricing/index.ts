@@ -17,6 +17,8 @@ export {
   toFareForm,
   toPricingSnapshot,
   toPricingValuesPayload,
+  validateFareFields,
+  type FareFieldErrors,
   type FareFormResult,
   type SampleTrip,
 } from '@/features/pricing/domain/pricing'

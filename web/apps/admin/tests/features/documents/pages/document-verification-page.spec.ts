@@ -30,6 +30,10 @@ describe('DocumentVerificationPage', () => {
     for (const box of checkboxes) await box.setValue(true)
     expect(button(wrapper, 'Approve Document')!.attributes('disabled')).toBeDefined()
 
+    await wrapper.find('#document-expiry').trigger('blur')
+    expect(wrapper.find('#document-expiry-error').text()).toBe('Enter the expiry date.')
+    expect(wrapper.find('#document-expiry').attributes('aria-invalid')).toBe('true')
+
     await wrapper.find('#document-expiry').setValue('2020-01-01')
     expect(wrapper.text()).toContain('Expiry date cannot be in the past.')
     expect(button(wrapper, 'Approve Document')!.attributes('disabled')).toBeDefined()
@@ -58,6 +62,9 @@ describe('DocumentVerificationPage', () => {
 
     await button(wrapper, 'Reject Document')!.trigger('click')
     expect(button(wrapper, 'Confirm Rejection')!.attributes('disabled')).toBeDefined()
+
+    await wrapper.find('#rejection-note').trigger('blur')
+    expect(wrapper.find('#document-rejection-error').text()).toBe('Choose a reason or add details.')
 
     await wrapper.find('#rejection-note').setValue('Remove sunglasses')
     await button(wrapper, 'Confirm Rejection')!.trigger('click')

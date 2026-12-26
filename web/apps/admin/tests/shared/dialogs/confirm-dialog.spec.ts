@@ -33,7 +33,12 @@ describe('ConfirmDialog', () => {
 
     expect(findConfirmButton()?.attributes('disabled')).toBeDefined()
 
+    await wrapper.find('textarea').trigger('blur')
+    expect(wrapper.find('[role="alert"]').text()).toBe('Enter a reason to continue.')
+    expect(wrapper.find('textarea').attributes('aria-invalid')).toBe('true')
+
     await wrapper.find('textarea').setValue('Expired LTO restriction A1 license')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(findConfirmButton()?.attributes('disabled')).toBeUndefined()
 
     await findConfirmButton()?.trigger('click')

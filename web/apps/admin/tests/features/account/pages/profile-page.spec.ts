@@ -125,6 +125,38 @@ describe('ProfilePage', () => {
     })
   })
 
+  it('shows inline per-field validation errors for name and password fields', async () => {
+    startSessionForTesting()
+    installFakeAccountServer()
+    const wrapper = mount(ProfilePage, { attachTo: document.body })
+    await flushPromises()
+
+    await wrapper.find('#profile-full-name').setValue('   ')
+    await wrapper.find('#profile-full-name').trigger('blur')
+    expect(wrapper.find('#profile-full-name-error').text()).toBe('Enter your name.')
+    expect(wrapper.find('#profile-full-name').attributes('aria-invalid')).toBe('true')
+
+    await wrapper
+      .findAll('button')
+      .find((item) => item.text() === 'Change Password')!
+      .trigger('click')
+    await flushPromises()
+    ;(document.body.querySelector('#change-password-form') as HTMLFormElement).dispatchEvent(
+      new Event('submit'),
+    )
+    await flushPromises()
+    expect(document.body.querySelector('#current-password-error')?.textContent).toContain(
+      'Enter your current password.',
+    )
+    expect(document.body.querySelector('#new-password-error')?.textContent).toContain(
+      'Enter a new password.',
+    )
+    expect(document.body.querySelector('#confirm-password-error')?.textContent).toContain(
+      'Confirm your new password.',
+    )
+    wrapper.unmount()
+  })
+
   it('checks new passwords before sending them', () => {
     expect(validateNewPassword('', 'abcdefgh', 'abcdefgh')).toBe('Enter your current password.')
     expect(validateNewPassword('old', 'short', 'short')).toContain('at least 8')
